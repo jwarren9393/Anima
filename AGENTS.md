@@ -50,10 +50,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **1.0.0** — Creation Center export/Play + card AI tools + CC polish shipped.
+**Phase:** **1.1.0** — Planned build-83 gaps done (PNG import in; chat copies & storybook skipped by owner).
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.0.0**: #1 CC export/Play, #2 Compact/Expand/Base-on/Consistency, **#2b** CC polish (gap-audit/Fill gaps, Update cast, Create/Update persona, Start roleplay pick-cast, chat-kit). Tests **115**.
+**Last agent action:** Shipped **1.1.0** SillyTavern PNG card import (tEXt `chara`/`ccv3`); skipped chat copies + storybook per Jakwan. Ready for owner tweak pass. Tests **121**.
 
 ### What works today
 
@@ -61,15 +61,16 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - Local `.anima-backup` create/restore (no API key)
 - **Cloud sync** — Worker URL + token + optional passphrase; auto-sync when enabled
 - Theme Studio Appearance; Data folder explainer; AI builders / wands / avatars (avatars local-only)
-- **Creation Center** — Create/Update lorebook (gap-audit + Fill gaps on first create); Create AI characters; Update workshop cast; Create/Update my persona; Start roleplay (pick cast); Play this world; Default chat kit
-- **Card AI tools** — Character ⋮ Consistency / Compact / Expand / Base on; Persona ⋮ Compact / Expand / Base on
+- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit
+- **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
+- **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 
-### What does NOT work yet
+### What does NOT work yet / skipped
 
-- PNG SillyTavern card import UI (**queued — #3**)
-- Chat copies / deeper Manage cast polish (**queued — #4**)
-- Storybook chat backgrounds / Generate avatar polish (**queued — #5**)
+- Chat copies — **skipped** (owner does not use)
+- Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped)
+- Owner-noticed tweaks/quirks — next session after this push
 
 ---
 
@@ -77,12 +78,12 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 | # | Gap | Outcome |
 |---|-----|---------|
-| **1** | Creation Center export + Play | **Done.** |
-| **2** | Compact / Expand / Base-on / Consistency | **Done.** |
-| **2b** | Creation Center polish | **Done.** Gap-audit/Fill gaps; Update cast; Create/Update persona; Start roleplay; chat-kit. |
-| **3** | PNG card import | SillyTavern PNG character import (JSON import already works). **← next** |
-| **4** | Chat copies + Manage cast polish | Duplicate chats; richer cast UX vs Flutter. |
-| **5** | Storybook / avatar polish | Deeper chat backgrounds; avatar UX polish. |
+| **1** | Creation Center export + Play | **Done** (1.0.0) |
+| **2** | Compact / Expand / Base-on / Consistency | **Done** (1.0.0) |
+| **2b** | Creation Center polish | **Done** (1.0.0) |
+| **3** | PNG card import | **Done** (1.1.0) |
+| **4** | Chat copies | **Skipped** (owner) |
+| **5** | Storybook backgrounds | **Skipped** (owner) |
 
 **Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules.
 
@@ -95,13 +96,12 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 ```
 src/
   db/           Dexie schema + change hooks for auto-sync
-  sync/         Cloud sync (config, transport, merge, envelope, engine)
-  screens/      WorkshopChatScreen + export/polish UI sheets
-  services/     worldWorkshopBuilder, workshopHubService, aiFieldChanges, …
+  sync/         Cloud sync
+  screens/      Workshop + library editors
+  services/     worldWorkshopBuilder, characterCardCodec, aiFieldChanges, …
   components/   AiFieldChangesSheet, CrossReferenceSourceSheet, …
-worker/
-  sync-worker.js + wrangler.toml   → anima-sync
-wrangler.toml                      → anima (static dist/)
+worker/         anima-sync
+wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
 ```
 
@@ -109,6 +109,5 @@ docs/cloudflare-setup.md
 
 ## Next actions
 
-1. **#3 next:** PNG SillyTavern card import.
-2. Then **#4–#5** as listed above.
-3. Continue product work in **this** folder only (Flutter Anima is separate).
+1. Owner tweak/quirk pass (UI/behavior fixes noticed while using 1.0–1.1).
+2. Continue product work in **this** folder only (Flutter Anima is separate).

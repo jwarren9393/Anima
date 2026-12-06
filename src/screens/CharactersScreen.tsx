@@ -8,6 +8,8 @@ import {
   characterCategoryService,
   type CharacterCategoryState,
 } from '../services/characterCategoryService'
+import { avatarService } from '../services/avatarService'
+import { looksLikePng, parseCardBytes } from '../services/characterCardCodec'
 import { characterService } from '../services/characterService'
 import { estimateTokens } from '../utils/tokenEstimate'
 
@@ -81,8 +83,28 @@ export function CharactersScreen() {
 
   const onImportFile = async (file: File) => {
     setError('')
+    setBusy(true)
     try {
-      const text = await file.text()
+      const buf = new Uint8Array(await file.arrayBuffer())
+      if (looksLikePng(buf) || /\.png$/i.test(file.name)) {
+        const id = `char_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+        const card = parseCardBytes(buf, id)
+        if (!card.name.trim()) {
+          setError('Imported PNG card has no name.')
+          return
+        }
+        const avatarFileName = await avatarService.saveBytes(
+          card.id,
+          buf,
+          'image/png',
+        )
+        card.avatarFileName = avatarFileName
+        await characterService.upsert(card)
+        await reload()
+        return
+      }
+
+      const text = new TextDecoder('utf-8').decode(buf)
       const parsed = JSON.parse(text) as unknown
       const cards = characterService.importFromJson(parsed)
       if (!cards.length) {
@@ -92,14 +114,17 @@ export function CharactersScreen() {
       const all = await characterService.loadCharacters()
       for (const card of cards) {
         const clash = all.some((c) => c.id === card.id)
-        if (clash)
+        if (clash) {
           card.id = `char_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+        }
         all.unshift(card)
       }
       await characterService.saveCharacters(all)
       await reload()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Import failed')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -176,7 +201,7 @@ export function CharactersScreen() {
         <input
           ref={fileRef}
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,image/png,.png"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0]
@@ -187,8 +212,9 @@ export function CharactersScreen() {
       </header>
 
       <p className="text-xs text-anima-muted">
-        Import SillyTavern cards (.json). Organize with categories — the same
-        character can be in several lists.
+        Import SillyTavern cards (.json or .png). PNG cards keep the image as
+        the avatar. Organize with categories — the same character can be in
+        several lists.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

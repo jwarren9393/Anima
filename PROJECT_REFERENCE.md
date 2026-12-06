@@ -4,7 +4,7 @@
 > Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
-**Last updated:** 2026-12-06 · **PWA version:** 1.0.0 · **Tests:** 115 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
+**Last updated:** 2026-12-06 · **PWA version:** 1.1.0 · **Tests:** 121 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
 
 ---
 
@@ -315,7 +315,7 @@ F5: **Anima PWA (Vite)** or **Anima PWA (Edge)** → task `anima-pwa-dev`.
 
 ## 16. Known limits
 
-Ordered remaining gaps (see `AGENTS.md` plan): **#1–#2b** done in **1.0.0** → **#3** PNG import **next** → **#4** Chat copies → **#5** Storybook/avatar. Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** done in **1.0.0**; **#3** PNG import done in **1.1.0**; **#4** chat copies and **#5** storybook **skipped** by owner. Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ---
 
