@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Character } from '../models/character'
 import type { Persona } from '../models/persona'
+import { AutoGrowTextarea } from './AutoGrowTextarea'
 import { characterService } from '../services/characterService'
 import { personaService } from '../services/personaService'
 import { formatCharacterSourceBlock } from '../services/characterCollaborator'
@@ -139,11 +140,12 @@ export function CrossReferenceSourceSheet({
         )}
         <label className="mb-4 block text-xs text-anima-muted">
           How should they connect? (optional)
-          <textarea
+          <AutoGrowTextarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+            minRows={3}
+            maxRows={10}
+            className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
             placeholder="Rivals in the same guild; she remembers his debt…"
           />
         </label>

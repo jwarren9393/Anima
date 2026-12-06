@@ -8,6 +8,7 @@ import { characterService } from '../services/characterService'
 import { chatService } from '../services/chatService'
 import { personaService } from '../services/personaService'
 import { worldInfoService, type GlobalLorebook } from '../services/worldInfoService'
+import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
 import { TemporaryCharacterSheet } from '../components/TemporaryCharacterSheet'
 import { LorePicker, type WorkshopStartState } from './SoloNewChatScreen'
 
@@ -312,11 +313,13 @@ export function GroupChatSetupScreen() {
             <h2 className="mb-2 text-sm font-medium text-anima-text">
               Author&apos;s Note
             </h2>
-            <textarea
-              className="min-h-28 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm text-anima-text"
+            <AutoGrowTextarea
+              className="w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text"
               value={authorsNote}
               onChange={(e) => setAuthorsNote(e.target.value)}
               placeholder="Chat-level instructions…"
+              minRows={4}
+              maxRows={14}
             />
             <div className="mt-3 flex justify-end">
               <button

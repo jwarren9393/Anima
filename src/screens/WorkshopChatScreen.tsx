@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
+import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
 import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
 import type { Character } from '../models/character'
@@ -1463,9 +1464,10 @@ export function WorkshopChatScreen() {
               ▶
             </button>
           ) : null}
-          <textarea
+          <AutoGrowTextarea
             value={composer}
-            rows={2}
+            minRows={2}
+            maxRows={12}
             placeholder="Describe your world…"
             disabled={streaming}
             onChange={(e) => setComposer(e.target.value)}
@@ -1475,7 +1477,7 @@ export function WorkshopChatScreen() {
                 void send()
               }
             }}
-            className="min-h-[44px] flex-1 resize-y rounded-2xl border border-anima-border bg-anima-surface px-3 py-2.5 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+            className="min-h-[44px] flex-1 rounded-2xl border border-anima-border bg-anima-surface px-3 py-2.5 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
           />
           {streaming ? (
             <button
@@ -1514,13 +1516,14 @@ export function WorkshopChatScreen() {
                 ? 'Edit your message'
                 : 'Edit reply'}
             </h2>
-            <textarea
+            <AutoGrowTextarea
               value={messageMenu.draft}
               onChange={(e) =>
                 setMessageMenu({ ...messageMenu, draft: e.target.value })
               }
-              rows={8}
-              className="mt-3 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+              minRows={6}
+              maxRows={20}
+              className="mt-3 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
               autoFocus
             />
             <div className="mt-3 flex flex-col gap-2">

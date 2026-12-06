@@ -10,6 +10,7 @@ import {
 import type { LorebookGapSuggestion } from '../services/worldWorkshopBuilder'
 import { characterService } from '../services/characterService'
 import { personaService } from '../services/personaService'
+import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
 import { ModalShell } from './workshopExportUi'
 
 export function GapChecklistSheet({
@@ -367,9 +368,10 @@ export function ChatKitSheet({
       </div>
       <label className="mb-4 block text-xs text-anima-muted">
         Default Author’s Note
-        <textarea
-          className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text"
-          rows={3}
+        <AutoGrowTextarea
+          className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text"
+          minRows={3}
+          maxRows={10}
           value={kit.defaultAuthorsNote}
           onChange={(e) =>
             setKit((p) => ({ ...p, defaultAuthorsNote: e.target.value }))

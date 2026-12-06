@@ -4,7 +4,7 @@
 > Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
-**Last updated:** 2026-12-06 · **PWA version:** 1.2.4 · **Tests:** 139 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
+**Last updated:** 2026-12-06 · **PWA version:** 1.2.5 · **Tests:** 139 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
 
 ---
 
@@ -313,7 +313,7 @@ F5: **Anima PWA (Vite)** or **Anima PWA (Edge)** → task `anima-pwa-dev`.
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.4** owner quirk passes (browse/CC copy, Appearance preview + live theme controls, Settings `returnTo` from chat/CC). Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.5** owner quirk passes (browse/CC copy, Appearance, Settings `returnTo`, auto-grow textareas). Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 

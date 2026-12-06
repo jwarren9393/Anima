@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AutoGrowTextarea } from './AutoGrowTextarea'
 
 export function FieldLabel({
   children,
@@ -46,21 +47,25 @@ export function TextArea({
   placeholder,
   rows = 4,
   minHeight,
+  maxRows,
 }: {
   value: string
   onChange: (v: string) => void
   placeholder?: string
   rows?: number
   minHeight?: number
+  /** Grow cap; defaults to a few× the starting rows. */
+  maxRows?: number
 }) {
   return (
-    <textarea
+    <AutoGrowTextarea
       value={value}
-      rows={rows}
+      minRows={rows}
+      maxRows={maxRows ?? Math.max(rows * 3, 12)}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
       style={minHeight ? { minHeight } : undefined}
-      className="w-full resize-y rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
+      className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
     />
   )
 }

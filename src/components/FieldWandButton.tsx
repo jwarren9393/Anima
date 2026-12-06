@@ -4,6 +4,7 @@ import {
   type FieldWandChoice,
   type FieldWandExpansion,
 } from '../models/fieldWandOptions'
+import { AutoGrowTextarea } from './AutoGrowTextarea'
 
 /** Sparkle button that opens the AI wand menu for a field. */
 export function FieldWandButton({
@@ -88,12 +89,13 @@ export function FieldWandMenuSheet({
           <label className="block text-xs font-medium text-anima-muted">
             Custom guidance
           </label>
-          <textarea
+          <AutoGrowTextarea
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
-            rows={3}
+            minRows={3}
+            maxRows={10}
             placeholder="e.g. Focus on politics and trade routes; keep it concise…"
-            className="mt-1.5 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+            className="mt-1.5 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
           />
           <button
             type="button"

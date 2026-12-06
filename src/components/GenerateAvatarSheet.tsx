@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimaAvatar } from './AnimaAvatar'
+import { AutoGrowTextarea } from './AutoGrowTextarea'
 import { nanoGptService } from '../services/nanogptService'
 import { avatarService } from '../services/avatarService'
 import { settingsService } from '../services/settingsService'
@@ -204,11 +205,12 @@ export function GenerateAvatarSheet({
             <p className="text-sm text-anima-muted">{modelsError}</p>
           ) : null}
           <label className="block text-xs text-anima-muted">Prompt</label>
-          <textarea
+          <AutoGrowTextarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            rows={5}
-            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+            minRows={4}
+            maxRows={12}
+            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
           />
           <label className="block text-xs text-anima-muted">Image model</label>
           {loadingModels ? (

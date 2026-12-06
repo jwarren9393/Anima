@@ -50,10 +50,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **1.2.4** — Settings returnTo from chat/CC + Appearance controls wired.
+**Phase:** **1.2.5** — Auto-growing text fields (chat composer + app-wide).
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.2.4** — Settings/Appearance/etc. Back returns to chat or Creation Center workshop when opened from ⋮; Appearance text scale, glass/solid, background mode, corner radius, avatar shape/size actually apply; removed empty Chat chip. Tests **139**.
+**Last agent action:** Shipped **1.2.5** — `AutoGrowTextarea` for chat/CC composers and form fields so typing stays visible on mobile (grows up to a max, then scrolls). Tests **139**.
 
 ### What works today
 
@@ -62,6 +62,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Cloud sync** — Worker URL + token + optional passphrase; auto-sync when enabled
 - Theme Studio Appearance (live chat-accurate bubble preview + RP *action* / "dialogue" colors; text scale, glass/solid, background mode, corner radius, avatar shape/size); Data folder explainer; AI builders / wands / avatars (avatars local-only)
 - **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns to that chat/workshop
+- **Auto-grow textareas** — chat/CC composers and shared `TextArea` / sheets expand while typing (cap then scroll)
 - **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
@@ -104,7 +105,7 @@ src/
   sync/         Cloud sync
   screens/      Workshop + library editors
   services/     worldWorkshopBuilder, characterCardCodec, aiFieldChanges, …
-  components/   ManageCastSheet, StickyPageHeader, AvatarFullscreen, WorkshopMessageBody, …
+  components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md

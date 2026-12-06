@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimaAvatar } from './AnimaAvatar'
+import { AutoGrowTextarea } from './AutoGrowTextarea'
 import { TemporaryCharacterSheet } from './TemporaryCharacterSheet'
 import type { Character } from '../models/character'
 import type { ChatSession } from '../models/chat'
@@ -302,11 +303,13 @@ export function ManageCastSheet({
             <p className="mb-2 text-xs text-anima-muted">
               Extra instructions for this chat only.
             </p>
-            <textarea
-              className="min-h-28 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm text-anima-text"
+            <AutoGrowTextarea
+              className="w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text"
               value={authorsNote}
               onChange={(e) => setAuthorsNote(e.target.value)}
               placeholder="e.g. Keep replies short. Stay in character."
+              minRows={4}
+              maxRows={14}
             />
             <div className="mt-3 flex justify-end">
               <button

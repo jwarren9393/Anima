@@ -11,7 +11,7 @@ You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, l
 | **AI backend** | [NanoGPT](https://docs.nano-gpt.com/) (OpenAI-compatible chat completions + image generation) |
 | **Your data** | IndexedDB on this device; optional backup file and optional self-hosted cloud sync |
 | **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) |
-| **Version** | **1.2.4** |
+| **Version** | **1.2.5** |
 | **Tests** | `npm test` (**139**) |
 
 ---

@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
 import { RpRichText } from '../components/RpRichText'
 import {
   chatBubbleClassName,
@@ -1182,8 +1183,8 @@ export function ChatScreen() {
         onSubmit={(e) => void send(e)}
         className="flex items-end gap-2 px-3 pb-3"
       >
-        <textarea
-          className="max-h-32 min-h-[44px] flex-1 resize-y rounded-2xl border border-anima-gold/40 bg-anima-panel px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold"
+        <AutoGrowTextarea
+          className="min-h-[44px] flex-1 rounded-2xl border border-anima-gold/40 bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold"
           placeholder={
             directorOn
               ? 'Director note for next reply…'
@@ -1197,7 +1198,8 @@ export function ChatScreen() {
           }
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          rows={1}
+          minRows={1}
+          maxRows={12}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               // desktop Enter-to-send when enabled — always allow Ctrl/Cmd+Enter
@@ -1247,11 +1249,13 @@ export function ChatScreen() {
 
       {menu?.type === 'myLine' ? (
         <Sheet onClose={() => setMenu(null)} title="My line…">
-          <textarea
-            className="mb-3 min-h-24 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm"
+          <AutoGrowTextarea
+            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed"
             placeholder="What you do or say next…"
             value={guideDraft}
             onChange={(e) => setGuideDraft(e.target.value)}
+            minRows={3}
+            maxRows={12}
           />
           <SheetButton
             label="Write my line"
@@ -1375,11 +1379,13 @@ export function ChatScreen() {
 
       {menu?.type === 'rewrite' ? (
         <Sheet onClose={() => setMenu(null)} title="Rewrite reply">
-          <textarea
-            className="mb-3 min-h-24 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm"
+          <AutoGrowTextarea
+            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed"
             placeholder="How should this reply change?"
             value={guideDraft}
             onChange={(e) => setGuideDraft(e.target.value)}
+            minRows={3}
+            maxRows={12}
           />
           <SheetButton
             label="Rewrite"
@@ -1495,11 +1501,13 @@ export function ChatScreen() {
 
       {menu?.type === 'narrator' ? (
         <Sheet onClose={() => setMenu(null)} title="Narrator">
-          <textarea
-            className="mb-3 min-h-28 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm"
+          <AutoGrowTextarea
+            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed"
             placeholder="Scene / presence prose…"
             value={guideDraft}
             onChange={(e) => setGuideDraft(e.target.value)}
+            minRows={4}
+            maxRows={14}
           />
           <SheetButton
             label="Post narrator"
@@ -1627,10 +1635,12 @@ export function ChatScreen() {
           <p className="mb-2 text-xs text-anima-muted">
             Extra instructions for this chat only. Scene moods stack on top.
           </p>
-          <textarea
-            className="mb-3 min-h-40 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm"
+          <AutoGrowTextarea
+            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed"
             value={noteDraft}
             onChange={(e) => setNoteDraft(e.target.value)}
+            minRows={5}
+            maxRows={16}
           />
           <SheetButton
             label="Save"
@@ -1648,10 +1658,12 @@ export function ChatScreen() {
             Scene + Ledger text. Auto-summarize updates this in the background
             when enabled. Pin lines with [pin] so summarize keeps them.
           </p>
-          <textarea
-            className="mb-3 min-h-[40vh] w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm"
+          <AutoGrowTextarea
+            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed"
             value={memoryDraft}
             onChange={(e) => setMemoryDraft(e.target.value)}
+            minRows={8}
+            maxRows={24}
           />
           <SheetButton
             label="Save"
@@ -1730,10 +1742,12 @@ export function ChatScreen() {
           onClose={() => setMenu(null)}
           title={menu.title}
         >
-          <textarea
-            className="mb-3 min-h-[40vh] w-full resize-y rounded-xl border border-anima-border bg-anima-panel px-3 py-3 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold"
+          <AutoGrowTextarea
+            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-3 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold"
             value={editDraft}
             onChange={(e) => setEditDraft(e.target.value)}
+            minRows={8}
+            maxRows={24}
             autoFocus
           />
           <div className="flex justify-end gap-2">

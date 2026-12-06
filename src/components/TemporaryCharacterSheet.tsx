@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Character } from '../models/character'
 import { characterService } from '../services/characterService'
+import { AutoGrowTextarea } from './AutoGrowTextarea'
 
 /** Quick-create a lightweight NPC for the current scene. */
 export function TemporaryCharacterSheet({
@@ -64,12 +65,13 @@ export function TemporaryCharacterSheet({
         <label className="mt-3 block text-xs text-anima-muted">
           Quick note (optional)
         </label>
-        <textarea
+        <AutoGrowTextarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          rows={3}
+          minRows={3}
+          maxRows={10}
           placeholder="Gruff dockhand, knows the harbor routes…"
-          className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+          className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
         />
         <div className="mt-4 flex flex-col gap-2">
           <button
