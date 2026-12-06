@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { RpRichText } from '../components/RpRichText'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
+import type { Character } from '../models/character'
 import {
   isAssistant,
   isUser,
@@ -9,16 +11,119 @@ import {
   newMessageId,
   type ChatMessage,
 } from '../models/chat'
+import type { Lorebook, LorebookEntry } from '../models/lorebook'
+import type { Persona } from '../models/persona'
 import {
+  emptyChatKit,
   workshopCollaboratorSystemPrompt,
+  type WorkshopChatKit,
   type WorldWorkshop,
 } from '../models/workshop'
+import {
+  compareCharacterFields,
+  comparePersonaFields,
+  mergeCharacterChanges,
+  mergePersonaChanges,
+  type AiFieldChange,
+} from '../services/aiFieldChanges'
+import { runBuildCompletion, runCollaboratorCompletion } from '../services/aiRunHelpers'
+import { characterService } from '../services/characterService'
+import { chatService } from '../services/chatService'
+import type { ChatMessageMap } from '../services/nanogptService'
 import {
   NanoGptCancelledException,
   nanoGptService,
 } from '../services/nanogptService'
+import { personaService } from '../services/personaService'
 import { settingsService } from '../services/settingsService'
+import {
+  newGlobalLorebookId,
+  worldInfoService,
+} from '../services/worldInfoService'
+import { buildPlayWorldPlan } from '../services/workshopHubService'
 import { workshopService } from '../services/workshopService'
+import {
+  buildCharacterDetectMessages,
+  buildCharacterExportMessages,
+  buildCharacterUpdateMessages,
+  buildGapFillMessages,
+  buildLorebookExportMessages,
+  buildPersonaDetectMessages,
+  buildPersonaExportMessages,
+  buildPersonaUpdateMessages,
+  buildPreExportChecklistMessages,
+  CHARACTER_DETECT_RETRY_USER,
+  CHARACTER_EXPORT_RETRY_USER,
+  LOREBOOK_EXPORT_RETRY_USER,
+  parseCharacterCandidatesJson,
+  parseCharacterUpdateJson,
+  parseChecklistJson,
+  parseGapFillJson,
+  parseLorebookJson,
+  parsePersonaWorkshopJson,
+  parseWorkshopCharacterJson,
+  WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+  type LorebookGapSuggestion,
+  type WorkshopCardMergeDepth,
+  type WorkshopCharacterCandidate,
+} from '../services/worldWorkshopBuilder'
+import {
+  CharacterPickSheet,
+  CharacterReviewSheet,
+  LorebookReviewSheet,
+} from './workshopExportUi'
+import {
+  CastUpdatePickSheet,
+  ChatKitSheet,
+  GapChecklistSheet,
+  GapFillPickSheet,
+  StartRoleplaySheet,
+} from './workshopPolishUi'
+
+type ExportBusy =
+  | ''
+  | 'Exporting lorebook…'
+  | 'Auditing lorebook gaps…'
+  | 'Filling lore gaps…'
+  | 'Detecting characters…'
+  | 'Generating character…'
+  | 'Updating cast…'
+  | 'Detecting persona…'
+  | 'Generating persona…'
+  | 'Starting play…'
+  | 'Saving…'
+
+async function completeWithRetry(
+  messages: ChatMessageMap[],
+  parse: (raw: string) => unknown,
+  retryUser: string,
+  options?: { useBuildModel?: boolean; minMaxTokens?: number },
+): Promise<string> {
+  const run = (msgs: ChatMessageMap[]) =>
+    options?.useBuildModel
+      ? runBuildCompletion(msgs, { minMaxTokens: options.minMaxTokens })
+      : runCollaboratorCompletion(msgs, {
+          maxTokens: Math.max(
+            options?.minMaxTokens ?? 0,
+            WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+          ),
+        })
+
+  const first = await run(messages)
+  try {
+    parse(first)
+    return first
+  } catch {
+    const retryMessages: ChatMessageMap[] = [
+      ...messages,
+      { role: 'assistant', content: first },
+      { role: 'user', content: retryUser },
+    ]
+    const second = await run(retryMessages)
+    parse(second)
+    return second
+  }
+}
 
 export function WorkshopChatScreen() {
   const { workshopId } = useParams<{ workshopId: string }>()
@@ -31,6 +136,48 @@ export function WorkshopChatScreen() {
   const [streaming, setStreaming] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [exportBusy, setExportBusy] = useState<ExportBusy>('')
+  const [loreReview, setLoreReview] = useState<{
+    book: Lorebook
+    isUpdate: boolean
+    existingId: string | null
+  } | null>(null)
+  const [charPick, setCharPick] = useState<{
+    candidates: WorkshopCharacterCandidate[]
+    libraryNames: Set<string>
+  } | null>(null)
+  const [charQueue, setCharQueue] = useState<{
+    pending: WorkshopCharacterCandidate[]
+    depth: WorkshopCardMergeDepth
+    current: Character | null
+    index: number
+    total: number
+  } | null>(null)
+  const [gapChecklist, setGapChecklist] = useState<string[] | null>(null)
+  const [gapFill, setGapFill] = useState<LorebookGapSuggestion[] | null>(null)
+  const [showCastUpdate, setShowCastUpdate] = useState<Character[] | null>(null)
+  const [showStartRoleplay, setShowStartRoleplay] = useState(false)
+  const [showChatKit, setShowChatKit] = useState(false)
+  const [personaPick, setPersonaPick] = useState<{
+    candidates: WorkshopCharacterCandidate[]
+  } | null>(null)
+  const [fieldReview, setFieldReview] = useState<
+    | {
+        kind: 'character'
+        title: string
+        before: Character
+        candidate: Character
+        changes: AiFieldChange[]
+      }
+    | {
+        kind: 'persona'
+        title: string
+        before: Persona
+        candidate: Persona
+        changes: AiFieldChange[]
+      }
+    | null
+  >(null)
 
   const reload = useCallback(async () => {
     if (!workshopId) return
@@ -282,6 +429,666 @@ export function WorkshopChatScreen() {
     setShowSummary(false)
   }
 
+  const hasExportSource = (w: WorldWorkshop) =>
+    w.messages.some((m) => messageDisplayText(m).trim()) ||
+    !!w.exportedLorebookId ||
+    !!(w.worldSummary?.trim())
+
+  const resolveLinkedLore = async (w: WorldWorkshop) => {
+    if (!w.exportedLorebookId) return null
+    return worldInfoService.getById(w.exportedLorebookId)
+  }
+
+  const resolveCast = async (w: WorldWorkshop): Promise<Character[]> => {
+    const all = await characterService.loadCharacters()
+    const linked = await characterService.getByIds(w.linkedCharacterIds)
+    const bySource = all.filter((c) => c.sourceWorkshopId === w.id)
+    const map = new Map<string, Character>()
+    for (const c of [...linked, ...bySource]) map.set(c.id, c)
+    return [...map.values()]
+  }
+
+  const runLorebookExport = async (seeds: LorebookEntry[] = []) => {
+    if (!workshop) return
+    setError('')
+    setExportBusy('Exporting lorebook…')
+    try {
+      const linked = await resolveLinkedLore(workshop)
+      if (workshop.exportedLorebookId && !linked) {
+        throw new Error(
+          'Linked lorebook is missing from the library. Clear the link or restore the book, then try again.',
+        )
+      }
+      const cast = await resolveCast(workshop)
+      const collab = await settingsService.getCollaboratorSettings()
+      const messages = buildLorebookExportMessages({
+        conversation: workshop.messages,
+        guidanceNote: collab.guidanceNote,
+        sourceLorebook: linked?.book ?? null,
+        worldSummary: workshop.worldSummary,
+        workshopCast: cast,
+        seedEntries: seeds,
+      })
+      const raw = await completeWithRetry(
+        messages,
+        (text) => parseLorebookJson(text, cast),
+        LOREBOOK_EXPORT_RETRY_USER,
+        { minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS },
+      )
+      const book = parseLorebookJson(raw, cast)
+      setLoreReview({
+        book,
+        isUpdate: !!linked,
+        existingId: linked?.id ?? null,
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lorebook export failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const exportLorebook = async () => {
+    if (!workshop || exportBusy || streaming) return
+    if (!hasExportSource(workshop)) {
+      setError('Chat a bit first (or add a world summary), then Create lorebook.')
+      return
+    }
+    const linked = await resolveLinkedLore(workshop)
+    if (workshop.exportedLorebookId && !linked) {
+      setError(
+        'Linked lorebook is missing from the library. Clear the link or restore the book, then try again.',
+      )
+      return
+    }
+    // Gap audit only on first create
+    if (!linked) {
+      setError('')
+      setExportBusy('Auditing lorebook gaps…')
+      try {
+        const raw = await completeWithRetry(
+          buildPreExportChecklistMessages({
+            conversation: workshop.messages,
+            sourceLorebook: null,
+            worldSummary: workshop.worldSummary,
+          }),
+          parseChecklistJson,
+          'Reply with ONLY JSON: {"items":["…"]}. Empty items if ready.',
+          { minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS },
+        )
+        const items = parseChecklistJson(raw)
+        if (items.length) {
+          setGapChecklist(items)
+          return
+        }
+      } catch {
+        // If audit fails, continue to export
+      } finally {
+        setExportBusy('')
+      }
+    }
+    await runLorebookExport([])
+  }
+
+  const fillGapsFromChecklist = async () => {
+    if (!workshop || !gapChecklist?.length) return
+    const gaps = gapChecklist
+    setGapChecklist(null)
+    setExportBusy('Filling lore gaps…')
+    setError('')
+    try {
+      const cast = await resolveCast(workshop)
+      const linked = await resolveLinkedLore(workshop)
+      const raw = await completeWithRetry(
+        buildGapFillMessages({
+          conversation: workshop.messages,
+          gaps,
+          sourceLorebook: linked?.book ?? null,
+          worldSummary: workshop.worldSummary,
+          workshopCast: cast,
+        }),
+        parseGapFillJson,
+        'Reply with ONLY gap-fill JSON using the suggestions schema.',
+        { minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS },
+      )
+      const suggestions = parseGapFillJson(raw)
+      if (!suggestions.length) {
+        await runLorebookExport([])
+        return
+      }
+      setGapFill(suggestions)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gap fill failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const confirmLorebookSave = async () => {
+    if (!workshop || !loreReview) return
+    setExportBusy('Saving…')
+    setError('')
+    try {
+      const id = loreReview.existingId ?? newGlobalLorebookId()
+      await worldInfoService.upsert({
+        id,
+        enabled: true,
+        book: loreReview.book,
+      })
+      const titleFromBook = loreReview.book.name.trim()
+      const next: WorldWorkshop = {
+        ...workshop,
+        chatKit: workshop.chatKit ?? emptyChatKit(),
+        exportedLorebookId: id,
+        includeLinkedLorebookInPrompt: false,
+        lorebookUpdatedAtMessageCount: workshop.messages.length,
+        title:
+          !loreReview.isUpdate && titleFromBook
+            ? titleFromBook
+            : workshop.title,
+      }
+      await persist(next)
+      setLoreReview(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save lorebook')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const createCharacters = async () => {
+    if (!workshop || exportBusy || streaming) return
+    if (!hasExportSource(workshop)) {
+      setError('Chat a bit first, then Create AI characters.')
+      return
+    }
+    setError('')
+    setExportBusy('Detecting characters…')
+    try {
+      const linked = await resolveLinkedLore(workshop)
+      if (workshop.exportedLorebookId && !linked) {
+        throw new Error(
+          'Linked lorebook is missing. Fix or clear the link before creating characters.',
+        )
+      }
+      const cast = await resolveCast(workshop)
+      const build = await settingsService.getCharacterBuildSettings()
+      const sourceLorebook =
+        workshop.includeLinkedLorebookInPrompt && linked
+          ? linked.book
+          : null
+      const messages = buildCharacterDetectMessages({
+        conversation: workshop.messages,
+        buildPromptNote: build.promptNote,
+        sourceLorebook,
+        existingCast: cast,
+      })
+      const raw = await completeWithRetry(
+        messages,
+        parseCharacterCandidatesJson,
+        CHARACTER_DETECT_RETRY_USER,
+        {
+          useBuildModel: true,
+          minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+        },
+      )
+      const candidates = parseCharacterCandidatesJson(raw)
+      if (!candidates.length) {
+        setError('No new playable characters found in this workshop yet.')
+        return
+      }
+      const library = await characterService.loadCharacters()
+      const libraryNames = new Set(
+        library.map((c) => c.name.trim().toLowerCase()).filter(Boolean),
+      )
+      setCharPick({ candidates, libraryNames })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Character detection failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const generateNextCharacter = async (
+    pending: WorkshopCharacterCandidate[],
+    depth: WorkshopCardMergeDepth,
+    index: number,
+    total: number,
+  ) => {
+    if (!workshop) return
+    if (!pending.length) {
+      setCharQueue(null)
+      return
+    }
+    const [head, ...rest] = pending
+    setExportBusy('Generating character…')
+    setError('')
+    try {
+      const linked = await resolveLinkedLore(workshop)
+      const build = await settingsService.getCharacterBuildSettings()
+      const sourceLorebook =
+        workshop.includeLinkedLorebookInPrompt && linked
+          ? linked.book
+          : null
+      const messages = buildCharacterExportMessages({
+        conversation: workshop.messages,
+        characterName: head!.name,
+        characterSummary: head!.summary,
+        buildPromptNote: build.promptNote,
+        sourceLorebook,
+        mergeDepth: depth,
+      })
+      const raw = await completeWithRetry(
+        messages,
+        (text) =>
+          parseWorkshopCharacterJson(text, { fallbackName: head!.name }),
+        CHARACTER_EXPORT_RETRY_USER,
+        {
+          useBuildModel: true,
+          minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+        },
+      )
+      const character = parseWorkshopCharacterJson(raw, {
+        fallbackName: head!.name,
+      })
+      character.sourceWorkshopId = workshop.id
+      setCharQueue({
+        pending: rest,
+        depth,
+        current: character,
+        index,
+        total,
+      })
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : `Failed to generate ${head?.name ?? 'character'}`,
+      )
+      // Continue with remaining candidates if any
+      if (rest.length) {
+        await generateNextCharacter(rest, depth, index + 1, total)
+      } else {
+        setCharQueue(null)
+      }
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const startCharacterGeneration = (
+    selected: WorkshopCharacterCandidate[],
+    depth: WorkshopCardMergeDepth,
+  ) => {
+    setCharPick(null)
+    void generateNextCharacter(selected, depth, 0, selected.length)
+  }
+
+  const saveReviewedCharacter = async () => {
+    if (!workshop || !charQueue?.current) return
+    setExportBusy('Saving…')
+    setError('')
+    try {
+      const saved = await characterService.upsert(charQueue.current)
+      const linked = workshop.linkedCharacterIds.includes(saved.id)
+        ? workshop.linkedCharacterIds
+        : [...workshop.linkedCharacterIds, saved.id]
+      const next = await persist({
+        ...workshop,
+        linkedCharacterIds: linked,
+      })
+      void next
+      const { pending, depth, index, total } = charQueue
+      setCharQueue(null)
+      if (pending.length) {
+        await generateNextCharacter(pending, depth, index + 1, total)
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save character')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const skipReviewedCharacter = async () => {
+    if (!charQueue) return
+    const { pending, depth, index, total } = charQueue
+    setCharQueue(null)
+    if (pending.length) {
+      await generateNextCharacter(pending, depth, index + 1, total)
+    }
+  }
+
+  const openCastUpdate = async () => {
+    if (!workshop) return
+    const cast = await resolveCast(workshop)
+    if (!cast.length) {
+      setError('No linked cast yet. Create AI characters first.')
+      return
+    }
+    setShowCastUpdate(cast)
+  }
+
+  const runCastUpdate = async (
+    character: Character,
+    depth: WorkshopCardMergeDepth,
+  ) => {
+    if (!workshop) return
+    setShowCastUpdate(null)
+    setExportBusy('Updating cast…')
+    setError('')
+    try {
+      const linked = await resolveLinkedLore(workshop)
+      const build = await settingsService.getCharacterBuildSettings()
+      const sourceLorebook =
+        workshop.includeLinkedLorebookInPrompt && linked
+          ? linked.book
+          : null
+      const raw = await completeWithRetry(
+        buildCharacterUpdateMessages({
+          conversation: workshop.messages,
+          existing: character,
+          buildPromptNote: build.promptNote,
+          sourceLorebook,
+          mergeDepth: depth,
+        }),
+        (text) => parseCharacterUpdateJson(text, character),
+        CHARACTER_EXPORT_RETRY_USER,
+        {
+          useBuildModel: true,
+          minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+        },
+      )
+      const candidate = parseCharacterUpdateJson(raw, character)
+      candidate.sourceWorkshopId = workshop.id
+      const changes = compareCharacterFields(character, candidate)
+      if (!changes.length) {
+        setError('No cast field changes from update.')
+        return
+      }
+      setFieldReview({
+        kind: 'character',
+        title: `Update ${character.name}`,
+        before: character,
+        candidate,
+        changes,
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Cast update failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const createOrUpdatePersona = async (mode: 'create' | 'update') => {
+    if (!workshop || exportBusy || streaming) return
+    if (!hasExportSource(workshop)) {
+      setError('Chat a bit first, then create/update persona.')
+      return
+    }
+    setError('')
+    if (mode === 'update') {
+      if (!workshop.linkedPersonaId) {
+        setError('No linked persona yet — Create my persona first.')
+        return
+      }
+      setExportBusy('Generating persona…')
+      try {
+        const existing = await personaService.getById(workshop.linkedPersonaId)
+        if (!existing) throw new Error('Linked persona missing from library.')
+        const linked = await resolveLinkedLore(workshop)
+        const build = await settingsService.getCharacterBuildSettings()
+        const sourceLorebook =
+          workshop.includeLinkedLorebookInPrompt && linked
+            ? linked.book
+            : null
+        const depth: WorkshopCardMergeDepth = window.confirm(
+          'Add more workshop details? (Cancel = Standard update)',
+        )
+          ? 'enrich'
+          : 'standard'
+        const raw = await completeWithRetry(
+          buildPersonaUpdateMessages({
+            conversation: workshop.messages,
+            existing,
+            buildPromptNote: build.personaPromptNote,
+            sourceLorebook,
+            worldSummary: workshop.worldSummary,
+            mergeDepth: depth,
+          }),
+          (text) =>
+            parsePersonaWorkshopJson(text, {
+              preferredId: existing.id,
+              original: existing,
+            }),
+          'Reply with ONLY one persona JSON object.',
+          {
+            useBuildModel: true,
+            minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+          },
+        )
+        const candidate = parsePersonaWorkshopJson(raw, {
+          preferredId: existing.id,
+          original: existing,
+        })
+        candidate.sourceWorkshopId = workshop.id
+        const changes = comparePersonaFields(existing, candidate)
+        if (!changes.length) {
+          setError('No persona field changes from update.')
+          return
+        }
+        setFieldReview({
+          kind: 'persona',
+          title: 'Update my persona',
+          before: existing,
+          candidate,
+          changes,
+        })
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Persona update failed')
+      } finally {
+        setExportBusy('')
+      }
+      return
+    }
+
+    setExportBusy('Detecting persona…')
+    try {
+      const cast = await resolveCast(workshop)
+      const linked = await resolveLinkedLore(workshop)
+      const build = await settingsService.getCharacterBuildSettings()
+      const sourceLorebook =
+        workshop.includeLinkedLorebookInPrompt && linked
+          ? linked.book
+          : null
+      const raw = await completeWithRetry(
+        buildPersonaDetectMessages({
+          conversation: workshop.messages,
+          buildPromptNote: build.personaPromptNote,
+          sourceLorebook,
+          existingCast: cast,
+        }),
+        parseCharacterCandidatesJson,
+        CHARACTER_DETECT_RETRY_USER,
+        {
+          useBuildModel: true,
+          minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+        },
+      )
+      const candidates = parseCharacterCandidatesJson(raw)
+      if (!candidates.length) {
+        setError('No player persona identity found yet.')
+        return
+      }
+      setPersonaPick({ candidates })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Persona detection failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const generatePersonaFromPick = async (
+    candidate: WorkshopCharacterCandidate,
+    depth: WorkshopCardMergeDepth,
+  ) => {
+    if (!workshop) return
+    setPersonaPick(null)
+    setExportBusy('Generating persona…')
+    setError('')
+    try {
+      const linked = await resolveLinkedLore(workshop)
+      const build = await settingsService.getCharacterBuildSettings()
+      const sourceLorebook =
+        workshop.includeLinkedLorebookInPrompt && linked
+          ? linked.book
+          : null
+      const raw = await completeWithRetry(
+        buildPersonaExportMessages({
+          conversation: workshop.messages,
+          personaName: candidate.name,
+          personaSummary: candidate.summary,
+          buildPromptNote: build.personaPromptNote,
+          sourceLorebook,
+          mergeDepth: depth,
+        }),
+        (text) =>
+          parsePersonaWorkshopJson(text, { fallbackName: candidate.name }),
+        'Reply with ONLY one persona JSON object.',
+        {
+          useBuildModel: true,
+          minMaxTokens: WORKSHOP_EXPORT_MIN_MAX_TOKENS,
+        },
+      )
+      const generated = parsePersonaWorkshopJson(raw, {
+        fallbackName: candidate.name,
+      })
+      generated.sourceWorkshopId = workshop.id
+      const emptyBefore: Persona = {
+        id: generated.id,
+        name: candidate.name,
+        description: '',
+        appearance: '',
+        personality: '',
+        background: '',
+        goals: '',
+      }
+      const changes = comparePersonaFields(emptyBefore, generated)
+      setFieldReview({
+        kind: 'persona',
+        title: 'Create my persona',
+        before: emptyBefore,
+        candidate: generated,
+        changes: changes.length
+          ? changes
+          : [
+              {
+                label: 'Name',
+                before: '',
+                after: generated.name,
+              },
+            ],
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Persona create failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const applyFieldReview = async (selected: AiFieldChange[]) => {
+    if (!workshop || !fieldReview) return
+    setExportBusy('Saving…')
+    try {
+      if (fieldReview.kind === 'character') {
+        const merged = mergeCharacterChanges(
+          fieldReview.before,
+          fieldReview.candidate,
+          selected,
+        )
+        merged.sourceWorkshopId = workshop.id
+        const saved = await characterService.upsert(merged)
+        const linked = workshop.linkedCharacterIds.includes(saved.id)
+          ? workshop.linkedCharacterIds
+          : [...workshop.linkedCharacterIds, saved.id]
+        await persist({ ...workshop, linkedCharacterIds: linked })
+      } else {
+        const merged = mergePersonaChanges(
+          fieldReview.before,
+          fieldReview.candidate,
+          selected,
+        )
+        merged.sourceWorkshopId = workshop.id
+        const saved = await personaService.upsert(merged)
+        await persist({ ...workshop, linkedPersonaId: saved.id })
+      }
+      setFieldReview(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not apply changes')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
+  const saveChatKit = async (kit: WorkshopChatKit) => {
+    if (!workshop) return
+    await persist({ ...workshop, chatKit: kit })
+    setShowChatKit(false)
+  }
+
+  const playThisWorld = async () => {
+    if (!workshop || exportBusy || streaming) return
+    setError('')
+    setExportBusy('Starting play…')
+    try {
+      const allCharacters = await characterService.loadCharacters()
+      const linked = await resolveLinkedLore(workshop)
+      const plan = buildPlayWorldPlan({
+        workshop,
+        allCharacters,
+        linkedLorebook: linked,
+      })
+      if (!plan.characters.length) {
+        throw new Error(
+          'No characters linked yet. Use Create AI characters (⋮), then Play this world.',
+        )
+      }
+      const persona = await personaService.resolveForChat(plan.personaId)
+      if (plan.characters.length === 1) {
+        let session = await chatService.startNewChat(plan.characters[0]!, {
+          userName: persona.name,
+          personaId: plan.personaId ?? persona.id,
+          lorebookIds: plan.lorebookIds ?? undefined,
+          sourceWorkshopId: plan.sourceWorkshopId,
+        })
+        if (plan.authorsNote.trim() || plan.autoReply) {
+          session = await chatService.saveChat({
+            ...session,
+            authorsNote: plan.authorsNote || session.authorsNote,
+            autoReply: plan.autoReply,
+            lorebookIds: plan.lorebookIds ?? session.lorebookIds,
+          })
+        }
+        navigate(`/chat/${session.id}`)
+        return
+      }
+      const session = await chatService.startGroupChat(plan.characters, {
+        userName: persona.name,
+        personaId: plan.personaId ?? persona.id,
+        authorsNote: plan.authorsNote,
+        autoReply: plan.autoReply,
+        lorebookIds: plan.lorebookIds ?? undefined,
+        title: plan.title ?? undefined,
+        sourceWorkshopId: plan.sourceWorkshopId,
+      })
+      navigate(`/chat/${session.id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Play this world failed')
+    } finally {
+      setExportBusy('')
+    }
+  }
+
   if (!workshop && !error) {
     return <p className="px-4 text-sm text-anima-muted">Loading…</p>
   }
@@ -324,6 +1131,15 @@ export function WorkshopChatScreen() {
         </button>
         <button
           type="button"
+          disabled={!!exportBusy || streaming}
+          className="rounded-full border border-anima-gold/50 px-2.5 py-1.5 text-xs font-medium text-anima-gold disabled:opacity-40"
+          onClick={() => void playThisWorld()}
+          title="Play this world"
+        >
+          Play
+        </button>
+        <button
+          type="button"
           className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Menu"
@@ -362,13 +1178,91 @@ export function WorkshopChatScreen() {
           >
             {workshop.pinned ? 'Unpin workshop' : 'Pin workshop'}
           </button>
-          <p className="border-t border-anima-border px-3 py-2 text-[11px] text-anima-muted">
-            Create/Update lorebook, AI characters, and Start roleplay export
-            tools still expand next — use Settings editors for now.
-          </p>
           <button
             type="button"
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-anima-danger/10"
+            disabled={!!exportBusy || streaming}
+            className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              void exportLorebook()
+            }}
+          >
+            {workshop.exportedLorebookId
+              ? 'Update lorebook'
+              : 'Create lorebook'}
+          </button>
+          <button
+            type="button"
+            disabled={!!exportBusy || streaming}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              void createCharacters()
+            }}
+          >
+            Create AI characters
+          </button>
+          <button
+            type="button"
+            disabled={!!exportBusy || streaming}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              void openCastUpdate()
+            }}
+          >
+            Update workshop cast
+          </button>
+          <button
+            type="button"
+            disabled={!!exportBusy || streaming}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              void createOrUpdatePersona(
+                workshop.linkedPersonaId ? 'update' : 'create',
+              )
+            }}
+          >
+            {workshop.linkedPersonaId
+              ? 'Update my persona'
+              : 'Create my persona'}
+          </button>
+          <button
+            type="button"
+            disabled={!!exportBusy || streaming}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              setShowStartRoleplay(true)
+            }}
+          >
+            Start roleplay (pick cast)
+          </button>
+          <button
+            type="button"
+            disabled={!!exportBusy || streaming}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              void playThisWorld()
+            }}
+          >
+            Play this world
+          </button>
+          <button
+            type="button"
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+            onClick={() => {
+              setMenuOpen(false)
+              setShowChatKit(true)
+            }}
+          >
+            Default chat kit…
+          </button>
+          <button
+            type="button"
+            className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-anima-danger/10"
             onClick={() => {
               setMenuOpen(false)
               if (window.confirm(`Delete “${workshop.title}”?`)) {
@@ -386,6 +1280,9 @@ export function WorkshopChatScreen() {
       {error ? (
         <p className="mb-2 text-sm text-anima-danger">{error}</p>
       ) : null}
+      {exportBusy ? (
+        <p className="mb-2 text-sm text-anima-muted">{exportBusy}</p>
+      ) : null}
 
       <div
         className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-4"
@@ -397,9 +1294,9 @@ export function WorkshopChatScreen() {
       >
         {workshop.messages.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-anima-border p-4 text-sm text-anima-muted">
-            Start brainstorming — setting, cast, tone, hooks. The AI cannot save
-            lorebooks or cards from chat; use editors in Settings for that (export
-            tools expand next).
+            Start brainstorming — setting, cast, tone, hooks. When you are ready,
+            use ⋮ → Create lorebook / Create AI characters, then Play this world.
+            Chat replies never save library data by themselves.
           </p>
         ) : null}
         {workshop.messages.map((m) => {
@@ -492,6 +1389,137 @@ export function WorkshopChatScreen() {
           initial={workshop.worldSummary ?? ''}
           onClose={() => setShowSummary(false)}
           onSave={(v) => void saveSummary(v)}
+        />
+      ) : null}
+
+      {loreReview ? (
+        <LorebookReviewSheet
+          book={loreReview.book}
+          isUpdate={loreReview.isUpdate}
+          busy={exportBusy === 'Saving…'}
+          onCancel={() => setLoreReview(null)}
+          onConfirm={() => void confirmLorebookSave()}
+        />
+      ) : null}
+
+      {charPick ? (
+        <CharacterPickSheet
+          candidates={charPick.candidates}
+          libraryNames={charPick.libraryNames}
+          busy={!!exportBusy}
+          onCancel={() => setCharPick(null)}
+          onContinue={startCharacterGeneration}
+        />
+      ) : null}
+
+      {charQueue?.current ? (
+        <CharacterReviewSheet
+          character={charQueue.current}
+          index={charQueue.index}
+          total={charQueue.total}
+          busy={exportBusy === 'Saving…'}
+          onSkip={() => void skipReviewedCharacter()}
+          onSave={() => void saveReviewedCharacter()}
+        />
+      ) : null}
+
+      {gapChecklist ? (
+        <GapChecklistSheet
+          items={gapChecklist}
+          busy={!!exportBusy}
+          onCancel={() => setGapChecklist(null)}
+          onCreateAnyway={() => {
+            setGapChecklist(null)
+            void runLorebookExport([])
+          }}
+          onFillGaps={() => void fillGapsFromChecklist()}
+        />
+      ) : null}
+
+      {gapFill ? (
+        <GapFillPickSheet
+          suggestions={gapFill}
+          busy={!!exportBusy}
+          onCancel={() => setGapFill(null)}
+          onContinue={(entries) => {
+            setGapFill(null)
+            void runLorebookExport(entries)
+          }}
+        />
+      ) : null}
+
+      {showCastUpdate ? (
+        <CastUpdatePickSheet
+          cast={showCastUpdate}
+          busy={!!exportBusy}
+          onCancel={() => setShowCastUpdate(null)}
+          onContinue={(c, depth) => void runCastUpdate(c, depth)}
+        />
+      ) : null}
+
+      {personaPick ? (
+        <CharacterPickSheet
+          candidates={personaPick.candidates}
+          libraryNames={new Set()}
+          busy={!!exportBusy}
+          onCancel={() => setPersonaPick(null)}
+          onContinue={(selected, depth) => {
+            if (!selected.length) return
+            void generatePersonaFromPick(selected[0]!, depth)
+          }}
+        />
+      ) : null}
+
+      {showStartRoleplay ? (
+        <StartRoleplaySheet
+          onCancel={() => setShowStartRoleplay(false)}
+          onSolo={() => {
+            setShowStartRoleplay(false)
+            navigate('/new/solo', {
+              state: {
+                sourceWorkshopId: workshop.id,
+                authorsNote:
+                  workshop.chatKit?.defaultAuthorsNote ||
+                  (workshop.worldSummary?.trim()
+                    ? `World context: ${workshop.worldSummary.trim()}`
+                    : ''),
+                preselectIds: workshop.linkedCharacterIds,
+              },
+            })
+          }}
+          onGroup={() => {
+            setShowStartRoleplay(false)
+            navigate('/new/group', {
+              state: {
+                sourceWorkshopId: workshop.id,
+                authorsNote:
+                  workshop.chatKit?.defaultAuthorsNote ||
+                  (workshop.worldSummary?.trim()
+                    ? `World context: ${workshop.worldSummary.trim()}`
+                    : ''),
+                preselectIds: workshop.linkedCharacterIds,
+                autoReply: workshop.chatKit?.autoReply === true,
+              },
+            })
+          }}
+        />
+      ) : null}
+
+      {showChatKit ? (
+        <ChatKitSheet
+          workshop={workshop}
+          onClose={() => setShowChatKit(false)}
+          onSave={(kit) => void saveChatKit(kit)}
+        />
+      ) : null}
+
+      {fieldReview ? (
+        <AiFieldChangesSheet
+          title={fieldReview.title}
+          changes={fieldReview.changes}
+          busy={exportBusy === 'Saving…'}
+          onCancel={() => setFieldReview(null)}
+          onApply={(selected) => void applyFieldReview(selected)}
         />
       ) : null}
     </div>

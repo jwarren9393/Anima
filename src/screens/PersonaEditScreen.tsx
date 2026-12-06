@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AiBusyBanner } from '../components/AiBusyBanner'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import {
+  CrossReferenceSourceSheet,
+  type CrossReferencePick,
+} from '../components/CrossReferenceSourceSheet'
 import { FieldWithWand } from '../components/FieldWandButton'
 import {
   AvatarHistorySheet,
@@ -10,6 +15,11 @@ import {
 import { TextArea, TextInput } from '../components/FormFields'
 import { TokenBadge } from '../components/TokenBadge'
 import { personaPromptText, type Persona } from '../models/persona'
+import {
+  comparePersonaFields,
+  mergePersonaChanges,
+  type AiFieldChange,
+} from '../services/aiFieldChanges'
 import { runBuildCompletion, runCollaboratorCompletion } from '../services/aiRunHelpers'
 import { buildPersonaAvatarPrompt } from '../services/avatarPromptBuilder'
 import { avatarService } from '../services/avatarService'
@@ -18,14 +28,43 @@ import {
   buildPlainEnglishPersonaExportMessages,
   buildPlainEnglishPersonaUpdateMessages,
 } from '../services/cardBuilderService'
+import { CARD_REWRITE_MIN_MAX_TOKENS } from '../services/characterCollaborator'
+import type { ChatMessageMap } from '../services/nanogptService'
 import {
   applyPersonaWand,
+  buildCompactPersonaMessages,
+  buildCrossReferencePersonaMessages,
+  buildExpandPersonaMessages,
   buildPersonaWandMessages,
+  parsePersonaRewriteJson,
+  PERSONA_REWRITE_RETRY_USER,
   type PersonaWandField,
 } from '../services/personaCollaborator'
 import { personaService } from '../services/personaService'
 import { settingsService } from '../services/settingsService'
 import { estimateTokens } from '../utils/tokenEstimate'
+
+async function completePersonaRewriteWithRetry(
+  messages: ChatMessageMap[],
+  parse: (raw: string) => Persona,
+): Promise<Persona> {
+  const first = await runCollaboratorCompletion(messages, {
+    maxTokens: CARD_REWRITE_MIN_MAX_TOKENS,
+  })
+  try {
+    return parse(first)
+  } catch {
+    const second = await runCollaboratorCompletion(
+      [
+        ...messages,
+        { role: 'assistant', content: first },
+        { role: 'user', content: PERSONA_REWRITE_RETRY_USER },
+      ],
+      { maxTokens: CARD_REWRITE_MIN_MAX_TOKENS },
+    )
+    return parse(second)
+  }
+}
 
 export function PersonaEditScreen() {
   const { personaId } = useParams<{ personaId: string }>()
@@ -41,6 +80,13 @@ export function PersonaEditScreen() {
   const [showGenerate, setShowGenerate] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [history, setHistory] = useState<string[]>([])
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [fieldReview, setFieldReview] = useState<{
+    title: string
+    candidate: Persona
+    changes: AiFieldChange[]
+  } | null>(null)
+  const [showBaseOn, setShowBaseOn] = useState(false)
   const isNew = personaId === 'new'
 
   useEffect(() => {
@@ -178,6 +224,71 @@ export function PersonaEditScreen() {
     setShowHistory(true)
   }
 
+  const openRewriteReview = (title: string, candidate: Persona) => {
+    if (!draft) return
+    const changes = comparePersonaFields(draft, candidate)
+    if (!changes.length) {
+      setStatus('AI returned no field changes.')
+      return
+    }
+    setFieldReview({ title, candidate, changes })
+  }
+
+  const runPersonaRewrite = async (
+    title: string,
+    busyLabel: string,
+    buildMessages: (guidance: string) => ChatMessageMap[],
+  ) => {
+    if (!draft) return
+    if (
+      !window.confirm(
+        `${title} will propose edits for review. Nothing is saved until you tap Save. Continue?`,
+      )
+    ) {
+      return
+    }
+    setMenuOpen(false)
+    setAiBusy(busyLabel)
+    setError('')
+    try {
+      const collab = await settingsService.getCollaboratorSettings()
+      const candidate = await completePersonaRewriteWithRetry(
+        buildMessages(collab.guidanceNote),
+        (raw) => parsePersonaRewriteJson(raw, draft),
+      )
+      openRewriteReview(title, candidate)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `${title} failed`)
+    } finally {
+      setAiBusy('')
+    }
+  }
+
+  const runBaseOn = async (pick: CrossReferencePick) => {
+    if (!draft) return
+    setShowBaseOn(false)
+    setAiBusy('Cross-referencing persona…')
+    setError('')
+    try {
+      const collab = await settingsService.getCollaboratorSettings()
+      const candidate = await completePersonaRewriteWithRetry(
+        buildCrossReferencePersonaMessages({
+          draft,
+          sourceLabel: pick.sourceLabel,
+          sourceBlock: pick.sourceBlock,
+          notes: pick.notes,
+          guidanceNote: collab.guidanceNote,
+        }),
+        (raw) => parsePersonaRewriteJson(raw, draft),
+      )
+      openRewriteReview('Base on another card', candidate)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Base on another card failed')
+    } finally {
+      setAiBusy('')
+    }
+  }
+
   if (!draft && !error) {
     return <p className="text-sm text-anima-muted">Loading…</p>
   }
@@ -217,6 +328,14 @@ export function PersonaEditScreen() {
         </div>
         <button
           type="button"
+          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label="Persona tools"
+        >
+          ⋮
+        </button>
+        <button
+          type="button"
           disabled={saving || busy}
           onClick={() => void save()}
           className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
@@ -224,6 +343,50 @@ export function PersonaEditScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+
+      {menuOpen ? (
+        <div className="overflow-hidden rounded-xl border border-anima-border bg-anima-surface">
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() =>
+              void runPersonaRewrite(
+                'Compact persona',
+                'Compacting persona…',
+                (g) => buildCompactPersonaMessages({ draft, guidanceNote: g }),
+              )
+            }
+          >
+            Compact persona…
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() =>
+              void runPersonaRewrite(
+                'Expand persona',
+                'Expanding persona…',
+                (g) => buildExpandPersonaMessages({ draft, guidanceNote: g }),
+              )
+            }
+          >
+            Expand persona…
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              setShowBaseOn(true)
+            }}
+          >
+            Base on another card…
+          </button>
+        </div>
+      ) : null}
 
       <p className="text-xs text-anima-muted">
         This is who you are in chat (&#123;&#123;user&#125;&#125;). Tap the wand on
@@ -434,6 +597,30 @@ export function PersonaEditScreen() {
             })
           }}
           onClose={() => setShowHistory(false)}
+        />
+      ) : null}
+
+      {fieldReview ? (
+        <AiFieldChangesSheet
+          title={fieldReview.title}
+          changes={fieldReview.changes}
+          onCancel={() => setFieldReview(null)}
+          onApply={(selected) => {
+            setDraft(
+              mergePersonaChanges(draft, fieldReview.candidate, selected),
+            )
+            setFieldReview(null)
+            setStatus('Applied AI field changes — review and Save.')
+          }}
+        />
+      ) : null}
+
+      {showBaseOn ? (
+        <CrossReferenceSourceSheet
+          excludePersonaId={draft.id}
+          busy={busy}
+          onCancel={() => setShowBaseOn(false)}
+          onConfirm={(pick) => void runBaseOn(pick)}
         />
       ) : null}
     </div>

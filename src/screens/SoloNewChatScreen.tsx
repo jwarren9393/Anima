@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { allGreetings, type Character } from '../models/character'
 import { PLAIN_USER_PERSONA, type Persona } from '../models/persona'
@@ -8,8 +8,17 @@ import { chatService } from '../services/chatService'
 import { personaService } from '../services/personaService'
 import { worldInfoService, type GlobalLorebook } from '../services/worldInfoService'
 
+export type WorkshopStartState = {
+  sourceWorkshopId?: string
+  authorsNote?: string
+  preselectIds?: string[]
+  autoReply?: boolean
+}
+
 export function SoloNewChatScreen() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const workshopStart = (location.state as WorkshopStartState | null) ?? null
   const [characters, setCharacters] = useState<Character[]>([])
   const [personas, setPersonas] = useState<Persona[]>([])
   const [persona, setPersona] = useState<Persona>(PLAIN_USER_PERSONA)
@@ -52,12 +61,20 @@ export function SoloNewChatScreen() {
           greetings.length - 1,
         )
       }
-      const session = await chatService.startNewChat(character, {
+      let session = await chatService.startNewChat(character, {
         userName: persona.name,
         personaId: persona.id === PLAIN_USER_PERSONA.id ? null : persona.id,
         greetingIndex,
         lorebookIds: loreIds,
+        sourceWorkshopId: workshopStart?.sourceWorkshopId ?? null,
       })
+      const note = workshopStart?.authorsNote?.trim()
+      if (note) {
+        session = await chatService.saveChat({
+          ...session,
+          authorsNote: note,
+        })
+      }
       navigate(`/chat/${session.id}`, { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start chat')

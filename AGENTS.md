@@ -50,24 +50,43 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** Standalone repo + Cloudflare hosting/sync (**0.6.0-cloud**).
+**Phase:** **1.0.0** — Creation Center export/Play + card AI tools + CC polish shipped.
 
 **Last updated:** 2026-12-06  
-**Last agent action:** **Split from Flutter Anima** into `Anima-PWA` repo; added `anima` + `anima-sync` Workers; full Boundless/Ledger-style cloud sync (file LWW + settings stamp; no API key / no images); Settings → Cloud sync UI; Cloudflare setup doc. Flutter `web_pwa/` removed and `pwa-migration` stopped.
+**Last agent action:** Shipped **1.0.0**: #1 CC export/Play, #2 Compact/Expand/Base-on/Consistency, **#2b** CC polish (gap-audit/Fill gaps, Update cast, Create/Update persona, Start roleplay pick-cast, chat-kit). Tests **115**.
 
 ### What works today
 
-- Library chat / characters / personas / lore / Creation Center / settings (prior PWA phases)
+- Library chat / characters / personas / lore / Creation Center / settings
 - Local `.anima-backup` create/restore (no API key)
 - **Cloud sync** — Worker URL + token + optional passphrase; auto-sync when enabled
 - Theme Studio Appearance; Data folder explainer; AI builders / wands / avatars (avatars local-only)
+- **Creation Center** — Create/Update lorebook (gap-audit + Fill gaps on first create); Create AI characters; Update workshop cast; Create/Update my persona; Start roleplay (pick cast); Play this world; Default chat kit
+- **Card AI tools** — Character ⋮ Consistency / Compact / Expand / Base on; Persona ⋮ Compact / Expand / Base on
 
 ### What does NOT work yet
 
-- Creation Center lore/character export polish, Play this world
-- Character Compact / Expand / Base-on / Consistency menus; PNG import UI
+- PNG SillyTavern card import UI (**queued — #3**)
+- Chat copies / deeper Manage cast polish (**queued — #4**)
+- Storybook chat backgrounds / Generate avatar polish (**queued — #5**)
 - Cloud sync of avatars / backgrounds (intentionally skipped)
-- Workers Builds GitHub connect (owner does in Cloudflare dashboard)
+
+---
+
+## Ordered product plan (build 83 gaps)
+
+| # | Gap | Outcome |
+|---|-----|---------|
+| **1** | Creation Center export + Play | **Done.** |
+| **2** | Compact / Expand / Base-on / Consistency | **Done.** |
+| **2b** | Creation Center polish | **Done.** Gap-audit/Fill gaps; Update cast; Create/Update persona; Start roleplay; chat-kit. |
+| **3** | PNG card import | SillyTavern PNG character import (JSON import already works). **← next** |
+| **4** | Chat copies + Manage cast polish | Duplicate chats; richer cast UX vs Flutter. |
+| **5** | Storybook / avatar polish | Deeper chat backgrounds; avatar UX polish. |
+
+**Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules.
+
+**Behavior contract:** Flutter Anima build 83 (`C:\Users\Jay\Git and Cursor\Git Repos\Anima`).
 
 ---
 
@@ -77,8 +96,9 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 src/
   db/           Dexie schema + change hooks for auto-sync
   sync/         Cloud sync (config, transport, merge, envelope, engine)
-  screens/      UI including CloudSyncScreen
-  services/     NanoGPT, library, backup, settings, …
+  screens/      WorkshopChatScreen + export/polish UI sheets
+  services/     worldWorkshopBuilder, workshopHubService, aiFieldChanges, …
+  components/   AiFieldChangesSheet, CrossReferenceSourceSheet, …
 worker/
   sync-worker.js + wrangler.toml   → anima-sync
 wrangler.toml                      → anima (static dist/)
@@ -89,6 +109,6 @@ docs/cloudflare-setup.md
 
 ## Next actions
 
-1. Owner: Cloudflare dashboard → connect GitHub `jwarren9393/Anima-PWA` to Worker `anima` (Workers Builds).
-2. Continue product work in **this** folder only (Flutter Anima is separate).
-3. Optional later: image sync, deeper Theme Studio, Creation Center export polish.
+1. **#3 next:** PNG SillyTavern card import.
+2. Then **#4–#5** as listed above.
+3. Continue product work in **this** folder only (Flutter Anima is separate).

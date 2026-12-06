@@ -1,10 +1,60 @@
-/** Creation Center workshop — Flutter WorldWorkshop (core fields for Phase 4). */
+/** Creation Center workshop — Flutter WorldWorkshop (core + chat-kit). */
 
 import {
   chatMessageFromJson,
   chatMessageToJson,
   type ChatMessage,
 } from './chat'
+
+/** Defaults applied when starting Play this world (Flutter WorkshopChatKit). */
+export type WorkshopChatKit = {
+  defaultLorebookEnabled: boolean
+  defaultAuthorsNote: string
+  defaultPersonaId: string | null
+  defaultCastOrder: string[]
+  autoReply: boolean
+}
+
+export function emptyChatKit(): WorkshopChatKit {
+  return {
+    defaultLorebookEnabled: true,
+    defaultAuthorsNote: '',
+    defaultPersonaId: null,
+    defaultCastOrder: [],
+    autoReply: false,
+  }
+}
+
+export function chatKitFromJson(raw: unknown): WorkshopChatKit {
+  if (!raw || typeof raw !== 'object') return emptyChatKit()
+  const json = raw as Record<string, unknown>
+  const cast: string[] = []
+  if (Array.isArray(json.defaultCastOrder)) {
+    for (const item of json.defaultCastOrder) {
+      const id = String(item).trim()
+      if (id) cast.push(id)
+    }
+  }
+  return {
+    defaultLorebookEnabled: json.defaultLorebookEnabled !== false,
+    defaultAuthorsNote: String(json.defaultAuthorsNote ?? '').trim(),
+    defaultPersonaId: String(json.defaultPersonaId ?? '').trim() || null,
+    defaultCastOrder: cast,
+    autoReply: json.autoReply === true,
+  }
+}
+
+export function chatKitToJson(kit: WorkshopChatKit): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (!kit.defaultLorebookEnabled) out.defaultLorebookEnabled = false
+  if (kit.defaultAuthorsNote.trim()) {
+    out.defaultAuthorsNote = kit.defaultAuthorsNote.trim()
+  }
+  if (kit.defaultPersonaId) out.defaultPersonaId = kit.defaultPersonaId
+  if (kit.defaultCastOrder.length) out.defaultCastOrder = kit.defaultCastOrder
+  if (kit.autoReply) out.autoReply = true
+  return out
+}
 
 export type WorldWorkshop = {
   id: string
@@ -18,6 +68,8 @@ export type WorldWorkshop = {
   linkedPersonaId?: string | null
   pinned?: boolean
   includeLinkedLorebookInPrompt?: boolean
+  lorebookUpdatedAtMessageCount?: number
+  chatKit: WorkshopChatKit
 }
 
 export function newWorkshopId(): string {
@@ -35,6 +87,8 @@ export function emptyWorkshop(title = 'New workshop'): WorldWorkshop {
     workshopGuidanceNote: '',
     pinned: false,
     includeLinkedLorebookInPrompt: false,
+    lorebookUpdatedAtMessageCount: 0,
+    chatKit: emptyChatKit(),
   }
 }
 
@@ -55,6 +109,11 @@ export function workshopFromJson(json: Record<string, unknown>): WorldWorkshop {
     }
   }
   const id = String(json.id ?? '').trim()
+  const countRaw = json.lorebookUpdatedAtMessageCount
+  const loreCount =
+    typeof countRaw === 'number' && Number.isFinite(countRaw)
+      ? Math.max(0, Math.round(countRaw))
+      : Number.parseInt(String(countRaw ?? '0'), 10) || 0
   return {
     id: id || newWorkshopId(),
     title: String(json.title ?? '').trim() || 'New workshop',
@@ -69,6 +128,8 @@ export function workshopFromJson(json: Record<string, unknown>): WorldWorkshop {
     linkedPersonaId: String(json.linkedPersonaId ?? '').trim() || null,
     pinned: json.pinned === true,
     includeLinkedLorebookInPrompt: json.includeLinkedLorebookInPrompt === true,
+    lorebookUpdatedAtMessageCount: loreCount,
+    chatKit: chatKitFromJson(json.chatKit),
   }
 }
 
@@ -96,6 +157,11 @@ export function workshopToJson(
   if (workshop.includeLinkedLorebookInPrompt) {
     out.includeLinkedLorebookInPrompt = true
   }
+  if ((workshop.lorebookUpdatedAtMessageCount ?? 0) > 0) {
+    out.lorebookUpdatedAtMessageCount = workshop.lorebookUpdatedAtMessageCount
+  }
+  const kitJson = chatKitToJson(workshop.chatKit ?? emptyChatKit())
+  if (Object.keys(kitJson).length) out.chatKit = kitJson
   return out
 }
 

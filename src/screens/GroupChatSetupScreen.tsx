@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { allGreetings, type Character } from '../models/character'
 import { PLAIN_USER_PERSONA, type Persona } from '../models/persona'
@@ -7,22 +7,31 @@ import { characterService } from '../services/characterService'
 import { chatService } from '../services/chatService'
 import { personaService } from '../services/personaService'
 import { worldInfoService, type GlobalLorebook } from '../services/worldInfoService'
-import { LorePicker } from './SoloNewChatScreen'
+import { LorePicker, type WorkshopStartState } from './SoloNewChatScreen'
 
 export function GroupChatSetupScreen() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const workshopStart = (location.state as WorkshopStartState | null) ?? null
   const [characters, setCharacters] = useState<Character[]>([])
   const [personas, setPersonas] = useState<Persona[]>([])
   const [persona, setPersona] = useState<Persona>(PLAIN_USER_PERSONA)
   const [ordered, setOrdered] = useState<Character[]>([])
   const [books, setBooks] = useState<GlobalLorebook[]>([])
   const [loreIds, setLoreIds] = useState<string[]>([])
-  const [authorsNote, setAuthorsNote] = useState('')
-  const [autoReply, setAutoReply] = useState(false)
+  const [authorsNote, setAuthorsNote] = useState(
+    () => workshopStart?.authorsNote ?? '',
+  )
+  const [autoReply, setAutoReply] = useState(
+    () => workshopStart?.autoReply === true,
+  )
   const [showLore, setShowLore] = useState(false)
   const [showNote, setShowNote] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [sourceWorkshopId] = useState(
+    () => workshopStart?.sourceWorkshopId ?? null,
+  )
 
   useEffect(() => {
     void (async () => {
@@ -35,8 +44,13 @@ export function GroupChatSetupScreen() {
       setPersonas(pers)
       setBooks(lore)
       setPersona(await personaService.resolveDefault())
+      const pre = workshopStart?.preselectIds ?? []
+      if (pre.length) {
+        const map = new Map(chars.map((c) => [c.id, c]))
+        setOrdered(pre.map((id) => map.get(id)).filter((c): c is Character => !!c))
+      }
     })()
-  }, [])
+  }, [workshopStart?.preselectIds])
 
   const toggle = (c: Character) => {
     setOrdered((prev) => {
@@ -84,6 +98,7 @@ export function GroupChatSetupScreen() {
         autoReply,
         lorebookIds: loreIds,
         greetingIndex,
+        sourceWorkshopId,
       })
       navigate(`/chat/${session.id}`, { replace: true })
     } catch (e) {

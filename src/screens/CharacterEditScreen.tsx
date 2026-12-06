@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  AiFieldChangesSheet,
+  ConsistencyReportSheet,
+} from '../components/AiFieldChangesSheet'
 import { AiBusyBanner } from '../components/AiBusyBanner'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import {
+  CrossReferenceSourceSheet,
+  type CrossReferencePick,
+} from '../components/CrossReferenceSourceSheet'
 import { FieldWithWand } from '../components/FieldWandButton'
 import {
   AvatarHistorySheet,
@@ -10,6 +18,11 @@ import {
 import { TextArea, TextInput, ToggleRow } from '../components/FormFields'
 import { TokenBadge } from '../components/TokenBadge'
 import { emptyCharacter, type Character } from '../models/character'
+import {
+  compareCharacterFields,
+  mergeCharacterChanges,
+  type AiFieldChange,
+} from '../services/aiFieldChanges'
 import { runBuildCompletion, runCollaboratorCompletion } from '../services/aiRunHelpers'
 import { buildCharacterAvatarPrompt } from '../services/avatarPromptBuilder'
 import { avatarService } from '../services/avatarService'
@@ -21,11 +34,43 @@ import {
 import {
   applyCharacterWand,
   buildCharacterWandMessages,
+  buildCompactCardMessages,
+  buildConsistencyCheckMessages,
+  buildConsistencyFixMessages,
+  buildCrossReferenceCardMessages,
+  buildExpandCardMessages,
+  CARD_REWRITE_MIN_MAX_TOKENS,
+  CARD_REWRITE_RETRY_USER,
+  CONSISTENCY_REPORT_MIN_MAX_TOKENS,
+  parseCharacterRewriteJson,
   type CharacterWandField,
 } from '../services/characterCollaborator'
 import { characterService } from '../services/characterService'
+import type { ChatMessageMap } from '../services/nanogptService'
 import { settingsService } from '../services/settingsService'
 import { estimateTokens } from '../utils/tokenEstimate'
+
+async function completeRewriteWithRetry(
+  messages: ChatMessageMap[],
+  parse: (raw: string) => Character,
+): Promise<Character> {
+  const first = await runCollaboratorCompletion(messages, {
+    maxTokens: CARD_REWRITE_MIN_MAX_TOKENS,
+  })
+  try {
+    return parse(first)
+  } catch {
+    const second = await runCollaboratorCompletion(
+      [
+        ...messages,
+        { role: 'assistant', content: first },
+        { role: 'user', content: CARD_REWRITE_RETRY_USER },
+      ],
+      { maxTokens: CARD_REWRITE_MIN_MAX_TOKENS },
+    )
+    return parse(second)
+  }
+}
 
 export function CharacterEditScreen() {
   const { characterId } = useParams<{ characterId: string }>()
@@ -40,6 +85,16 @@ export function CharacterEditScreen() {
   const [showGenerate, setShowGenerate] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [history, setHistory] = useState<string[]>([])
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [fieldReview, setFieldReview] = useState<{
+    title: string
+    candidate: Character
+    changes: AiFieldChange[]
+  } | null>(null)
+  const [consistencyReport, setConsistencyReport] = useState<string | null>(
+    null,
+  )
+  const [showBaseOn, setShowBaseOn] = useState(false)
   const isNew = characterId === 'new'
 
   useEffect(() => {
@@ -180,6 +235,117 @@ export function CharacterEditScreen() {
     setShowHistory(true)
   }
 
+  const openRewriteReview = (title: string, candidate: Character) => {
+    if (!draft) return
+    const changes = compareCharacterFields(draft, candidate)
+    if (!changes.length) {
+      setStatus('AI returned no field changes.')
+      return
+    }
+    setFieldReview({ title, candidate, changes })
+  }
+
+  const runCardRewrite = async (
+    title: string,
+    busyLabel: string,
+    buildMessages: (guidance: string) => ChatMessageMap[],
+  ) => {
+    if (!draft) return
+    if (
+      !window.confirm(
+        `${title} will propose edits for review. Nothing is saved until you tap Save. Continue?`,
+      )
+    ) {
+      return
+    }
+    setMenuOpen(false)
+    setAiBusy(busyLabel)
+    setError('')
+    try {
+      const collab = await settingsService.getCollaboratorSettings()
+      const candidate = await completeRewriteWithRetry(
+        buildMessages(collab.guidanceNote),
+        (raw) => parseCharacterRewriteJson(raw, draft),
+      )
+      openRewriteReview(title, candidate)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `${title} failed`)
+    } finally {
+      setAiBusy('')
+    }
+  }
+
+  const runConsistencyCheck = async () => {
+    if (!draft) return
+    setMenuOpen(false)
+    setAiBusy('Checking consistency…')
+    setError('')
+    try {
+      const collab = await settingsService.getCollaboratorSettings()
+      const report = await runCollaboratorCompletion(
+        buildConsistencyCheckMessages({
+          draft,
+          guidanceNote: collab.guidanceNote,
+        }),
+        { maxTokens: CONSISTENCY_REPORT_MIN_MAX_TOKENS },
+      )
+      setConsistencyReport(report.trim() || 'No issues reported.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Consistency check failed')
+    } finally {
+      setAiBusy('')
+    }
+  }
+
+  const runConsistencyFix = async () => {
+    if (!draft || !consistencyReport) return
+    const report = consistencyReport
+    setConsistencyReport(null)
+    setAiBusy('Fixing inconsistencies…')
+    setError('')
+    try {
+      const collab = await settingsService.getCollaboratorSettings()
+      const candidate = await completeRewriteWithRetry(
+        buildConsistencyFixMessages({
+          draft,
+          consistencyReport: report,
+          guidanceNote: collab.guidanceNote,
+        }),
+        (raw) => parseCharacterRewriteJson(raw, draft),
+      )
+      openRewriteReview('Consistency fix', candidate)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Consistency fix failed')
+    } finally {
+      setAiBusy('')
+    }
+  }
+
+  const runBaseOn = async (pick: CrossReferencePick) => {
+    if (!draft) return
+    setShowBaseOn(false)
+    setAiBusy('Cross-referencing card…')
+    setError('')
+    try {
+      const collab = await settingsService.getCollaboratorSettings()
+      const candidate = await completeRewriteWithRetry(
+        buildCrossReferenceCardMessages({
+          draft,
+          sourceLabel: pick.sourceLabel,
+          sourceBlock: pick.sourceBlock,
+          notes: pick.notes,
+          guidanceNote: collab.guidanceNote,
+        }),
+        (raw) => parseCharacterRewriteJson(raw, draft),
+      )
+      openRewriteReview('Base on another card', candidate)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Base on another card failed')
+    } finally {
+      setAiBusy('')
+    }
+  }
+
   if (!draft && !error) {
     return <p className="text-sm text-anima-muted">Loading…</p>
   }
@@ -222,6 +388,14 @@ export function CharacterEditScreen() {
         </div>
         <button
           type="button"
+          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label="Card tools"
+        >
+          ⋮
+        </button>
+        <button
+          type="button"
           disabled={saving || busy}
           onClick={() => void save()}
           className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
@@ -229,6 +403,54 @@ export function CharacterEditScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+
+      {menuOpen ? (
+        <div className="overflow-hidden rounded-xl border border-anima-border bg-anima-surface">
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => void runConsistencyCheck()}
+          >
+            Consistency check
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() =>
+              void runCardRewrite('Compact card', 'Compacting card…', (g) =>
+                buildCompactCardMessages({ draft, guidanceNote: g }),
+              )
+            }
+          >
+            Compact card…
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() =>
+              void runCardRewrite('Expand card', 'Expanding card…', (g) =>
+                buildExpandCardMessages({ draft, guidanceNote: g }),
+              )
+            }
+          >
+            Expand card…
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+            onClick={() => {
+              setMenuOpen(false)
+              setShowBaseOn(true)
+            }}
+          >
+            Base on another card…
+          </button>
+        </div>
+      ) : null}
 
       <AiBusyBanner status={aiBusy} />
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
@@ -474,6 +696,39 @@ export function CharacterEditScreen() {
             })
           }}
           onClose={() => setShowHistory(false)}
+        />
+      ) : null}
+
+      {fieldReview ? (
+        <AiFieldChangesSheet
+          title={fieldReview.title}
+          changes={fieldReview.changes}
+          onCancel={() => setFieldReview(null)}
+          onApply={(selected) => {
+            setDraft(
+              mergeCharacterChanges(draft, fieldReview.candidate, selected),
+            )
+            setFieldReview(null)
+            setStatus('Applied AI field changes — review and Save.')
+          }}
+        />
+      ) : null}
+
+      {consistencyReport ? (
+        <ConsistencyReportSheet
+          report={consistencyReport}
+          busy={busy}
+          onClose={() => setConsistencyReport(null)}
+          onFix={() => void runConsistencyFix()}
+        />
+      ) : null}
+
+      {showBaseOn ? (
+        <CrossReferenceSourceSheet
+          excludeCharacterId={draft.id}
+          busy={busy}
+          onCancel={() => setShowBaseOn(false)}
+          onConfirm={(pick) => void runBaseOn(pick)}
         />
       ) : null}
     </div>
