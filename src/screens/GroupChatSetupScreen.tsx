@@ -23,6 +23,7 @@ export function GroupChatSetupScreen() {
   const [authorsNote, setAuthorsNote] = useState(
     () => workshopStart?.authorsNote ?? '',
   )
+  const [title, setTitle] = useState('')
   const [autoReply, setAutoReply] = useState(
     () => workshopStart?.autoReply === true,
   )
@@ -100,6 +101,7 @@ export function GroupChatSetupScreen() {
         autoReply,
         lorebookIds: loreIds,
         greetingIndex,
+        title,
         sourceWorkshopId,
       })
       navigate(`/chat/${session.id}`, { replace: true })
@@ -154,6 +156,18 @@ export function GroupChatSetupScreen() {
           ))}
         </div>
       </div>
+
+      <label className="block text-xs text-anima-muted">Chat name</label>
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder={
+          ordered.length >= 2
+            ? `Group chat (${ordered.length})`
+            : 'Optional group name'
+        }
+        className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+      />
 
       <div className="flex flex-wrap gap-2">
         <button

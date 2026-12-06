@@ -137,6 +137,7 @@ export function GenerateAvatarSheet({
         prompt: prompt.trim(),
         model: model.trim(),
         resolution,
+        subscriptionOnly,
       })
       if (previewUrl) URL.revokeObjectURL(previewUrl)
       const blob = new Blob([result.bytes.buffer as ArrayBuffer], {
@@ -189,8 +190,9 @@ export function GenerateAvatarSheet({
         <div className="border-b border-anima-border px-4 py-3">
           <h2 className="text-sm font-semibold text-anima-text">{title}</h2>
           <p className="mt-1 text-xs text-anima-muted">
-            Uses your image model from API settings. NanoGPT may charge for
-            each generation.
+            {subscriptionOnly
+              ? 'Subscription mode: only NanoGPT subscription image models are shown (image allowance, not wallet money).'
+              : 'Subscription mode is off — paid image models can charge wallet money. Turn on Use subscription API in Settings to hide them.'}
           </p>
           {creditsHint ? (
             <p className="mt-1 text-xs text-anima-gold/80">{creditsHint}</p>

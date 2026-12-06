@@ -31,10 +31,20 @@ export function ManageCastSheet({
   const [loreIds, setLoreIds] = useState<string[]>(
     () => session.lorebookIds ?? [],
   )
+  const [title, setTitle] = useState(session.title ?? '')
+  const [authorsNote, setAuthorsNote] = useState(session.authorsNote ?? '')
   const [books, setBooks] = useState<GlobalLorebook[]>([])
   const [showLore, setShowLore] = useState(false)
+  const [showNote, setShowNote] = useState(false)
   const [showTemp, setShowTemp] = useState(false)
   const [busy, setBusy] = useState(false)
+  const noteFilled = authorsNote.trim().length > 0
+  const saveLabel =
+    ordered.length === 0
+      ? 'Pick at least 1 character'
+      : ordered.length === 1
+        ? 'Save cast (solo)'
+        : `Save cast (${ordered.length})`
 
   useEffect(() => {
     void worldInfoService.loadBooks().then(setBooks)
@@ -74,6 +84,8 @@ export function ManageCastSheet({
       const next = await chatService.updateSessionCast(session, ordered, {
         autoReply,
         lorebookIds: loreIds,
+        authorsNote,
+        title,
       })
       await onSaved(next, ordered)
       onClose()
@@ -107,6 +119,18 @@ export function ManageCastSheet({
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+            <label className="block text-xs text-anima-muted">Chat name</label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={
+                ordered.length >= 2
+                  ? `Group chat (${ordered.length})`
+                  : ordered[0]?.name || 'Chat'
+              }
+              className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+            />
+
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -115,6 +139,13 @@ export function ManageCastSheet({
                 disabled={books.length === 0}
               >
                 Lore ({loreIds.length})
+              </button>
+              <button
+                type="button"
+                className="rounded-full border border-anima-gold/50 px-3 py-1.5 text-xs text-anima-gold"
+                onClick={() => setShowNote(true)}
+              >
+                {noteFilled ? 'Note' : 'Add note'}
               </button>
               <button
                 type="button"
@@ -236,7 +267,7 @@ export function ManageCastSheet({
               onClick={() => void save()}
               className="flex-1 rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black disabled:opacity-50"
             >
-              {busy ? 'Saving…' : 'Save cast'}
+              {busy ? 'Saving…' : saveLabel}
             </button>
           </div>
         </div>
@@ -252,6 +283,40 @@ export function ManageCastSheet({
             setShowLore(false)
           }}
         />
+      ) : null}
+
+      {showNote ? (
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-4 sm:items-center"
+          onClick={() => setShowNote(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="mb-2 text-sm font-medium text-anima-text">
+              Author&apos;s Note
+            </h3>
+            <p className="mb-2 text-xs text-anima-muted">
+              Extra instructions for this chat only.
+            </p>
+            <textarea
+              className="min-h-28 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm text-anima-text"
+              value={authorsNote}
+              onChange={(e) => setAuthorsNote(e.target.value)}
+              placeholder="e.g. Keep replies short. Stay in character."
+            />
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                className="rounded-xl bg-anima-gold px-4 py-2 text-sm font-medium text-black"
+                onClick={() => setShowNote(false)}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {showTemp ? (

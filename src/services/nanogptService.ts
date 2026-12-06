@@ -565,6 +565,7 @@ export class NanoGptService {
     model?: string
     size?: string
     resolution?: string
+    subscriptionOnly?: boolean
   }): Promise<{ bytes: Uint8Array; mimeType: string }> {
     const apiKey = await this.requireApiKey()
     const model =
@@ -573,6 +574,18 @@ export class NanoGptService {
       throw new NanoGptException(
         'Choose an image model in Settings → API & connection.',
       )
+    }
+    const subscriptionOnly =
+      options.subscriptionOnly ??
+      (await this.settings.getUseSubscriptionApi())
+    if (subscriptionOnly) {
+      const included = await this.listImageModels({ subscriptionOnly: true })
+      if (!included.some((m) => m.id === model.trim())) {
+        throw new NanoGptException(
+          `“${model.trim()}” is not on NanoGPT’s subscription image list. ` +
+            'Turn off Use subscription API, or pick a subscription image model.',
+        )
+      }
     }
     const root = await this.resolveBaseUrl()
     // Image endpoint is sibling of chat: …/v1/images

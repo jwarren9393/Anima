@@ -47,11 +47,15 @@ describe('ChatService.updateSessionCast', () => {
 
     const next = await chatService.updateSessionCast(solo, [a, b], {
       autoReply: true,
+      authorsNote: 'Keep it short.',
+      title: 'Harbor crew',
     })
 
     expect(next.characterId).toBe(GROUPS_KEY)
     expect(next.participantIds).toEqual(['a', 'b'])
     expect(next.autoReply).toBe(true)
+    expect(next.authorsNote).toBe('Keep it short.')
+    expect(next.title).toBe('Harbor crew')
     expect(next.castJoinedAt?.b).toBe(0)
 
     expect(await chatService.getChat('a', 'c1')).toBeNull()

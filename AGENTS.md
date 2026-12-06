@@ -53,7 +53,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **1.2.0** — Manage cast + avatar polish (non-skipped halves of gaps #4/#5).
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.2.0** Manage cast (`updateSessionCast`, reorder, lore, temp NPC) + avatar polish (model catalog, paid confirm, resolution, history export). Chat copies & storybook still skipped. Tests **128**.
+**Last agent action:** Shipped **1.2.0** Manage cast + avatar polish; follow-up parity for cast title/authors note + subscription image gate. Chat copies & storybook still skipped. Tests **128**.
 
 ### What works today
 
@@ -64,8 +64,8 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
-- **Manage cast** — reorder, library add, temporary NPC, lore + auto-reply; solo↔group bucket move
-- **Avatar generate/history** — image model catalog, paid-model confirm, preferred square resolution, download/export from history
+- **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply; solo↔group bucket move
+- **Avatar generate/history** — image model catalog, paid-model confirm, subscription gate, preferred square resolution, download/export from history
 
 ### What does NOT work yet / skipped
 

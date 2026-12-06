@@ -321,11 +321,11 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 
 - Reorders / adds / removes participants; records `castJoinedAt` for newcomers.
 - Solo (1 member) ↔ group (2+) moves the chat between the character bucket and `__groups__`.
-- Chat ⋮ → Manage cast also edits lorebook ids + auto-reply; Group setup and Manage cast can add temporary NPCs (`Character.temporary`).
+- Chat ⋮ → Manage cast also edits lorebook ids, authors note, chat title, and auto-reply; Group setup and Manage cast can add temporary NPCs (`Character.temporary`).
 
 ### Avatar generate / history
 
-- `GenerateAvatarSheet` loads NanoGPT image catalog, confirms paid models, saves chosen model, sends preferred square `resolution`.
+- `GenerateAvatarSheet` loads NanoGPT image catalog, confirms paid models, enforces subscription-only catalog when that setting is on, saves chosen model, sends preferred square `resolution`.
 - `AvatarHistorySheet` supports use / download export / delete (⋮ + long-press).
 - `avatarPromptBuilder` extracts appearance-focused lines (Flutter parity, ~1150 char ceiling).
 
