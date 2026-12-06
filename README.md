@@ -11,8 +11,8 @@ You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, l
 | **AI backend** | [NanoGPT](https://docs.nano-gpt.com/) (OpenAI-compatible chat completions + image generation) |
 | **Your data** | IndexedDB on this device; optional backup file and optional self-hosted cloud sync |
 | **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) |
-| **Version** | **1.2.2** |
-| **Tests** | `npm test` (**137**) |
+| **Version** | **1.2.3** |
+| **Tests** | `npm test` (**139**) |
 
 ---
 
@@ -39,7 +39,7 @@ Anima is built for people who want rich character roleplay without shipping thei
 
 **API & models** — NanoGPT key, credits, subscription toggle; category + provider filters (including **All providers**); Browse models with expandable descriptions, **Copy** model id, context / speed / TTFT filters; favorites; separate image model for avatars.
 
-**Look & data** — Theme Studio (Appearance); local `.anima-backup` (never includes the API key); optional **cloud sync** to your own Cloudflare Worker + R2 (never syncs API key, sync credentials, or images).
+**Look & data** — Theme Studio (Appearance) with a live chat-accurate bubble preview (*actions* / "dialogue"); local `.anima-backup` (never includes the API key); optional **cloud sync** to your own Cloudflare Worker + R2 (never syncs API key, sync credentials, or images).
 
 ---
 

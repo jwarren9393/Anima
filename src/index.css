@@ -18,6 +18,12 @@
   font-family: var(--font-anima-sans);
   background: var(--color-anima-bg);
   color: var(--color-anima-text);
+  --anima-user-bubble: #8a7320;
+  --anima-ai-bubble: #141418;
+  --anima-user-bubble-fg: #f4f0e6;
+  --anima-ai-bubble-fg: #f4f0e6;
+  --anima-rp-action: #e8d48b;
+  --anima-rp-dialogue: #f2efe8;
 }
 
 html,

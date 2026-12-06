@@ -15,7 +15,10 @@ export type ThemePalette = {
   textMuted: string
   userBubble: string
   aiBubble: string
+  /** *actions* in chat — defaults to accent when unset */
   rpActionText?: string
+  /** "dialogue" in chat — defaults to main text when unset */
+  rpDialogueText?: string
   brightness: 'dark' | 'light'
 }
 
@@ -55,7 +58,38 @@ const OBSIDIAN: ThemePalette = {
   userBubble: '#8a7320',
   aiBubble: '#141418',
   rpActionText: '#e8d48b',
+  rpDialogueText: '#f2efe8',
   brightness: 'dark',
+}
+
+/** Contrast ink for bubble backgrounds (Flutter AnimaUiTheme._onColor). */
+export function onBubbleForeground(backgroundHex: string): string {
+  const hex = backgroundHex.trim().replace('#', '')
+  const full =
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#F4F0E6'
+  const r = parseInt(full.slice(0, 2), 16)
+  const g = parseInt(full.slice(2, 4), 16)
+  const b = parseInt(full.slice(4, 6), 16)
+  const lin = (v: number) => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  return luminance > 0.55 ? '#1A1400' : '#F4F0E6'
+}
+
+export function resolvedRpActionText(palette: ThemePalette): string {
+  return palette.rpActionText?.trim() || palette.accent
+}
+
+export function resolvedRpDialogueText(palette: ThemePalette): string {
+  return palette.rpDialogueText?.trim() || palette.text
 }
 
 export const THEME_PRESETS: ThemePreset[] = [
@@ -244,6 +278,9 @@ export function uiStyleFromJson(raw: unknown): UiStyleSettings {
       rpActionText: pal.rpActionText
         ? String(pal.rpActionText)
         : base.palette.rpActionText,
+      rpDialogueText: pal.rpDialogueText
+        ? String(pal.rpDialogueText)
+        : base.palette.rpDialogueText,
       brightness: pal.brightness === 'light' ? 'light' : 'dark',
     },
     headingFont: String(j.headingFont ?? base.headingFont),
@@ -269,9 +306,15 @@ export function applyUiStyleToDocument(style: UiStyleSettings): void {
   root.style.setProperty('--anima-user-bubble', p.userBubble)
   root.style.setProperty('--anima-ai-bubble', p.aiBubble)
   root.style.setProperty(
-    '--anima-rp-action',
-    p.rpActionText ?? p.accent,
+    '--anima-user-bubble-fg',
+    onBubbleForeground(p.userBubble),
   )
+  root.style.setProperty(
+    '--anima-ai-bubble-fg',
+    onBubbleForeground(p.aiBubble),
+  )
+  root.style.setProperty('--anima-rp-action', resolvedRpActionText(p))
+  root.style.setProperty('--anima-rp-dialogue', resolvedRpDialogueText(p))
   root.style.setProperty('--anima-text-scale', String(style.textScale))
   root.dataset.animaBrightness = p.brightness
   root.dataset.animaBgMode = style.backgroundMode

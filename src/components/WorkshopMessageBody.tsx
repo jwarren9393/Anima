@@ -72,6 +72,7 @@ export function WorkshopMessageBody({
   const segments = parseWorkshopMessageSegments(text)
   const hasCards = segments.some((s) => s.kind === 'card')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const isUser = onGold
 
   const markCopied = (key: string) => {
     setCopiedKey(key)
@@ -92,12 +93,12 @@ export function WorkshopMessageBody({
           onEdit()
         }}
         className={
-          onGold
+          isUser
             ? 'max-w-[92%] rounded-2xl bg-anima-gold px-3 py-2 text-left text-sm text-black disabled:opacity-60'
             : 'max-w-[92%] rounded-2xl bg-anima-panel px-3 py-2 text-left text-sm text-anima-text ring-1 ring-anima-border disabled:opacity-60'
         }
       >
-        <RpRichText text={text} onGold={onGold} />
+        <RpRichText text={text} isUser={isUser} />
       </button>
     )
   }
@@ -105,7 +106,7 @@ export function WorkshopMessageBody({
   return (
     <div
       className={
-        onGold
+        isUser
           ? 'max-w-[92%] space-y-2 rounded-2xl bg-anima-gold/15 px-3 py-2.5 ring-1 ring-anima-gold/40'
           : 'max-w-[92%] space-y-2 rounded-2xl bg-anima-panel px-3 py-2.5 ring-1 ring-anima-border'
       }
@@ -121,7 +122,7 @@ export function WorkshopMessageBody({
               onClick={onEdit}
               className="block w-full text-left text-sm text-anima-text disabled:opacity-60"
             >
-              <RpRichText text={seg.text} onGold={false} />
+              <RpRichText text={seg.text} />
             </button>
           )
         }

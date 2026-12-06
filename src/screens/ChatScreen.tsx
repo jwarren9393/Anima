@@ -9,6 +9,10 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { RpRichText } from '../components/RpRichText'
+import {
+  chatBubbleClassName,
+  chatBubbleStyle,
+} from '../utils/chatBubbleStyles'
 import type { Character } from '../models/character'
 import {
   ChatService,
@@ -1953,18 +1957,15 @@ function MessageBubble({
       <div className={`max-w-[80%] ${user ? 'items-end' : ''}`}>
         <button
           type="button"
-          className={
-            user
-              ? 'rounded-2xl bg-anima-gold px-3 py-2 text-left text-sm text-black'
-              : 'rounded-2xl bg-anima-panel px-3 py-2 text-left text-sm text-anima-text ring-1 ring-anima-border'
-          }
+          className={chatBubbleClassName(user)}
+          style={chatBubbleStyle(user)}
           onClick={() => onRequestEdit('Edit message')}
           onContextMenu={(e) => {
             e.preventDefault()
             onOpenMenu()
           }}
         >
-          <RpRichText text={text} onGold={user} />
+          <RpRichText text={text} isUser={user} />
         </button>
         {(isAssistant(message) || (user && swipes.length > 1)) &&
         (isLast || swipes.length > 1) ? (

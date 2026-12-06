@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
+import { RpRichText } from '../components/RpRichText'
 import {
   THEME_PRESETS,
   applyPreset,
   applyUiStyleToDocument,
+  resolvedRpActionText,
+  resolvedRpDialogueText,
   type UiStyleSettings,
 } from '../models/uiStyle'
 import { uiStyleService } from '../services/uiStyleService'
+import {
+  chatBubbleClassName,
+  chatBubbleStyle,
+} from '../utils/chatBubbleStyles'
 
 type Chip = 'presets' | 'layout' | 'colors' | 'fonts' | 'chat' | 'avatars'
 
@@ -30,8 +37,20 @@ const COLOR_ROWS: { key: keyof UiStyleSettings['palette']; label: string }[] = [
   { key: 'textMuted', label: 'Muted text' },
   { key: 'userBubble', label: 'Your bubble' },
   { key: 'aiBubble', label: 'AI bubble' },
+  { key: 'rpActionText', label: 'RP action text (*asterisks*)' },
+  { key: 'rpDialogueText', label: 'RP dialogue text ("quotes")' },
   { key: 'background', label: 'Background' },
 ]
+
+function paletteColorValue(
+  style: UiStyleSettings,
+  key: keyof UiStyleSettings['palette'],
+): string {
+  if (key === 'rpActionText') return resolvedRpActionText(style.palette)
+  if (key === 'rpDialogueText') return resolvedRpDialogueText(style.palette)
+  const raw = style.palette[key]
+  return typeof raw === 'string' && raw ? raw : '#000000'
+}
 
 export function AppearanceSettingsScreen() {
   const [style, setStyle] = useState<UiStyleSettings | null>(null)
@@ -131,25 +150,33 @@ export function AppearanceSettingsScreen() {
 
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
 
-      <div className="rounded-2xl border border-anima-border bg-anima-surface/70 p-4">
-        <div className="mb-2 text-xs font-semibold text-anima-muted">Preview</div>
-        <div className="mb-3 text-sm font-semibold text-anima-text">Anima</div>
-        <div className="mb-2 flex justify-end">
-          <div
-            className="max-w-[85%] rounded-2xl px-3 py-2 text-sm text-anima-text"
-            style={{ background: 'var(--anima-user-bubble, #8a7320)' }}
-          >
-            <span style={{ color: 'var(--anima-rp-action)', fontStyle: 'italic' }}>
-              *leans back with a grin*
-            </span>{' '}
-            &quot;Told you I&apos;d win.&quot;
-          </div>
+      <div className="overflow-hidden rounded-2xl border border-anima-border">
+        <div className="border-b border-anima-border bg-anima-surface/80 px-4 py-2 text-xs font-semibold text-anima-muted">
+          Chat preview — same bubbles as the chat screen (updates live)
         </div>
-        <div className="text-sm text-anima-text">
-          <span style={{ color: 'var(--anima-rp-action)', fontStyle: 'italic' }}>
-            *smiles*
-          </span>{' '}
-          &quot;Hello there.&quot;
+        <div
+          className="space-y-3 p-4"
+          style={{ background: 'var(--color-anima-bg)' }}
+        >
+          <div className="flex justify-end">
+            <div
+              className={`max-w-[85%] ${chatBubbleClassName(true)}`}
+              style={chatBubbleStyle(true)}
+            >
+              <RpRichText
+                text={'*leans back with a grin* "Told you I\'d win."'}
+                isUser
+              />
+            </div>
+          </div>
+          <div className="flex justify-start">
+            <div
+              className={`max-w-[85%] ${chatBubbleClassName(false)}`}
+              style={chatBubbleStyle(false)}
+            >
+              <RpRichText text={'*smiles* "Hello there."'} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -217,9 +244,7 @@ export function AppearanceSettingsScreen() {
               <span className="text-sm text-anima-text">{row.label}</span>
               <input
                 type="color"
-                value={
-                  (style.palette[row.key] as string | undefined) ?? '#000000'
-                }
+                value={paletteColorValue(style, row.key)}
                 onChange={(e) => patchPalette(row.key, e.target.value)}
                 className="h-10 w-14 cursor-pointer rounded-lg border border-anima-border bg-transparent"
               />
@@ -334,9 +359,9 @@ export function AppearanceSettingsScreen() {
           ) : null}
           {chip === 'chat' ? (
             <p className="text-xs text-anima-muted">
-              Bubble colors are under Colors. Storybook layout / chat background
-              images can land in a later polish pass — presets already change the
-              overall look.
+              Bubble fill, *action*, and &quot;dialogue&quot; colors are under
+              Colors — the preview above matches the live chat screen. Storybook
+              layout / chat background images stay skipped.
             </p>
           ) : null}
         </div>
