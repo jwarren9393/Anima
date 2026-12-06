@@ -77,10 +77,12 @@ export function AnimaAvatar({
 
   const canInteract = interactive || !!onTap || !!onLongPress
 
+  const px = `calc(${size}px * var(--anima-avatar-scale, 1))`
+  const radius = 'var(--anima-avatar-radius, 9999px)'
   const core = (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-anima-panel text-sm font-medium text-anima-gold ring-1 ring-anima-border ${className}`}
-      style={{ width: size, height: size }}
+      className={`flex shrink-0 items-center justify-center overflow-hidden bg-anima-panel text-sm font-medium text-anima-gold ring-1 ring-anima-border ${className}`}
+      style={{ width: px, height: px, borderRadius: radius }}
       aria-hidden={!canInteract}
     >
       {url ? (
@@ -99,7 +101,8 @@ export function AnimaAvatar({
     <>
       <button
         type="button"
-        className="shrink-0 rounded-full p-0"
+        className="shrink-0 p-0"
+        style={{ borderRadius: radius }}
         title={
           onLongPress
             ? 'Tap for full portrait · long-press to open card'

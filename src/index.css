@@ -24,6 +24,33 @@
   --anima-ai-bubble-fg: #f4f0e6;
   --anima-rp-action: #e8d48b;
   --anima-rp-dialogue: #f2efe8;
+  --anima-text-scale: 1;
+  --anima-radius: 16px;
+  --anima-avatar-radius: 9999px;
+  --anima-avatar-scale: 1;
+  --anima-glass-blur: 14px;
+  --font-anima-heading: var(--font-anima-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-anima-heading);
+}
+
+/* Glass panels: soft blur when Layout → Visual style is Glass */
+html[data-anima-visual='glass'] .bg-anima-surface,
+html[data-anima-visual='glass'] .bg-anima-panel,
+html[data-anima-visual='glass'] [class*='bg-anima-surface/'] {
+  backdrop-filter: blur(var(--anima-glass-blur));
+  -webkit-backdrop-filter: blur(var(--anima-glass-blur));
+}
+
+html[data-anima-visual='solid'] .bg-anima-surface,
+html[data-anima-visual='solid'] .bg-anima-panel,
+html[data-anima-visual='solid'] [class*='bg-anima-surface/'] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 html,

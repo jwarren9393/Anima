@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 
 /** Stub for Settings tiles that land in Phase 4 / 5. */
 export function PhasePlaceholderScreen({
@@ -14,13 +15,7 @@ export function PhasePlaceholderScreen({
     <div className="space-y-4">
       <StickyPageHeader>
       <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink />
         <h1 className="text-xl font-semibold text-anima-text">{title}</h1>
       </header>
       </StickyPageHeader>

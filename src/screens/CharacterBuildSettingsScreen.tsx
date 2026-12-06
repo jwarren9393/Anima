@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
-import { Link } from 'react-router-dom'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 import { TextArea } from '../components/FormFields'
 import {
   SettingsField,
@@ -81,13 +81,7 @@ export function CharacterBuildSettingsScreen() {
     <div className="space-y-5 pb-24">
       <StickyPageHeader>
       <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink />
         <h1 className="min-w-0 flex-1 truncate text-xl font-semibold text-anima-text">
           Character &amp; persona builds
         </h1>

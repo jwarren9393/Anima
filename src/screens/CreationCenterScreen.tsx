@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   workshopService,
@@ -56,13 +57,7 @@ export function CreationCenterScreen() {
     <div className="space-y-4 pb-8">
       <StickyPageHeader>
       <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink />
         <h1 className="flex-1 text-xl font-semibold text-anima-text">
           Creation Center
         </h1>

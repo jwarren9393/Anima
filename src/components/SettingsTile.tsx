@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import type { SettingsNavState } from '../utils/settingsNav'
 
 export function SettingsSection({
   title,
@@ -28,12 +29,14 @@ export function SettingsTile({
   title,
   subtitle,
   onClick,
+  state,
 }: {
   to?: string
   icon: string
   title: string
   subtitle?: string
   onClick?: () => void
+  state?: SettingsNavState
 }) {
   const body = (
     <>
@@ -57,7 +60,7 @@ export function SettingsTile({
 
   if (to) {
     return (
-      <Link to={to} className={className}>
+      <Link to={to} state={state} className={className}>
         {body}
       </Link>
     )

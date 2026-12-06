@@ -316,8 +316,26 @@ export function applyUiStyleToDocument(style: UiStyleSettings): void {
   root.style.setProperty('--anima-rp-action', resolvedRpActionText(p))
   root.style.setProperty('--anima-rp-dialogue', resolvedRpDialogueText(p))
   root.style.setProperty('--anima-text-scale', String(style.textScale))
+  root.style.setProperty(
+    '--anima-heading-scale',
+    String(style.headingScale || 1),
+  )
+  root.style.setProperty('--anima-radius', `${style.cornerRadius}px`)
+  root.style.setProperty(
+    '--anima-avatar-radius',
+    style.avatarShape === 'roundedRect' ? '22%' : '9999px',
+  )
+  root.style.setProperty(
+    '--anima-avatar-scale',
+    String((style.avatarSize || 40) / 40),
+  )
+  root.style.setProperty(
+    '--anima-glass-blur',
+    style.visualStyle === 'glass' ? '14px' : '0px',
+  )
   root.dataset.animaBrightness = p.brightness
   root.dataset.animaBgMode = style.backgroundMode
+  root.dataset.animaVisual = style.visualStyle
 
   const fontMap: Record<string, string> = {
     outfit: '"Outfit", ui-sans-serif, system-ui, sans-serif',
@@ -331,6 +349,11 @@ export function applyUiStyleToDocument(style: UiStyleSettings): void {
     '--font-anima-sans',
     fontMap[style.bodyFont] ?? fontMap.system!,
   )
+  root.style.setProperty(
+    '--font-anima-heading',
+    fontMap[style.headingFont] ?? fontMap[style.bodyFont] ?? fontMap.system!,
+  )
+  root.style.fontSize = `${16 * style.textScale}px`
   root.style.colorScheme = p.brightness === 'light' ? 'light' : 'dark'
 
   const glow =
@@ -340,4 +363,5 @@ export function applyUiStyleToDocument(style: UiStyleSettings): void {
         ? `linear-gradient(160deg, ${p.backgroundAlt}, ${p.background} 55%), ${p.background}`
         : p.background
   document.body.style.background = glow
+  document.body.style.backgroundAttachment = 'fixed'
 }

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 import { useEffect, useState } from 'react'
 import { db } from '../db/animaDb'
 import {
@@ -155,13 +155,7 @@ export function CloudSyncScreen() {
     <div className="mx-auto max-w-2xl space-y-6 pb-10">
       <StickyPageHeader>
       <header className="flex items-start gap-2">
-        <Link
-          to="/settings"
-          className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10" />
         <div>
           <h2 className="text-xl font-medium text-anima-text">Cloud sync</h2>
           <p className="mt-1 text-sm text-anima-muted">

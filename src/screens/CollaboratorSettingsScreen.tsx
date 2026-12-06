@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
-import { Link } from 'react-router-dom'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 import {
   PresetButton,
   PresetRow,
@@ -64,13 +64,7 @@ export function CollaboratorSettingsScreen() {
     <div className="space-y-5 pb-24">
       <StickyPageHeader>
       <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink />
         <h1 className="flex-1 text-xl font-semibold text-anima-text">
           AI collaborator
         </h1>

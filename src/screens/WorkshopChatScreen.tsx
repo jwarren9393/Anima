@@ -1268,6 +1268,14 @@ export function WorkshopChatScreen() {
             >
               API &amp; connection
             </Link>
+            <Link
+              to="/settings"
+              state={{ returnTo: `/settings/creation-center/${workshop.id}` }}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => setMenuOpen(false)}
+            >
+              Settings
+            </Link>
             <button
               type="button"
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"

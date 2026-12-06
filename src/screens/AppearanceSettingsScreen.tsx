@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
-import { Link } from 'react-router-dom'
+import { SettingsBackLink } from '../components/SettingsBackLink'
+import { AnimaAvatar } from '../components/AnimaAvatar'
 import { RpRichText } from '../components/RpRichText'
 import {
   THEME_PRESETS,
@@ -16,14 +17,13 @@ import {
   chatBubbleStyle,
 } from '../utils/chatBubbleStyles'
 
-type Chip = 'presets' | 'layout' | 'colors' | 'fonts' | 'chat' | 'avatars'
+type Chip = 'presets' | 'layout' | 'colors' | 'fonts' | 'avatars'
 
 const CHIPS: { id: Chip; label: string }[] = [
   { id: 'presets', label: 'Presets' },
   { id: 'layout', label: 'Layout' },
   { id: 'colors', label: 'Colors' },
   { id: 'fonts', label: 'Fonts' },
-  { id: 'chat', label: 'Chat' },
   { id: 'avatars', label: 'Avatars' },
 ]
 
@@ -40,6 +40,15 @@ const COLOR_ROWS: { key: keyof UiStyleSettings['palette']; label: string }[] = [
   { key: 'rpActionText', label: 'RP action text (*asterisks*)' },
   { key: 'rpDialogueText', label: 'RP dialogue text ("quotes")' },
   { key: 'background', label: 'Background' },
+]
+
+const FONT_OPTIONS = [
+  { value: 'outfit', label: 'Outfit' },
+  { value: 'plusJakartaSans', label: 'Plus Jakarta Sans' },
+  { value: 'inter', label: 'Inter' },
+  { value: 'merriweather', label: 'Merriweather' },
+  { value: 'sourceSerif4', label: 'Source Serif' },
+  { value: 'system', label: 'System' },
 ]
 
 function paletteColorValue(
@@ -75,7 +84,10 @@ export function AppearanceSettingsScreen() {
     setStatus('')
   }
 
-  const patchPalette = (key: keyof UiStyleSettings['palette'], value: string) => {
+  const patchPalette = (
+    key: keyof UiStyleSettings['palette'],
+    value: string,
+  ) => {
     setStyle((prev) => {
       if (!prev) return prev
       const next = {
@@ -114,51 +126,45 @@ export function AppearanceSettingsScreen() {
   return (
     <div className="space-y-4 pb-24">
       <StickyPageHeader>
-      <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
-        <h1 className="flex-1 text-xl font-semibold text-anima-text">
-          Appearance
-        </h1>
-        <button
-          type="button"
-          className="px-2 text-sm text-anima-gold"
-          onClick={reset}
-        >
-          Reset
-        </button>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void save()}
-          className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-      </header>
+        <header className="flex items-center gap-2">
+          <SettingsBackLink />
+          <h1 className="flex-1 text-xl font-semibold text-anima-text">
+            Appearance
+          </h1>
+          <button
+            type="button"
+            className="px-2 text-sm text-anima-gold"
+            onClick={reset}
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void save()}
+            className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </header>
       </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
-        Pick a global theme preset, then fine-tune colors, fonts, and chat look.
-        Changes preview live; tap Save to keep them.
+        Pick a global theme preset, then fine-tune colors, fonts, layout, and
+        avatars. Changes preview live; tap Save to keep them.
       </p>
 
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
 
       <div className="overflow-hidden rounded-2xl border border-anima-border">
         <div className="border-b border-anima-border bg-anima-surface/80 px-4 py-2 text-xs font-semibold text-anima-muted">
-          Chat preview — same bubbles as the chat screen (updates live)
+          Chat preview — same bubbles &amp; avatars as chat (updates live)
         </div>
         <div
           className="space-y-3 p-4"
           style={{ background: 'var(--color-anima-bg)' }}
         >
-          <div className="flex justify-end">
+          <div className="flex items-end justify-end gap-2">
             <div
               className={`max-w-[85%] ${chatBubbleClassName(true)}`}
               style={chatBubbleStyle(true)}
@@ -168,8 +174,10 @@ export function AppearanceSettingsScreen() {
                 isUser
               />
             </div>
+            <AnimaAvatar name="You" size={36} interactive={false} />
           </div>
-          <div className="flex justify-start">
+          <div className="flex items-end justify-start gap-2">
+            <AnimaAvatar name="Cast" size={36} interactive={false} />
             <div
               className={`max-w-[85%] ${chatBubbleClassName(false)}`}
               style={chatBubbleStyle(false)}
@@ -262,12 +270,11 @@ export function AppearanceSettingsScreen() {
             onChange={(e) => patch({ headingFont: e.target.value })}
             className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
           >
-            <option value="outfit">Outfit</option>
-            <option value="plusJakartaSans">Plus Jakarta Sans</option>
-            <option value="inter">Inter</option>
-            <option value="merriweather">Merriweather</option>
-            <option value="sourceSerif4">Source Serif</option>
-            <option value="system">System</option>
+            {FONT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
           <label className="block text-xs text-anima-muted">Body font</label>
           <select
@@ -275,12 +282,11 @@ export function AppearanceSettingsScreen() {
             onChange={(e) => patch({ bodyFont: e.target.value })}
             className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
           >
-            <option value="outfit">Outfit</option>
-            <option value="plusJakartaSans">Plus Jakarta Sans</option>
-            <option value="inter">Inter</option>
-            <option value="merriweather">Merriweather</option>
-            <option value="sourceSerif4">Source Serif</option>
-            <option value="system">System</option>
+            {FONT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
           <label className="block text-xs text-anima-muted">
             Text scale ({style.textScale.toFixed(2)}x)
@@ -294,76 +300,106 @@ export function AppearanceSettingsScreen() {
             onChange={(e) => patch({ textScale: Number(e.target.value) })}
             className="w-full accent-[#d4af37]"
           />
+          <p className="text-[11px] text-anima-muted">
+            Scales UI and chat text app-wide (saved with Appearance).
+          </p>
         </div>
       ) : null}
 
-      {chip === 'layout' || chip === 'chat' || chip === 'avatars' ? (
+      {chip === 'layout' ? (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-anima-text">
-            {chip === 'layout' ? 'Layout' : chip === 'chat' ? 'Chat' : 'Avatars'}
-          </h2>
-          {chip === 'layout' ? (
-            <>
-              <label className="block text-xs text-anima-muted">
-                Visual style
-              </label>
-              <select
-                value={style.visualStyle}
-                onChange={(e) =>
-                  patch({
-                    visualStyle: e.target.value === 'solid' ? 'solid' : 'glass',
-                    presetId: 'custom',
-                  })
-                }
-                className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
-              >
-                <option value="glass">Glass</option>
-                <option value="solid">Solid</option>
-              </select>
-              <label className="block text-xs text-anima-muted">
-                Background mode
-              </label>
-              <select
-                value={style.backgroundMode}
-                onChange={(e) =>
-                  patch({
-                    backgroundMode: e.target.value as UiStyleSettings['backgroundMode'],
-                    presetId: 'custom',
-                  })
-                }
-                className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
-              >
-                <option value="softGlow">Soft glow</option>
-                <option value="gradient">Gradient</option>
-                <option value="solid">Solid</option>
-              </select>
-            </>
-          ) : null}
-          {chip === 'avatars' ? (
-            <>
-              <label className="block text-xs text-anima-muted">Shape</label>
-              <select
-                value={style.avatarShape}
-                onChange={(e) =>
-                  patch({
-                    avatarShape:
-                      e.target.value === 'roundedRect' ? 'roundedRect' : 'circle',
-                  })
-                }
-                className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
-              >
-                <option value="circle">Circle</option>
-                <option value="roundedRect">Rounded rectangle</option>
-              </select>
-            </>
-          ) : null}
-          {chip === 'chat' ? (
-            <p className="text-xs text-anima-muted">
-              Bubble fill, *action*, and &quot;dialogue&quot; colors are under
-              Colors — the preview above matches the live chat screen. Storybook
-              layout / chat background images stay skipped.
-            </p>
-          ) : null}
+          <h2 className="text-sm font-semibold text-anima-text">Layout</h2>
+          <label className="block text-xs text-anima-muted">Visual style</label>
+          <select
+            value={style.visualStyle}
+            onChange={(e) =>
+              patch({
+                visualStyle: e.target.value === 'solid' ? 'solid' : 'glass',
+                presetId: 'custom',
+              })
+            }
+            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
+          >
+            <option value="glass">Glass — soft blur on panels</option>
+            <option value="solid">Solid — opaque panels, no blur</option>
+          </select>
+          <label className="block text-xs text-anima-muted">
+            Background mode
+          </label>
+          <select
+            value={style.backgroundMode}
+            onChange={(e) =>
+              patch({
+                backgroundMode: e.target
+                  .value as UiStyleSettings['backgroundMode'],
+                presetId: 'custom',
+              })
+            }
+            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
+          >
+            <option value="softGlow">Soft glow</option>
+            <option value="gradient">Gradient</option>
+            <option value="solid">Solid</option>
+          </select>
+          <label className="block text-xs text-anima-muted">
+            Corner roundness ({style.cornerRadius}px)
+          </label>
+          <input
+            type="range"
+            min={8}
+            max={24}
+            step={1}
+            value={style.cornerRadius}
+            onChange={(e) =>
+              patch({
+                cornerRadius: Number(e.target.value),
+                presetId: 'custom',
+              })
+            }
+            className="w-full accent-[#d4af37]"
+          />
+        </div>
+      ) : null}
+
+      {chip === 'avatars' ? (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold text-anima-text">Avatars</h2>
+          <label className="block text-xs text-anima-muted">Shape</label>
+          <select
+            value={style.avatarShape}
+            onChange={(e) =>
+              patch({
+                avatarShape:
+                  e.target.value === 'roundedRect' ? 'roundedRect' : 'circle',
+                presetId: 'custom',
+              })
+            }
+            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2.5 text-sm text-anima-text"
+          >
+            <option value="circle">Circle</option>
+            <option value="roundedRect">Rounded rectangle</option>
+          </select>
+          <label className="block text-xs text-anima-muted">
+            Chat avatar size ({style.avatarSize}px base)
+          </label>
+          <input
+            type="range"
+            min={28}
+            max={56}
+            step={2}
+            value={style.avatarSize}
+            onChange={(e) =>
+              patch({
+                avatarSize: Number(e.target.value),
+                presetId: 'custom',
+              })
+            }
+            className="w-full accent-[#d4af37]"
+          />
+          <p className="text-[11px] text-anima-muted">
+            Applies to chat and lists. Preview above uses the live shape &amp;
+            scale.
+          </p>
         </div>
       ) : null}
     </div>

@@ -68,13 +68,7 @@ export function LorebooksScreen() {
     <div className="space-y-4 pb-8">
       <StickyPageHeader>
       <header className="flex items-center gap-2">
-        <Link
-          to="/settings/lore"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink fallback="/settings/lore" />
         <h1 className="flex-1 text-xl font-semibold text-anima-text">
           Global lorebooks
         </h1>

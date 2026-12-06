@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
-import { Link } from 'react-router-dom'
+import { SettingsBackLink } from '../components/SettingsBackLink'
+import { Link, useLocation } from 'react-router-dom'
+import { readReturnTo, settingsNavState } from '../utils/settingsNav'
 import {
   SettingsField,
   SettingsToggle,
@@ -9,6 +11,8 @@ import { settingsService } from '../services/settingsService'
 import { worldInfoService } from '../services/worldInfoService'
 
 export function LoreSettingsScreen() {
+  const location = useLocation()
+  const navState = settingsNavState(readReturnTo(location.state, '/'))
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
@@ -66,13 +70,7 @@ export function LoreSettingsScreen() {
     <div className="space-y-5 pb-24">
       <StickyPageHeader>
       <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
+        <SettingsBackLink />
         <h1 className="flex-1 text-xl font-semibold text-anima-text">
           World Info &amp; lore
         </h1>
@@ -89,6 +87,7 @@ export function LoreSettingsScreen() {
       </p>
       <Link
         to="/settings/lore/books"
+        state={navState}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-anima-gold py-3 text-sm font-semibold text-black"
       >
         Manage global lorebooks ({bookCount})

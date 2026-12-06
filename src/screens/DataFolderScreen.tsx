@@ -1,29 +1,26 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { SettingsBackLink } from '../components/SettingsBackLink'
+import { readReturnTo, settingsNavState } from '../utils/settingsNav'
 
-/** PWA stand-in for Flutter Data folder — library lives in IndexedDB. */
+/** Library lives in IndexedDB in this browser. */
 export function DataFolderScreen() {
+  const location = useLocation()
+  const navState = settingsNavState(readReturnTo(location.state, '/'))
+
   return (
     <div className="space-y-5 pb-24">
       <StickyPageHeader>
-      <header className="flex items-center gap-2">
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
-        <h1 className="text-xl font-semibold text-anima-text">Data folder</h1>
-      </header>
+        <header className="flex items-center gap-2">
+          <SettingsBackLink />
+          <h1 className="text-xl font-semibold text-anima-text">Data folder</h1>
+        </header>
       </StickyPageHeader>
 
       <h2 className="text-sm font-semibold text-anima-text">Library location</h2>
       <p className="text-xs leading-relaxed text-anima-muted">
-        The Flutter app stores everything in a visible folder (usually{' '}
-        <span className="text-anima-text">Documents/Anima</span>). This PWA
-        keeps the same library pieces — chats, characters, personas, lore,
-        settings, avatars — inside{' '}
+        Anima keeps chats, characters, personas, lore, settings, and avatars
+        inside{' '}
         <span className="text-anima-text">this browser&apos;s IndexedDB</span>{' '}
         database named <span className="text-anima-text">anima_pwa</span>.
       </p>
@@ -38,15 +35,19 @@ export function DataFolderScreen() {
       <h2 className="text-sm font-semibold text-anima-text">Move / back up</h2>
       <p className="text-xs leading-relaxed text-anima-muted">
         There is no folder picker in the browser. Use{' '}
-        <Link to="/settings/backup" className="text-anima-gold underline">
-          Backup, restore &amp; sync
+        <Link
+          to="/settings/backup"
+          state={navState}
+          className="text-anima-gold underline"
+        >
+          Backup &amp; restore
         </Link>{' '}
         to download a <span className="text-anima-text">.anima-backup</span>{' '}
-        file (same format as Flutter), move it yourself, then restore on another
-        device or browser.
+        file, move it yourself, then restore on another device or browser.
       </p>
       <Link
         to="/settings/backup"
+        state={navState}
         className="flex w-full items-center justify-center rounded-xl bg-anima-gold py-3 text-sm font-semibold text-black"
       >
         Open Backup &amp; restore

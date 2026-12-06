@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 import {
   AppBackupException,
   backupService,
@@ -109,13 +110,7 @@ export function BackupRestoreScreen() {
     <div className="mx-auto max-w-2xl space-y-6">
       <StickyPageHeader>
       <header className="flex items-start gap-2">
-        <a
-          href="/settings"
-          className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </a>
+        <SettingsBackLink />
         <div>
           <h2 className="text-xl font-medium text-anima-text">Backup / restore</h2>
           <p className="mt-1 text-sm text-anima-muted">

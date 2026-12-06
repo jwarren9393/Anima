@@ -1603,7 +1603,9 @@ export function ChatScreen() {
             label="Settings"
             onClick={() => {
               setMenu(null)
-              navigate('/settings')
+              navigate('/settings', {
+                state: { returnTo: `/chat/${session.id}` },
+              })
             }}
           />
           <input
