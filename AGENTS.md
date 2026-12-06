@@ -50,10 +50,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **1.1.0** — Planned build-83 gaps done (PNG import in; chat copies & storybook skipped by owner).
+**Phase:** **1.2.0** — Manage cast + avatar polish (non-skipped halves of gaps #4/#5).
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.1.0** SillyTavern PNG card import (tEXt `chara`/`ccv3`); skipped chat copies + storybook per Jakwan. Ready for owner tweak pass. Tests **121**.
+**Last agent action:** Shipped **1.2.0** Manage cast (`updateSessionCast`, reorder, lore, temp NPC) + avatar polish (model catalog, paid confirm, resolution, history export). Chat copies & storybook still skipped. Tests **128**.
 
 ### What works today
 
@@ -64,13 +64,15 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
+- **Manage cast** — reorder, library add, temporary NPC, lore + auto-reply; solo↔group bucket move
+- **Avatar generate/history** — image model catalog, paid-model confirm, preferred square resolution, download/export from history
 
 ### What does NOT work yet / skipped
 
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped)
-- Owner-noticed tweaks/quirks — next session after this push
+- Owner-noticed tweaks/quirks — next after this push
 
 ---
 
@@ -82,8 +84,8 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 | **2** | Compact / Expand / Base-on / Consistency | **Done** (1.0.0) |
 | **2b** | Creation Center polish | **Done** (1.0.0) |
 | **3** | PNG card import | **Done** (1.1.0) |
-| **4** | Chat copies | **Skipped** (owner) |
-| **5** | Storybook backgrounds | **Skipped** (owner) |
+| **4** | Manage cast polish / chat copies | **Cast done** (1.2.0); copies **skipped** |
+| **5** | Avatar polish / storybook | **Avatar done** (1.2.0); storybook **skipped** |
 
 **Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules.
 
@@ -99,7 +101,7 @@ src/
   sync/         Cloud sync
   screens/      Workshop + library editors
   services/     worldWorkshopBuilder, characterCardCodec, aiFieldChanges, …
-  components/   AiFieldChangesSheet, CrossReferenceSourceSheet, …
+  components/   ManageCastSheet, GenerateAvatarSheet, TemporaryCharacterSheet, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
@@ -109,5 +111,5 @@ docs/cloudflare-setup.md
 
 ## Next actions
 
-1. Owner tweak/quirk pass (UI/behavior fixes noticed while using 1.0–1.1).
+1. Owner tweak/quirk pass (UI/behavior fixes noticed while using 1.0–1.2).
 2. Continue product work in **this** folder only (Flutter Anima is separate).

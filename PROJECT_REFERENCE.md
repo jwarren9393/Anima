@@ -4,7 +4,7 @@
 > Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
-**Last updated:** 2026-12-06 · **PWA version:** 1.1.0 · **Tests:** 121 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
+**Last updated:** 2026-12-06 · **PWA version:** 1.2.0 · **Tests:** 128 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
 
 ---
 
@@ -315,7 +315,19 @@ F5: **Anima PWA (Vite)** or **Anima PWA (Edge)** → task `anima-pwa-dev`.
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** done in **1.0.0**; **#3** PNG import done in **1.1.0**; **#4** chat copies and **#5** storybook **skipped** by owner. Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped). Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
+
+### Manage cast (`ChatService.updateSessionCast`)
+
+- Reorders / adds / removes participants; records `castJoinedAt` for newcomers.
+- Solo (1 member) ↔ group (2+) moves the chat between the character bucket and `__groups__`.
+- Chat ⋮ → Manage cast also edits lorebook ids + auto-reply; Group setup and Manage cast can add temporary NPCs (`Character.temporary`).
+
+### Avatar generate / history
+
+- `GenerateAvatarSheet` loads NanoGPT image catalog, confirms paid models, saves chosen model, sends preferred square `resolution`.
+- `AvatarHistorySheet` supports use / download export / delete (⋮ + long-press).
+- `avatarPromptBuilder` extracts appearance-focused lines (Flutter parity, ~1150 char ceiling).
 
 ---
 

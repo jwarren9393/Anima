@@ -5,7 +5,7 @@ Offline-first Progressive Web App for **Anima** — personal AI character chat �
 | | |
 |--|--|
 | Repo | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) (public) |
-| Status | **1.1.0** — CC export/Play, card AI tools, CC polish, SillyTavern PNG+JSON import; Cloudflare hosting + optional cloud sync |
+| Status | **1.2.0** — Manage cast + avatar polish on top of CC/PNG work; Cloudflare hosting + optional cloud sync |
 | Stack | React · TypeScript · Vite · Tailwind · Dexie · PWA · Workers |
 | Hosting | `anima` Worker (static assets) |
 | Sync | Optional `anima-sync` Worker + R2 (no API key, no images) |
@@ -44,8 +44,8 @@ GitHub → Cloudflare Workers Builds: connect this repo in the dashboard (see [`
 1. **Backup / restore** — Local `.anima-backup` (Settings → Backup). API key never included.
 2. **Cloud sync** — Optional (Settings → Cloud sync). Your Worker + R2; never syncs API key or images.
 3. **API & connection** — NanoGPT catalog, favorites, subscription, credits.
-4. **Home + chat** — Solo/Group RP chat with Flutter-parity ⋮ menu and steering.
-5. **Characters / Personas / Lore / Creation Center** — editors, AI builders, wands, workshops; Import **.json** or **.png** SillyTavern cards; workshop ⋮ lorebook/characters/persona/cast/Play/chat kit; character/persona ⋮ Compact / Expand / Base on (+ Consistency on characters).
+4. **Home + chat** — Solo/Group RP chat with Flutter-parity ⋮ menu and steering; **Manage cast** (reorder, temp NPC, lore, solo↔group).
+5. **Characters / Personas / Lore / Creation Center** — editors, AI builders, wands, workshops; Import **.json** or **.png** SillyTavern cards; workshop ⋮ lorebook/characters/persona/cast/Play/chat kit; character/persona ⋮ Compact / Expand / Base on (+ Consistency on characters); avatar generate with model catalog + history export.
 6. **Generation / Global prompts / Collaborator / Builds / Appearance** — full settings screens.
 
 ---

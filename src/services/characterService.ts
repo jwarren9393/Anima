@@ -54,10 +54,25 @@ export class CharacterService {
     return character
   }
 
+  newId(): string {
+    return `char_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  }
+
   async create(name = 'New character'): Promise<Character> {
     const character = emptyCharacter({
-      id: `char_${Date.now()}`,
+      id: this.newId(),
       name,
+    })
+    return this.upsert(character)
+  }
+
+  /** Quick scene NPC (Flutter temporary character). */
+  async createTemporary(name: string, note = ''): Promise<Character> {
+    const character = emptyCharacter({
+      id: this.newId(),
+      name: name.trim() || 'Temporary',
+      description: note.trim(),
+      temporary: true,
     })
     return this.upsert(character)
   }

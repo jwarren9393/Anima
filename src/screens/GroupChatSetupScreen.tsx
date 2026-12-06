@@ -7,6 +7,7 @@ import { characterService } from '../services/characterService'
 import { chatService } from '../services/chatService'
 import { personaService } from '../services/personaService'
 import { worldInfoService, type GlobalLorebook } from '../services/worldInfoService'
+import { TemporaryCharacterSheet } from '../components/TemporaryCharacterSheet'
 import { LorePicker, type WorkshopStartState } from './SoloNewChatScreen'
 
 export function GroupChatSetupScreen() {
@@ -27,6 +28,7 @@ export function GroupChatSetupScreen() {
   )
   const [showLore, setShowLore] = useState(false)
   const [showNote, setShowNote] = useState(false)
+  const [showTemp, setShowTemp] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sourceWorkshopId] = useState(
@@ -176,6 +178,13 @@ export function GroupChatSetupScreen() {
         >
           {autoReply ? 'Auto-reply' : 'Manual'}
         </button>
+        <button
+          type="button"
+          className="rounded-full border border-anima-gold/50 px-3 py-1.5 text-xs text-anima-gold"
+          onClick={() => setShowTemp(true)}
+        >
+          + Temporary
+        </button>
       </div>
 
       {ordered.length >= 2 ? (
@@ -188,7 +197,14 @@ export function GroupChatSetupScreen() {
                 className="flex items-center gap-2 rounded-xl bg-anima-panel/60 px-2 py-1.5"
               >
                 <AnimaAvatar fileName={c.avatarFileName} name={c.name} size={32} />
-                <span className="flex-1 text-sm text-anima-text">{c.name}</span>
+                <div className="min-w-0 flex-1">
+                  <span className="text-sm text-anima-text">{c.name}</span>
+                  {c.temporary ? (
+                    <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-anima-gold/80">
+                      Temporary
+                    </span>
+                  ) : null}
+                </div>
                 <button
                   type="button"
                   className="px-2 text-anima-muted"
@@ -223,7 +239,12 @@ export function GroupChatSetupScreen() {
               >
                 <input type="checkbox" readOnly checked={on} />
                 <AnimaAvatar fileName={c.avatarFileName} name={c.name} />
-                <span className="text-sm text-anima-text">{c.name}</span>
+                <span className="flex-1 text-sm text-anima-text">{c.name}</span>
+                {c.temporary ? (
+                  <span className="text-[10px] uppercase text-anima-muted">
+                    Temp
+                  </span>
+                ) : null}
               </button>
             </li>
           )
@@ -282,6 +303,24 @@ export function GroupChatSetupScreen() {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {showTemp ? (
+        <TemporaryCharacterSheet
+          onClose={() => setShowTemp(false)}
+          onCreated={(created) => {
+            setCharacters((prev) =>
+              prev.some((c) => c.id === created.id)
+                ? prev
+                : [created, ...prev],
+            )
+            setOrdered((prev) =>
+              prev.some((c) => c.id === created.id)
+                ? prev
+                : [...prev, created],
+            )
+          }}
+        />
       ) : null}
     </div>
   )

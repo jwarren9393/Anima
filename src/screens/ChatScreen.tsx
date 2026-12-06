@@ -50,6 +50,7 @@ import { settingsService } from '../services/settingsService'
 import { stripLeadingSpeakerPrefix } from '../utils/speakerPrefix'
 import { workshopService } from '../services/workshopService'
 import { estimateTokens } from '../utils/tokenEstimate'
+import { ManageCastSheet } from '../components/ManageCastSheet'
 
 type ComposerVoice =
   | { kind: 'you' }
@@ -1680,67 +1681,24 @@ export function ChatScreen() {
       ) : null}
 
       {menu?.type === 'manageCast' ? (
-        <Sheet onClose={() => setMenu(null)} title="Manage cast">
-          <p className="mb-2 text-xs text-anima-muted">
-            Tap a name to remove. Add from the library below.
-          </p>
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-anima-muted">
-            In this chat
-          </div>
-          {participants.map((c) => (
-            <SheetButton
-              key={c.id}
-              label={c.name}
-              subtitle="Remove from cast"
-              onClick={() => {
-                if (participants.length <= 1) {
-                  setError('A chat needs at least one character.')
-                  return
-                }
-                const ids = participants
-                  .filter((p) => p.id !== c.id)
-                  .map((p) => p.id)
-                void (async () => {
-                  const next = await persist({
-                    ...session,
-                    participantIds: ids,
-                    characterId: ids[0]!,
-                  })
-                  setParticipants(await characterService.getByIds(ids))
-                  void next
-                })()
-              }}
-            />
-          ))}
-          <div className="my-2 border-t border-anima-border/80" />
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-anima-muted">
-            Add from library
-          </div>
-          {allCharacters
-            .filter((c) => !participants.some((p) => p.id === c.id))
-            .map((c) => (
-              <SheetButton
-                key={c.id}
-                label={c.name}
-                onClick={() => {
-                  const ids = [...participants.map((p) => p.id), c.id]
-                  const joined = {
-                    ...(session.castJoinedAt ?? {}),
-                    [c.id]: session.messages.length,
-                  }
-                  void (async () => {
-                    await persist({
-                      ...session,
-                      participantIds: ids,
-                      characterId: ids[0]!,
-                      castJoinedAt: joined,
-                    })
-                    setParticipants(await characterService.getByIds(ids))
-                  })()
-                }}
-              />
-            ))}
-        </Sheet>
+        <ManageCastSheet
+          session={session}
+          participants={participants}
+          library={allCharacters}
+          onClose={() => setMenu(null)}
+          onError={setError}
+          onSaved={async (next, members) => {
+            setSession(next)
+            setParticipants(members)
+            setAllCharacters(await characterService.loadCharacters())
+            if (
+              voice.kind === 'character' &&
+              !members.some((m) => m.id === voice.characterId)
+            ) {
+              setVoice({ kind: 'you' })
+            }
+          }}
+        />
       ) : null}
 
       {menu?.type === 'contextEstimate' ? (

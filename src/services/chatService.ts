@@ -141,6 +141,130 @@ export class ChatService {
     await this.writeRoot(root)
   }
 
+  async setActiveChatId(
+    characterId: string,
+    chatId: string | null,
+  ): Promise<void> {
+    const root = await this.readRoot()
+    const existing = root[characterId] ?? { chats: [], activeChatId: null }
+    root[characterId] = {
+      chats: existing.chats,
+      activeChatId: chatId,
+    }
+    await this.writeRoot(root)
+  }
+
+  /**
+   * Persist cast membership / order (Flutter `updateSessionCast`).
+   * Moves the session between solo bucket and `__groups__` when needed.
+   */
+  async updateSessionCast(
+    session: ChatSession,
+    orderedMembers: Character[],
+    options: {
+      authorsNote?: string
+      autoReply?: boolean
+      lorebookIds?: string[] | null
+      title?: string
+    } = {},
+  ): Promise<ChatSession> {
+    if (orderedMembers.length === 0) {
+      throw new Error('A chat needs at least one character.')
+    }
+
+    const orderedIds = orderedMembers.map((m) => m.id)
+    const willBeGroup = orderedIds.length > 1
+    const oldBucket = session.characterId
+    const newBucket = willBeGroup ? GROUPS_KEY : orderedMembers[0]!.id
+
+    let nextSpeakerIndex = session.nextSpeakerIndex ?? 0
+    if (!willBeGroup) {
+      nextSpeakerIndex = 0
+    } else {
+      const priorIds =
+        session.participantIds && session.participantIds.length > 0
+          ? session.participantIds
+          : session.characterId && session.characterId !== GROUPS_KEY
+            ? [session.characterId]
+            : []
+      if (
+        priorIds.length > 0 &&
+        nextSpeakerIndex >= 0 &&
+        nextSpeakerIndex < priorIds.length
+      ) {
+        const currentId = priorIds[nextSpeakerIndex]!
+        const idx = orderedIds.indexOf(currentId)
+        nextSpeakerIndex = idx >= 0 ? idx : 0
+      } else {
+        nextSpeakerIndex = Math.min(
+          Math.max(nextSpeakerIndex, 0),
+          orderedIds.length - 1,
+        )
+      }
+    }
+
+    let nextTitle = session.title
+    const customTitle = options.title?.trim()
+    if (customTitle) {
+      nextTitle = customTitle
+    } else if (willBeGroup) {
+      if (!isGroupSession(session)) {
+        nextTitle = ChatService.defaultGroupTitle(orderedIds.length)
+      } else if (ChatService.isLegacyGroupMemberListTitle(nextTitle)) {
+        nextTitle = ChatService.defaultGroupTitle(orderedIds.length)
+      }
+    } else if (isGroupSession(session)) {
+      nextTitle = this.defaultTitle(orderedMembers[0]!)
+    }
+
+    const priorIds = new Set(
+      session.participantIds && session.participantIds.length > 0
+        ? session.participantIds
+        : session.characterId && session.characterId !== GROUPS_KEY
+          ? [session.characterId]
+          : [],
+    )
+    const nextJoined: Record<string, number> = {
+      ...(session.castJoinedAt ?? {}),
+    }
+    for (const id of Object.keys(nextJoined)) {
+      if (!orderedIds.includes(id)) delete nextJoined[id]
+    }
+    for (const id of orderedIds) {
+      if (!priorIds.has(id) && nextJoined[id] == null) {
+        nextJoined[id] = session.messages.length
+      }
+    }
+
+    const updated: ChatSession = {
+      ...session,
+      characterId: newBucket,
+      title: nextTitle,
+      participantIds: willBeGroup ? orderedIds : [],
+      nextSpeakerIndex,
+      authorsNote:
+        options.authorsNote !== undefined
+          ? options.authorsNote
+          : session.authorsNote,
+      autoReply:
+        options.autoReply !== undefined
+          ? options.autoReply
+          : session.autoReply,
+      lorebookIds:
+        options.lorebookIds !== undefined
+          ? options.lorebookIds
+          : session.lorebookIds,
+      castJoinedAt: nextJoined,
+    }
+
+    if (oldBucket !== newBucket) {
+      await this.deleteChat(oldBucket, session.id)
+    }
+    const saved = await this.saveChat(updated)
+    await this.setActiveChatId(newBucket, session.id)
+    return saved
+  }
+
   static displayTitle(session: ChatSession): string {
     const raw = session.title.trim()
     if (!isGroupSession(session)) {

@@ -671,6 +671,7 @@ export function CharacterEditScreen() {
             name: draft.name,
             description: draft.description,
             personality: draft.personality,
+            tags: draft.temporary ? ['temporary'] : [],
           })}
           onAccept={async (bytes, mime) => {
             const name = await avatarService.saveBytes(draft.id, bytes, mime)

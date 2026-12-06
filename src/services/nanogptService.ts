@@ -524,14 +524,36 @@ export class NanoGptService {
         const id = String(map.id ?? map.model ?? '').trim()
         if (!id || seen.has(id)) continue
         seen.add(id)
+        const caps =
+          map.capabilities && typeof map.capabilities === 'object'
+            ? (map.capabilities as Record<string, unknown>)
+            : {}
+        const paramMap =
+          map.parameters && typeof map.parameters === 'object'
+            ? (map.parameters as Record<string, unknown>)
+            : map
+        const resolutions = collectImageResolutions(paramMap)
         out.push({
           id,
           name: String(map.name ?? id).trim() || id,
           ownedBy: String(map.owned_by ?? 'other').trim() || 'other',
           description: String(map.description ?? '').trim(),
           subscriptionIncluded: subscriptionOnly,
+          resolutions,
+          nsfw: caps.nsfw === true,
+          pricePerImageUsd: cheapestImagePriceUsd(map.pricing),
         })
       }
+      out.sort((a, b) => {
+        if (a.subscriptionIncluded !== b.subscriptionIncluded) {
+          return a.subscriptionIncluded ? -1 : 1
+        }
+        const byOwner = a.ownedBy
+          .toLowerCase()
+          .localeCompare(b.ownedBy.toLowerCase())
+        if (byOwner !== 0) return byOwner
+        return a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+      })
       return out
     } catch {
       throw new NanoGptException('NanoGPT returned an unexpected image model list.')
@@ -542,13 +564,23 @@ export class NanoGptService {
     prompt: string
     model?: string
     size?: string
+    resolution?: string
   }): Promise<{ bytes: Uint8Array; mimeType: string }> {
     const apiKey = await this.requireApiKey()
     const model =
       options.model?.trim() || (await this.settings.getImageModel())
+    if (!model.trim()) {
+      throw new NanoGptException(
+        'Choose an image model in Settings → API & connection.',
+      )
+    }
     const root = await this.resolveBaseUrl()
     // Image endpoint is sibling of chat: …/v1/images
     const uri = `${root.replace(/\/chat\/completions$/, '')}/images`
+    const size =
+      options.resolution?.trim() ||
+      options.size?.trim() ||
+      '1024x1024'
 
     let response: Response
     try {
@@ -556,13 +588,15 @@ export class NanoGptService {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
+          'x-api-key': apiKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           model,
           prompt: options.prompt,
           n: 1,
-          size: options.size ?? '1024x1024',
+          size,
+          resolution: size,
           response_format: 'b64_json',
         }),
       })
@@ -825,4 +859,59 @@ function formatCompact(n: number): string {
   if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
   if (Math.abs(n) >= 1_000) return `${(n / 1_000).toFixed(2)}K`
   return n.toFixed(2)
+}
+
+function collectImageResolutions(
+  paramMap: Record<string, unknown>,
+): string[] {
+  const resolutions: string[] = []
+  const add = (raw: unknown) => {
+    if (Array.isArray(raw)) {
+      for (const value of raw) {
+        const text = String(value ?? '').trim()
+        if (text) resolutions.push(text)
+      }
+    } else if (raw && typeof raw === 'object') {
+      const values = (raw as { values?: unknown }).values
+      if (Array.isArray(values)) {
+        for (const value of values) {
+          const text = String(value ?? '').trim()
+          if (text) resolutions.push(text)
+        }
+      }
+    } else if (typeof raw === 'string' && raw.trim()) {
+      resolutions.push(raw.trim())
+    }
+  }
+  add(paramMap.resolutions)
+  add(paramMap.resolution)
+  return resolutions
+}
+
+function cheapestImagePriceUsd(pricing: unknown): number | undefined {
+  if (!pricing || typeof pricing !== 'object') return undefined
+  const nums: number[] = []
+  const walk = (value: unknown) => {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      nums.push(value)
+      return
+    }
+    if (typeof value === 'string') {
+      const n = Number.parseFloat(value)
+      if (Number.isFinite(n) && n > 0) nums.push(n)
+      return
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item)
+      return
+    }
+    if (value && typeof value === 'object') {
+      for (const item of Object.values(value as Record<string, unknown>)) {
+        walk(item)
+      }
+    }
+  }
+  walk(pricing)
+  if (!nums.length) return undefined
+  return Math.min(...nums)
 }

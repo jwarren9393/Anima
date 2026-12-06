@@ -57,6 +57,36 @@ export class AvatarService {
     await db.blobs.delete(blobRowId('avatar', fileName))
   }
 
+  async getBytes(
+    fileName: string,
+  ): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+    const row = await db.blobs.get(blobRowId('avatar', fileName))
+    if (!row?.blob) return null
+    const buf = new Uint8Array(await row.blob.arrayBuffer())
+    return {
+      bytes: buf,
+      mimeType: row.mimeType || mimeFromFileName(fileName),
+    }
+  }
+
+  /** Trigger a browser download (web stand-in for Gallery / Downloads export). */
+  async exportDownload(fileName: string): Promise<string> {
+    const data = await this.getBytes(fileName)
+    if (!data) throw new Error('Avatar file not found.')
+    const blob = new Blob([data.bytes.buffer as ArrayBuffer], {
+      type: data.mimeType,
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName.split(/[/\\]/).pop() || fileName
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    return `Downloaded ${a.download}`
+  }
+
   async pickFromDevice(stem: string): Promise<string | null> {
     return new Promise((resolve) => {
       const input = document.createElement('input')

@@ -78,6 +78,31 @@ export type NanoGptImageModelInfo = {
   ownedBy: string
   description: string
   subscriptionIncluded: boolean
+  resolutions: string[]
+  nsfw: boolean
+  pricePerImageUsd?: number
+}
+
+/** Prefer a square size when the model lists one (Flutter parity). */
+export function preferredSquareResolution(
+  model: Pick<NanoGptImageModelInfo, 'resolutions'>,
+): string | undefined {
+  const resolutions = model.resolutions ?? []
+  for (const value of resolutions) {
+    const lower = value.toLowerCase()
+    if (lower === '1024x1024' || lower === '1024*1024') return '1024x1024'
+    if (lower === 'square' || lower === 'square_hd') return value
+  }
+  for (const value of resolutions) {
+    const parts = value.toLowerCase().split(/[x*]/)
+    if (parts.length === 2 && parts[0] === parts[1]) return value
+  }
+  return resolutions[0]
+}
+
+export function imageModelDisplayName(model: NanoGptImageModelInfo): string {
+  const name = model.name.trim()
+  return name || model.id
 }
 
 export type NanoGptUsageWindow = {
