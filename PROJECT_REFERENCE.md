@@ -67,9 +67,9 @@ Documents/Anima JSON           ──►    Dexie documents + blobs
 | Routing | 
 eact-router-dom 7 |
 | Offline shell | ite-plugin-pwa (Workbox) |
-| Storage | Dexie 4 → IndexedDB DB name nima_pwa |
-| Hosting | Cloudflare Worker nima (static assets) |
-| Sync | Cloudflare Worker nima-sync + R2 bucket nima-sync |
+| Storage | Dexie 4 → IndexedDB DB name anima_pwa |
+| Hosting | Cloudflare Worker anima (static assets) |
+| Sync | Cloudflare Worker anima-sync + R2 bucket anima-sync |
 | Tests | Vitest 5 |
 | Icons | public/icons/anima-icon.png |
 | Default look | Obsidian Gold (src/theme/colors.ts) |
@@ -93,7 +93,7 @@ ode_modules / dist / .wrangler gitignored |
 
 ## 5. Repository layout
 
-`
+```
 /
   AGENTS.md / PROJECT_REFERENCE.md / README.md
   wrangler.toml           → anima (serves dist/)
@@ -106,19 +106,20 @@ ode_modules / dist / .wrangler gitignored |
     services/             API key, settings, NanoGPT, backup, …
     screens/              Including CloudSyncScreen
     components/           Layout, AutoSyncRoot, …
-`
+```
 
 ---
 
 ## 6. Application bootstrap
 
-`src/main.tsx` → `App.tsx` (`BrowserRouter`) → `Layout` + routes:
+`src/main.tsx` → `AutoSyncRoot` → `App.tsx` (`BrowserRouter`) → `Layout` + routes:
 
 | Path | Screen |
 |------|--------|
-| `/` | Home (Phase 1 status + library counts) |
+| `/` | Home |
 | `/settings/api` | API & connection |
-| `/settings/backup` | Backup / restore |
+| `/settings/backup` | Backup / restore (local file) |
+| `/settings/cloud-sync` | Cloud sync (optional Worker + R2) |
 | `/stream-test` | SSE + Stop proof |
 
 No data-folder picker — the browser profile *is* the library (IndexedDB).
@@ -232,9 +233,9 @@ Ledger-style optional sync (off by default):
 
 | Piece | Detail |
 |-------|--------|
-| Format | nima_sync_v1 — document files + ileUpdatedAt LWW; settings bag + settingsUpdatedAt |
-| Transport | GET/PUT /sync + GET /ping on Worker nima-sync, Bearer SYNC_TOKEN, ETag concurrency |
-| Encryption | Optional AES-256-GCM passphrase envelope (nima-sync-encrypted) |
+| Format | anima_sync_v1 — document files + fileUpdatedAt LWW; settings bag + settingsUpdatedAt |
+| Transport | GET/PUT /sync + GET /ping on Worker anima-sync, Bearer SYNC_TOKEN, ETag concurrency |
+| Encryption | Optional AES-256-GCM passphrase envelope (anima-sync-encrypted) |
 | Auto | On open / foreground / online / ~20s after local library edits (useAutoSync) |
 | UI | Settings → Cloud sync |
 | Limits | 10 MB max object; images and API key never uploaded |
@@ -252,6 +253,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings` | Settings hub (no Living Worlds) |
 | `/settings/api` | API & connection |
 | `/settings/backup` | Backup / restore |
+| `/settings/cloud-sync` | Cloud sync |
 | `/settings/personas` · `/settings/personas/:id` | Persona list + editor |
 | `/settings/characters` · `/settings/characters/:id` | Character list + card editor |
 | `/settings/lore` | World Info hub (scan depth / budget / recursive) |
