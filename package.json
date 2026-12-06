@@ -2,7 +2,7 @@
   "name": "anima-pwa",
   "private": true,
   "version": "1.2.1",
-  "description": "Anima — private AI character chat PWA (offline-first).",
+  "description": "Anima — private AI character roleplay chat (offline-first PWA).",
   "type": "module",
   "scripts": {
     "dev": "vite",

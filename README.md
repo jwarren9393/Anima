@@ -1,69 +1,145 @@
-# Anima PWA
+# Anima
 
-Offline-first Progressive Web App for **Anima** — personal AI character chat — matching Flutter Anima build **83** behavior where it matters for phone/browser use.
+**Anima** is a private, personal AI character roleplay app that runs in your browser as an offline-first Progressive Web App.
+
+You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, lore, personas, and settings live on **this device** (IndexedDB). There is no Anima account and no Anima application server — just the app shell, your library, and NanoGPT for replies.
 
 | | |
 |--|--|
-| Repo | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) (public) |
-| Status | **1.2.1** — Quirk pass (wands, sticky headers, avatars, API catalog, CC edit) on 1.2 cast/avatar work |
-| Stack | React · TypeScript · Vite · Tailwind · Dexie · PWA · Workers |
-| Hosting | `anima` Worker (static assets) |
-| Sync | Optional `anima-sync` Worker + R2 (no API key, no images) |
-| Tests | `npm test` |
-| Docs | [`AGENTS.md`](AGENTS.md) · [`PROJECT_REFERENCE.md`](PROJECT_REFERENCE.md) · [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md) |
-
-The Flutter app lives in a **separate** private/public repo (`jwarren9393/Anima`) and is not built from this tree.
+| **What it is** | SillyTavern-inspired RP/chat for phone and desktop browsers — **not** a full SillyTavern clone |
+| **Where it runs** | Any modern browser; installable as a PWA |
+| **AI backend** | [NanoGPT](https://docs.nano-gpt.com/) (OpenAI-compatible chat completions + image generation) |
+| **Your data** | IndexedDB on this device; optional backup file and optional self-hosted cloud sync |
+| **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) |
+| **Version** | **1.2.1** |
+| **Tests** | `npm test` (**133**) |
 
 ---
 
-## Quick start
+## Why Anima
 
-```powershell
-cd "C:\Users\Jay\Git and Cursor\Git Repos\Anima-PWA"
+Anima is built for people who want rich character roleplay without shipping their library to a third-party chat host.
+
+- **Private by default** — library stays in the browser profile; your NanoGPT key never leaves the device except to talk to NanoGPT.
+- **Phone-friendly** — designed for one-handed use: sticky headers, cast chips, long-press menus, fullscreen avatars.
+- **Worldbuilding included** — Creation Center workshops turn brainstorming into lorebooks, cast cards, and playable chats.
+- **Your models** — pick any NanoGPT chat or image model; favorites, categories, providers, and browse filters are remembered.
+
+---
+
+## Feature summary
+
+**Chat & roleplay** — Solo and group chats; streaming with Stop; swipes; edit / delete / rewind / branch; Continue, Regenerate, Rewrite; Impersonate / My line… (long-press **You**); Guide AI (long-press cast); Narrator and Director cards; presence / scene law; scene moods; Paths; group react; Author’s Note; per-chat persona and lore; memory summarize; Manage cast mid-chat (reorder, temporary NPCs, solo↔group).
+
+**Characters & personas** — SillyTavern-style JSON + PNG card import; categories; AI field wands (Quick expand / More detail / Deep fill); Consistency / Compact / Expand / Base on; AI card & persona builders; Generate avatar with model catalog + history; temporary NPCs; ~token badges.
+
+**World & lore** — Global lorebooks with scan depth, budget, and recursive scan; keyword triggers; entry wands; consistency check + fix; per-chat lore picks; Compact lore.
+
+**Creation Center** — World workshops; Create/Update lorebook (gap audit / Fill gaps); AI characters; Update cast; Create/Update persona; Start roleplay / Play this world; chat kit; tap workshop messages to edit or delete.
+
+**API & models** — NanoGPT key, credits, subscription toggle; category + provider filters (including **All providers**); Browse models with context / speed / TTFT filters; favorites; separate image model for avatars.
+
+**Look & data** — Theme Studio (Appearance); local `.anima-backup` (never includes the API key); optional **cloud sync** to your own Cloudflare Worker + R2 (never syncs API key, sync credentials, or images).
+
+---
+
+## Getting started
+
+### Run locally
+
+```bash
+git clone https://github.com/jwarren9393/Anima-PWA.git
+cd Anima-PWA
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**
+Open **http://localhost:5173**, then:
+
+1. **Settings → API & connection** — paste your NanoGPT key and Save.
+2. Pick a chat model (and optionally an image model for avatars).
+3. Create a persona and a character — or import a `.json` / `.png` card under **Characters → Import**.
+4. From Home, start a **Solo** or **Group** chat, or open **Creation Center** to build a world first.
+
+### Use it like an app
+
+In Chrome / Edge / Safari (supported browsers), open the deployed or local site and use **Install** / **Add to Home Screen**. The service worker caches the shell so the UI loads offline; chat and image calls still need network access to NanoGPT.
 
 ---
 
-## Deploy
+## A quick tour
 
-```powershell
-npm run deploy          # build + publish anima Worker
-npm run deploy:sync     # publish anima-sync Worker (after R2 bucket + SYNC_TOKEN)
-```
+### Home
 
-GitHub → Cloudflare Workers Builds: connect this repo in the dashboard (see [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md)).
+Chat history (solo + group), Creation Center world tiles, and a **New** button for Solo / Group / Creation Center.
+
+### Chat
+
+Minimal chrome with a voice row above the composer (**You** + cast). Long-press **You** for Impersonate / My line…; long-press a cast name for Guide AI. The ⋮ menu covers persona, Author’s Note, memory, Manage cast, export/import, and settings shortcuts. Narrator / Director / scene moods live near the composer.
+
+### Settings hub
+
+| Area | What it’s for |
+|------|----------------|
+| **API & connection** | Key, credits, chat + image model catalogs |
+| **Personas / Characters / Lore** | Your library editors |
+| **Creation Center** | World workshops and export into playable chats |
+| **Generation / Global prompts / Collaborator / Builds** | Sampling, system prompts, wand notes, card-build model |
+| **Appearance** | Theme Studio |
+| **Backup / Cloud sync / Data** | Local backup, optional Worker sync, IndexedDB explainer |
 
 ---
 
-## What you can do
+## Your data
 
-1. **Backup / restore** — Local `.anima-backup` (Settings → Backup). API key never included.
-2. **Cloud sync** — Optional (Settings → Cloud sync). Your Worker + R2; never syncs API key or images.
-3. **API & connection** — NanoGPT catalog, favorites, subscription, credits.
-4. **Home + chat** — Solo/Group RP chat with Flutter-parity ⋮ menu and steering; **Manage cast** (reorder, temp NPC, lore, solo↔group).
-5. **Characters / Personas / Lore / Creation Center** — editors, AI builders, wands, workshops; Import **.json** or **.png** SillyTavern cards; workshop ⋮ lorebook/characters/persona/cast/Play/chat kit; character/persona ⋮ Compact / Expand / Base on (+ Consistency on characters); avatar generate with model catalog + history export.
-6. **Generation / Global prompts / Collaborator / Builds / Appearance** — full settings screens.
+| Store | What lives there |
+|-------|------------------|
+| **IndexedDB** (`anima_pwa`) | Chats, characters, personas, lore, workshops, settings, drafts, avatars |
+| **`.anima-backup`** | Portable JSON export you download/share yourself — **no API key** |
+| **Cloud sync** (optional) | One encrypted-or-plain snapshot on **your** R2 bucket via `anima-sync` — **no API key, no sync token, no images** |
+
+Clearing site data for this origin wipes the local library. Use Backup (or cloud sync) before that.
 
 ---
 
-## Scripts
+## Security
+
+- The NanoGPT key is stored only in IndexedDB on this device (`ApiKeyService`).
+- Backups and cloud snapshots **never** include the API key, sync token, or passphrase.
+- Avatars and chat backgrounds stay **device-local** (not cloud-synced).
+- Never commit keys or `.env` secrets to git.
+
+---
+
+## Develop & deploy
 
 | Command | Purpose |
 |---------|---------|
 | `npm run dev` | Vite on :5173 |
 | `npm test` | Vitest |
 | `npm run build` | Production `dist/` |
-| `npm run deploy` | Build + `wrangler deploy` (app Worker) |
-| `npm run deploy:sync` | Deploy sync Worker |
+| `npm run deploy` | Build + publish the `anima` Worker (static app) |
+| `npm run deploy:sync` | Publish the `anima-sync` Worker (after R2 + `SYNC_TOKEN`) |
+
+Hosting and sync setup: [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md).
 
 ---
 
-## Security
+## Docs in this repo
 
-- NanoGPT key stays in IndexedDB on this device only.
-- Backups and cloud snapshots never include the key, sync token, or passphrase.
-- Avatars / chat backgrounds stay device-local (not cloud-synced in this pass).
+| Document | Audience |
+|----------|----------|
+| **This README** | Visitors and users — what Anima is and how to start |
+| [`AGENTS.md`](AGENTS.md) | Coding agents — current status, roadmap, code map |
+| [`PROJECT_REFERENCE.md`](PROJECT_REFERENCE.md) | Full technical encyclopedia (architecture, screens, persistence) |
+| [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md) | Cloudflare Workers + R2 sync |
+
+---
+
+## Limits (honest)
+
+- Not full SillyTavern parity (by design).
+- No Living World / world-engine experiment.
+- Chat copies and Storybook chat backgrounds are intentionally skipped.
+- Image cloud sync is intentionally skipped.
+- Personal app — bring your own NanoGPT key; not an app-store product.

@@ -6,16 +6,16 @@
 > Keep language clear enough that a coding beginner (the project owner) can follow it.
 >
 > **Full encyclopedia:** [`PROJECT_REFERENCE.md`](PROJECT_REFERENCE.md)  
-> **User guide:** [`README.md`](README.md)  
+> **Front-facing README:** [`README.md`](README.md) (product name for visitors: **Anima**)  
 > **Cloudflare:** [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md)
 >
-> This repo is **standalone**. Do **not** edit the Flutter Anima living docs from here.
+> This repo is **standalone** and is the active Anima product. Do **not** edit legacy Flutter living docs from here.
 
 ---
 
 ## What this is
 
-**Anima PWA** is an offline-first Progressive Web App port of **Anima** (private AI character chat).
+**Anima** (this repo) is an offline-first Progressive Web App for private AI character chat.
 
 | Item | Value |
 |------|--------|
@@ -53,7 +53,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **1.2.1** — Owner quirk pass after 1.2.0.
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.2.1** quirk pass (wand menus, sticky headers, avatar fullscreen, API catalog memory + All providers, CC message edit); removed Stream test. Tests **133**.
+**Last agent action:** Polished front-facing **README** as standalone **Anima** product doc (no Flutter framing). Prior: **1.2.1** quirk pass. Tests **133**.
 
 ### What works today
 
