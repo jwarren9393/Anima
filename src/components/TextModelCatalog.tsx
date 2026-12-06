@@ -7,6 +7,7 @@ import {
   type NanoGptModelRuntimeStats,
 } from '../types/nanogpt'
 import { nanoGptService } from '../services/nanogptService'
+import { copyText } from '../utils/clipboard'
 import {
   applyPerformanceFilters,
   CONTEXT_ALL,
@@ -21,6 +22,8 @@ import {
   TTFT_FILTERS,
   type TextModelSortMode,
 } from '../utils/modelPerformanceFilter'
+
+const DESC_COLLAPSE_CHARS = 140
 
 function StatChip({
   label,
@@ -154,6 +157,10 @@ export function TextModelBrowseSheet({
   const [favoritesOnly, setFavoritesOnly] = useState(initialFavoritesOnly)
   const [loadingStats, setLoadingStats] = useState(false)
   const [statsTick, setStatsTick] = useState(0)
+  const [expandedDescIds, setExpandedDescIds] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const [copiedModelId, setCopiedModelId] = useState<string | null>(null)
 
   useEffect(() => {
     onBrowseStateChange?.({
@@ -339,6 +346,10 @@ export function TextModelBrowseSheet({
             const selected = m.id === selectedId
             const runtime = nanoGptService.cachedRuntimeStats(m.id)
             const chips = modelStatChipLine(m, runtime)
+            const description = m.description.trim()
+            const descLong = description.length > DESC_COLLAPSE_CHARS
+            const descExpanded = expandedDescIds.has(m.id)
+            const copied = copiedModelId === m.id
             return (
               <li key={m.id}>
                 <div
@@ -348,30 +359,77 @@ export function TextModelBrowseSheet({
                       : 'flex gap-2 rounded-xl px-3 py-2.5 hover:bg-white/[0.04]'
                   }
                 >
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 text-left"
-                    onClick={() => onPick(m.id)}
-                  >
-                    <div className="text-sm font-medium text-anima-text">
-                      {m.name}
-                    </div>
-                    {chips.length ? (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {chips.slice(0, 7).map((c) => (
-                          <StatChip key={c} label={c} />
-                        ))}
+                  <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      className="w-full text-left"
+                      onClick={() => onPick(m.id)}
+                    >
+                      <div className="text-sm font-medium text-anima-text">
+                        {m.name}
+                      </div>
+                      {chips.length ? (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {chips.slice(0, 7).map((c) => (
+                            <StatChip key={c} label={c} />
+                          ))}
+                        </div>
+                      ) : null}
+                    </button>
+                    {description ? (
+                      <div className="mt-1">
+                        <p
+                          className={
+                            descExpanded || !descLong
+                              ? 'text-xs leading-relaxed text-anima-muted'
+                              : 'line-clamp-2 text-xs leading-relaxed text-anima-muted'
+                          }
+                        >
+                          {description}
+                        </p>
+                        {descLong ? (
+                          <button
+                            type="button"
+                            className="mt-0.5 text-[11px] font-medium text-anima-gold hover:underline"
+                            onClick={() => {
+                              setExpandedDescIds((prev) => {
+                                const next = new Set(prev)
+                                if (next.has(m.id)) next.delete(m.id)
+                                else next.add(m.id)
+                                return next
+                              })
+                            }}
+                          >
+                            {descExpanded ? 'Show less' : 'Show more'}
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
-                    {m.description.trim() ? (
-                      <p className="mt-1 line-clamp-2 text-xs text-anima-muted">
-                        {m.description.trim()}
-                      </p>
-                    ) : null}
-                    <div className="mt-0.5 truncate text-[11px] text-anima-muted">
-                      {m.id}
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="min-w-0 flex-1 truncate text-[11px] text-anima-muted">
+                        {m.id}
+                      </code>
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-lg border border-anima-border px-2 py-0.5 text-[11px] font-medium text-anima-gold hover:bg-white/5"
+                        title="Copy model id"
+                        onClick={() => {
+                          void (async () => {
+                            const ok = await copyText(m.id)
+                            if (!ok) return
+                            setCopiedModelId(m.id)
+                            window.setTimeout(() => {
+                              setCopiedModelId((cur) =>
+                                cur === m.id ? null : cur,
+                              )
+                            }, 1500)
+                          })()
+                        }}
+                      >
+                        {copied ? 'Copied' : 'Copy'}
+                      </button>
                     </div>
-                  </button>
+                  </div>
                   <button
                     type="button"
                     className="shrink-0 self-start pt-0.5 text-anima-gold"

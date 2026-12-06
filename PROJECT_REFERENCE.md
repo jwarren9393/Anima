@@ -4,7 +4,7 @@
 > Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
-**Last updated:** 2026-12-06 · **PWA version:** 1.2.1 · **Tests:** 133 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
+**Last updated:** 2026-12-06 · **PWA version:** 1.2.2 · **Tests:** 137 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
 
 ---
 
@@ -266,7 +266,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
 Chat chrome: voice row above composer; You long-press → Impersonate / My line…; cast long-press → Guide AI (returns to You); slim message menu (Paths last); Narrator/Director centered cards; Group react; swipes; Rewrite; Paths + direction; scene moods; RP rich text (`onGold` for user bubbles).
 
-Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `workshopCollaboratorSystemPrompt` + `NanoGptService.streamCompletion`.
+Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `workshopCollaboratorSystemPrompt` + `NanoGptService.streamCompletion`. Workshop replies parse fenced / labeled Narrator·Director cards (and Option dumps) into `WorkshopMessageBody` copy blocks. Browse models: expandable descriptions + Copy model id.
 
 ---
 
@@ -313,7 +313,7 @@ F5: **Anima PWA (Vite)** or **Anima PWA (Edge)** → task `anima-pwa-dev`.
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1** owner quirk pass. Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1** owner quirk pass; **1.2.2** browse description expand / model-id copy + Creation Center copyable narrator blocks. Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 

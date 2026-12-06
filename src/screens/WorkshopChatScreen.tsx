@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
-import { RpRichText } from '../components/RpRichText'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
+import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
 import type { Character } from '../models/character'
 import {
   isAssistant,
@@ -1417,23 +1417,12 @@ export function WorkshopChatScreen() {
               key={m.id}
               className={mine ? 'flex justify-end' : 'flex justify-start'}
             >
-              <button
-                type="button"
+              <WorkshopMessageBody
+                text={messageDisplayText(m)}
+                onGold={mine}
                 disabled={streaming}
-                title="Tap to edit"
-                onClick={() => openMessageEditor(index)}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  openMessageEditor(index)
-                }}
-                className={
-                  mine
-                    ? 'max-w-[92%] rounded-2xl bg-anima-gold px-3 py-2 text-left text-sm text-black disabled:opacity-60'
-                    : 'max-w-[92%] rounded-2xl bg-anima-panel px-3 py-2 text-left text-sm text-anima-text ring-1 ring-anima-border disabled:opacity-60'
-                }
-              >
-                <RpRichText text={messageDisplayText(m)} onGold={mine} />
-              </button>
+                onEdit={() => openMessageEditor(index)}
+              />
             </div>
           )
         })}

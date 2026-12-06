@@ -50,10 +50,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **1.2.1** — Owner quirk pass after 1.2.0.
+**Phase:** **1.2.2** — Browse model UX + Creation Center copyable narrator blocks.
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Polished front-facing **README** as standalone **Anima** product doc (no Flutter framing). Prior: **1.2.1** quirk pass. Tests **133**.
+**Last agent action:** Shipped **1.2.2** — browse Show more + Copy model id; Creation Center Narrator/Director/option cards as separate Copy blocks. Tests **137**.
 
 ### What works today
 
@@ -61,14 +61,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - Local `.anima-backup` create/restore (no API key)
 - **Cloud sync** — Worker URL + token + optional passphrase; auto-sync when enabled
 - Theme Studio Appearance; Data folder explainer; AI builders / wands / avatars (avatars local-only)
-- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit; tap messages to edit/delete
+- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 - **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply; solo↔group bucket move
 - **Avatar generate/history** — image model catalog, paid-model confirm, subscription gate, preferred square resolution, download/export from history; tap fullscreen / long-press opens card
 - **Field wands** — tap opens Quick expand / More detail / Deep fill + custom guidance (lore, character, persona)
 - **Sticky headers** — back/title/menu bars stay visible while scrolling
-- **API catalog** — category/context/provider/browse filters remembered; All providers under a category
+- **API catalog** — category/context/provider/browse filters remembered; All providers under a category; browse **Show more** on descriptions + **Copy** model id
 
 ### What does NOT work yet / skipped
 
@@ -103,7 +103,7 @@ src/
   sync/         Cloud sync
   screens/      Workshop + library editors
   services/     worldWorkshopBuilder, characterCardCodec, aiFieldChanges, …
-  components/   ManageCastSheet, StickyPageHeader, AvatarFullscreen, FieldWandMenu, …
+  components/   ManageCastSheet, StickyPageHeader, AvatarFullscreen, WorkshopMessageBody, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
