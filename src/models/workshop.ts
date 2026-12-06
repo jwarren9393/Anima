@@ -1,0 +1,143 @@
+/** Creation Center workshop — Flutter WorldWorkshop (core fields for Phase 4). */
+
+import {
+  chatMessageFromJson,
+  chatMessageToJson,
+  type ChatMessage,
+} from './chat'
+
+export type WorldWorkshop = {
+  id: string
+  title: string
+  messages: ChatMessage[]
+  updatedAt: string
+  exportedLorebookId?: string | null
+  worldSummary?: string
+  workshopGuidanceNote?: string
+  linkedCharacterIds: string[]
+  linkedPersonaId?: string | null
+  pinned?: boolean
+  includeLinkedLorebookInPrompt?: boolean
+}
+
+export function newWorkshopId(): string {
+  return `ws_${Date.now()}`
+}
+
+export function emptyWorkshop(title = 'New workshop'): WorldWorkshop {
+  return {
+    id: newWorkshopId(),
+    title,
+    messages: [],
+    updatedAt: new Date().toISOString(),
+    linkedCharacterIds: [],
+    worldSummary: '',
+    workshopGuidanceNote: '',
+    pinned: false,
+    includeLinkedLorebookInPrompt: false,
+  }
+}
+
+export function workshopFromJson(json: Record<string, unknown>): WorldWorkshop {
+  const messages: ChatMessage[] = []
+  if (Array.isArray(json.messages)) {
+    for (const item of json.messages) {
+      if (item && typeof item === 'object') {
+        messages.push(chatMessageFromJson(item as Record<string, unknown>))
+      }
+    }
+  }
+  const linked: string[] = []
+  if (Array.isArray(json.linkedCharacterIds)) {
+    for (const item of json.linkedCharacterIds) {
+      const id = String(item).trim()
+      if (id) linked.push(id)
+    }
+  }
+  const id = String(json.id ?? '').trim()
+  return {
+    id: id || newWorkshopId(),
+    title: String(json.title ?? '').trim() || 'New workshop',
+    messages,
+    updatedAt:
+      String(json.updatedAt ?? '').trim() || new Date().toISOString(),
+    exportedLorebookId:
+      String(json.exportedLorebookId ?? '').trim() || null,
+    worldSummary: String(json.worldSummary ?? '').trim(),
+    workshopGuidanceNote: String(json.workshopGuidanceNote ?? '').trim(),
+    linkedCharacterIds: linked,
+    linkedPersonaId: String(json.linkedPersonaId ?? '').trim() || null,
+    pinned: json.pinned === true,
+    includeLinkedLorebookInPrompt: json.includeLinkedLorebookInPrompt === true,
+  }
+}
+
+export function workshopToJson(
+  workshop: WorldWorkshop,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    id: workshop.id,
+    title: workshop.title,
+    messages: workshop.messages.map(chatMessageToJson),
+    updatedAt: workshop.updatedAt,
+  }
+  if (workshop.exportedLorebookId) {
+    out.exportedLorebookId = workshop.exportedLorebookId
+  }
+  if (workshop.worldSummary?.trim()) out.worldSummary = workshop.worldSummary
+  if (workshop.workshopGuidanceNote?.trim()) {
+    out.workshopGuidanceNote = workshop.workshopGuidanceNote
+  }
+  if (workshop.linkedCharacterIds.length) {
+    out.linkedCharacterIds = workshop.linkedCharacterIds
+  }
+  if (workshop.linkedPersonaId) out.linkedPersonaId = workshop.linkedPersonaId
+  if (workshop.pinned) out.pinned = true
+  if (workshop.includeLinkedLorebookInPrompt) {
+    out.includeLinkedLorebookInPrompt = true
+  }
+  return out
+}
+
+/** Short collaborator system prompt (Flutter WorldWorkshopBuilder core). */
+export function workshopCollaboratorSystemPrompt(
+  workshop: WorldWorkshop,
+): string {
+  const summary = workshop.worldSummary?.trim() ?? ''
+  const summaryBlock = summary
+    ? `\nWORLD SUMMARY (read-only context the app keeps for you):\n${summary}\n`
+    : ''
+  const guidance = workshop.workshopGuidanceNote?.trim() ?? ''
+  const guidanceBlock = guidance
+    ? `\nExtra guidance from the user for this workshop:\n${guidance}\n`
+    : ''
+
+  return `You are Anima's Creation Center collaborator — a brainstorming partner inside a
+private roleplay app. This chat is ONLY for inventing and revising ideas together.
+You do not run the app and you cannot save anything by replying here.
+
+YOUR ACTUAL ROLE IN THE APP:
+- Help the user explore setting, factions, places, rules, history, cast, tone, and
+  story hooks through conversation.
+- Track what they decide and reflect it back clearly.
+- When they confirm or revise ideas, give SHORT deltas (do not reprint huge
+  recaps every turn unless they ask for a full rewrite).
+
+WHAT YOU CANNOT DO (never pretend you did these in chat):
+- Create, update, or save World Info / lorebook entries.
+- Create, update, or save character cards or personas.
+- Start a roleplay chat or change app settings.
+- Execute "I'll build the lorebook now" or "I created those entries" — you only
+  send text; the app saves through separate buttons the user taps.
+
+ROLEPLAY CARDS — Anima has NO "opening scene" feature:
+- When the user asks for an opening or starting scene, write a few SHORT
+  **Narrator card** passages instead — clearly labeled "Narrator card —",
+  ready to paste into a live roleplay chat. Never call those "opening scenes".
+- **Director card** text commands the NEXT AI reply only.
+
+CONVERSATION STYLE:
+- Prefer bullet deltas over walls of prose after the first big dump.
+- Do NOT end with faux menu choices like "A) … B) …" as if typing a letter runs the app.
+${summaryBlock}${guidanceBlock}`
+}

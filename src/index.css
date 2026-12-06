@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-anima-bg: #0b0b0d;
+  --color-anima-surface: #141418;
+  --color-anima-panel: #1a1a20;
+  --color-anima-border: #2a2a32;
+  --color-anima-gold: #d4af37;
+  --color-anima-gold-soft: #c9a227;
+  --color-anima-text: #f2efe8;
+  --color-anima-muted: #9a958a;
+  --color-anima-danger: #c45c5c;
+  --font-anima-sans: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: var(--font-anima-sans);
+  background: var(--color-anima-bg);
+  color: var(--color-anima-text);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(212, 175, 55, 0.12), transparent 60%),
+    var(--color-anima-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}

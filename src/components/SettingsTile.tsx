@@ -1,0 +1,70 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+
+export function SettingsSection({
+  title,
+  children,
+}: {
+  title?: string
+  children: ReactNode
+}) {
+  return (
+    <section className="space-y-1">
+      {title ? (
+        <h2 className="px-1 pt-4 text-xs font-semibold uppercase tracking-wide text-anima-gold">
+          {title}
+        </h2>
+      ) : null}
+      <div className="overflow-hidden rounded-2xl border border-anima-border bg-anima-surface/70">
+        {children}
+      </div>
+    </section>
+  )
+}
+
+export function SettingsTile({
+  to,
+  icon,
+  title,
+  subtitle,
+  onClick,
+}: {
+  to?: string
+  icon: string
+  title: string
+  subtitle?: string
+  onClick?: () => void
+}) {
+  const body = (
+    <>
+      <span className="text-lg text-anima-gold" aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-anima-text">{title}</span>
+        {subtitle ? (
+          <span className="mt-0.5 block text-xs text-anima-muted">{subtitle}</span>
+        ) : null}
+      </span>
+      <span className="text-anima-gold/80" aria-hidden>
+        ›
+      </span>
+    </>
+  )
+
+  const className =
+    'flex w-full items-center gap-3 border-b border-anima-border/70 px-4 py-3.5 text-left last:border-b-0 hover:bg-white/[0.03]'
+
+  if (to) {
+    return (
+      <Link to={to} className={className}>
+        {body}
+      </Link>
+    )
+  }
+  return (
+    <button type="button" className={className} onClick={onClick}>
+      {body}
+    </button>
+  )
+}

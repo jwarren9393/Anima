@@ -1,0 +1,16 @@
+# Anima cloud-sync Worker (separate from the app Worker in ../wrangler.toml).
+# Deploy:  npx wrangler deploy -c worker/wrangler.toml
+# Secret:  npx wrangler secret put SYNC_TOKEN -c worker/wrangler.toml
+# Bucket:  npx wrangler r2 bucket create anima-sync
+
+name = "anima-sync"
+main = "sync-worker.js"
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "anima-sync"
+
+[vars]
+ALLOWED_ORIGIN = "https://anima.jakwanwwarren.workers.dev,http://localhost:5173,http://localhost:4173"
+OBJECT_KEY = "anima-data.json"

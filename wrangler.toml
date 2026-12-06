@@ -1,0 +1,10 @@
+# Serves the built PWA (dist/) at https://anima.<account>.workers.dev
+# Deploy: npm run build && npx wrangler deploy
+# GitHub auto-deploy (Workers Builds) uses this same file — see docs/cloudflare-setup.md
+#
+# Cloud sync is a SEPARATE Worker: worker/wrangler.toml
+
+name = "anima"
+compatibility_date = "2026-12-01"
+
+assets = { directory = "./dist", not_found_handling = "single-page-application" }
