@@ -126,6 +126,12 @@ export function CollaboratorSettingsScreen() {
         checked={autoWrap}
         onChange={setAutoWrap}
       />
+      <p className="text-xs text-anima-muted">
+        Always on send: <code className="text-anima-text">--</code> becomes an
+        em dash (—), and <code className="text-anima-text">...</code> becomes an
+        ellipsis (…). Same rules apply when you edit a message or post a Narrator
+        card.
+      </p>
 
       <h2 className="text-sm font-semibold text-anima-text">Roadway / Paths</h2>
       <p className="text-xs text-anima-muted">

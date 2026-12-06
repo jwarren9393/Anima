@@ -38,6 +38,7 @@ import {
 import { PLAIN_USER_PERSONA, type Persona } from '../models/persona'
 import { SCENE_MOOD_PRESETS } from '../models/sceneMoodPresets'
 import { autoWrapDialogue } from '../utils/composerMarkup'
+import { applySmartComposerPunctuation } from '../utils/textPunctuation'
 import { apiKeyService } from '../services/apiKeyService'
 import { chatTurnService } from '../services/chatTurnService'
 import { ChatContextService } from '../services/chatContextService'
@@ -526,7 +527,7 @@ export function ChatScreen() {
     e?.preventDefault()
     if (!session || !persona || streaming) return
     const autoWrap = await settingsService.getAutoWrapDialogueOnSend()
-    let text = draft.trim()
+    let text = applySmartComposerPunctuation(draft.trim())
     if (!text && voice.kind === 'you' && !directorOn) return
     if (autoWrap && text) text = autoWrapDialogue(text)
 
@@ -777,11 +778,12 @@ export function ChatScreen() {
   }
 
   const postNarrator = async (text: string) => {
-    if (!session || !text.trim()) return
+    const trimmed = applySmartComposerPunctuation(text.trim())
+    if (!session || !trimmed) return
     const msg: ChatMessage = {
       id: newMessageId(),
       role: 'narrator',
-      text: text.trim(),
+      text: trimmed,
     }
     await persist({
       ...session,
@@ -1768,13 +1770,14 @@ export function ChatScreen() {
                   setMenu(null)
                   return
                 }
+                const nextText = applySmartComposerPunctuation(editDraft.trim())
                 const msgs = [...session.messages]
                 const swipes = [...(msg.swipes ?? [msg.text])]
                 const swipeIndex = msg.swipeIndex ?? 0
-                if (swipes.length) swipes[swipeIndex] = editDraft
+                if (swipes.length) swipes[swipeIndex] = nextText
                 msgs[idx] = {
                   ...msg,
-                  text: editDraft,
+                  text: nextText,
                   swipes: swipes.length ? swipes : undefined,
                 }
                 void persist({ ...session, messages: msgs })

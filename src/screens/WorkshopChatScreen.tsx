@@ -4,6 +4,7 @@ import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
 import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
+import { applySmartComposerPunctuation } from '../utils/textPunctuation'
 import type { Character } from '../models/character'
 import {
   isAssistant,
@@ -213,7 +214,7 @@ export function WorkshopChatScreen() {
 
   const send = async () => {
     if (!workshop || streaming) return
-    const text = composer.trim()
+    const text = applySmartComposerPunctuation(composer.trim())
     if (!text) return
     setError('')
     setComposer('')
@@ -356,7 +357,7 @@ export function WorkshopChatScreen() {
 
   const saveMessageEdit = async (regenerate: boolean) => {
     if (!workshop || !messageMenu) return
-    const trimmed = messageMenu.draft.trim()
+    const trimmed = applySmartComposerPunctuation(messageMenu.draft.trim())
     if (!trimmed) {
       setError('Message cannot be empty.')
       return
