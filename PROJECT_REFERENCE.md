@@ -1,10 +1,10 @@
 # Anima PWA — Project Reference
 
-> **Purpose:** Encyclopedia for the **PWA port** on branch `pwa-migration`.  
-> Flutter product encyclopedia remains at repo-root [`../PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) (build 83) — use it as the behavior contract when porting.  
-> Day-to-day agent status: [`AGENTS.md`](AGENTS.md). User guide: [`README.md`](README.md).
+> **Purpose:** Encyclopedia for this standalone PWA repo.
+> Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
+> Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
-**Last updated:** 2026-11-28 · **PWA version:** 0.5.0-gaps · **Tests:** 93 · **Target parity:** Flutter build **83** · **Branch:** `pwa-migration`
+**Last updated:** 2026-12-06 · **PWA version:** 0.6.0-cloud · **Tests:** 98 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
 
 ---
 
@@ -14,17 +14,18 @@
 2. [Relationship to Flutter Anima](#2-relationship-to-flutter-anima)
 3. [Technology stack](#3-technology-stack)
 4. [Security and secrets](#4-security-and-secrets)
-5. [Repository layout (`web_pwa/`)](#5-repository-layout-web_pwa)
+5. [Repository layout](#5-repository-layout)
 6. [Application bootstrap](#6-application-bootstrap)
 7. [Data models (target parity)](#7-data-models-target-parity)
 8. [Persistence (IndexedDB)](#8-persistence-indexeddb)
 9. [NanoGPT backend integration](#9-nanogpt-backend-integration)
 10. [CORS and the Vite proxy](#10-cors-and-the-vite-proxy)
 11. [Backup and restore](#11-backup-and-restore)
-12. [UI map (Phase 1)](#12-ui-map-phase-1)
+11b. [Cloud sync](#11b-cloud-sync)
+12. [UI map](#12-ui-map-phase-1)
 13. [Prompt assembly (Phase 2+)](#13-prompt-assembly-phase-2)
 14. [Testing](#14-testing)
-15. [Build and launch](#15-build-and-launch)
+15. [Build, launch, deploy](#15-build-and-launch)
 16. [Known limits](#16-known-limits)
 17. [Related documents](#17-related-documents)
 
@@ -36,25 +37,23 @@ Private, personal AI character roleplay chat — same product as Flutter Anima �
 
 - Library (chats, cards, lore, settings, images) in **IndexedDB**
 - Installable via browser (manifest + service worker)
-- Talks to **NanoGPT** over HTTPS with the user’s key (no Anima backend)
+- Talks to **NanoGPT** over HTTPS with the user’s key (no Anima application server)
+- Optional **cloud sync** via the owner’s Cloudflare Worker + R2
 
 ---
 
 ## 2. Relationship to Flutter Anima
 
-```
-Flutter main (build 83)          pwa-migration / web_pwa/
-─────────────────────            ─────────────────────────
-lib/services/*.dart       ──►    src/services/*.ts  (ports)
-lib/models/*.dart         ──►    src/types + future models
-Documents/Anima JSON      ──►    Dexie documents + blobs
-.anima-backup             ◄──►   identical anima_backup_v1
-Root AGENTS.md            ║      web_pwa/AGENTS.md (separate)
-```
+`
+Flutter Anima (jwarren9393/Anima)     Anima PWA (jwarren9393/Anima-PWA)
+───────────────────────────────       ────────────────────────────────
+lib/services/*.dart            ──►    src/services/*.ts
+Documents/Anima JSON           ──►    Dexie documents + blobs
+.anima-backup                  ◄──►   identical anima_backup_v1
+`
 
-- **Behavior contract:** root `PROJECT_REFERENCE.md` §§7–25 (build 83).
-- **Never port Living World** (removed on main).
-- Root Flutter living docs are **not** updated on this branch.
+- Separate folders and GitHub repos. PWA is **not** nested under Flutter anymore.
+- **Never port Living World** (removed on Flutter main).
 
 ---
 
@@ -64,13 +63,16 @@ Root AGENTS.md            ║      web_pwa/AGENTS.md (separate)
 |-------|--------|
 | UI | React 19 + TypeScript |
 | Bundler | Vite 8 |
-| CSS | Tailwind CSS 4 (`@tailwindcss/vite`) |
-| Routing | `react-router-dom` 7 |
-| Offline shell | `vite-plugin-pwa` (Workbox) |
-| Storage | Dexie 4 → IndexedDB DB name `anima_pwa` |
+| CSS | Tailwind CSS 4 (@tailwindcss/vite) |
+| Routing | 
+eact-router-dom 7 |
+| Offline shell | ite-plugin-pwa (Workbox) |
+| Storage | Dexie 4 → IndexedDB DB name nima_pwa |
+| Hosting | Cloudflare Worker nima (static assets) |
+| Sync | Cloudflare Worker nima-sync + R2 bucket nima-sync |
 | Tests | Vitest 5 |
-| Icons | `public/icons/anima-icon.png` (from `assets/branding/anima_icon.png`) |
-| Default look | Obsidian Gold (`src/theme/colors.ts`) |
+| Icons | public/icons/anima-icon.png |
+| Default look | Obsidian Gold (src/theme/colors.ts) |
 
 ---
 
@@ -78,28 +80,33 @@ Root AGENTS.md            ║      web_pwa/AGENTS.md (separate)
 
 | Rule | Detail |
 |------|--------|
-| API key | IndexedDB `kv` row `nanogpt_api_key` only |
-| Backup | Never includes / restores `nanogpt_api_key` |
-| Git | Never commit keys; `web_pwa/node_modules` and `dist` gitignored |
+| API key | IndexedDB kv row 
+anogpt_api_key only |
+| Backup | Never includes / restores 
+anogpt_api_key |
+| Cloud sync | Never includes API key, sync token/passphrase, avatars, or chat backgrounds |
+| Sync credentials | IndexedDB kv cloud_sync_config only (device-local) |
+| Git | Never commit keys; 
+ode_modules / dist / .wrangler gitignored |
 
 ---
 
-## 5. Repository layout (`web_pwa/`)
+## 5. Repository layout
 
-```
-web_pwa/
+`
+/
   AGENTS.md / PROJECT_REFERENCE.md / README.md
-  vite.config.ts          plugins, PWA, proxy, Vitest
+  wrangler.toml           → anima (serves dist/)
+  worker/                 → anima-sync Worker + wrangler.toml
+  docs/cloudflare-setup.md
+  vite.config.ts
   src/
-    db/                   Dexie schema + DB
-    services/             API key, settings, NanoGPT, backup
-    types/                NanoGPT catalog types
-    screens/              Phase 1 screens
-    components/           Layout shell
-    theme/                Color tokens
-```
-
-Cursor F5 configs live in repo `.vscode/launch.json` + `tasks.json` (shared with Flutter configs).
+    db/                   Dexie schema + local-change hooks
+    sync/                 Cloud sync client (merge, envelope, engine)
+    services/             API key, settings, NanoGPT, backup, …
+    screens/              Including CloudSyncScreen
+    components/           Layout, AutoSyncRoot, …
+`
 
 ---
 
@@ -218,6 +225,22 @@ Library data works offline; chat/completions still need network to NanoGPT.
 
 ---
 
+
+## 11b. Cloud sync
+
+Ledger-style optional sync (off by default):
+
+| Piece | Detail |
+|-------|--------|
+| Format | nima_sync_v1 — document files + ileUpdatedAt LWW; settings bag + settingsUpdatedAt |
+| Transport | GET/PUT /sync + GET /ping on Worker nima-sync, Bearer SYNC_TOKEN, ETag concurrency |
+| Encryption | Optional AES-256-GCM passphrase envelope (nima-sync-encrypted) |
+| Auto | On open / foreground / online / ~20s after local library edits (useAutoSync) |
+| UI | Settings → Cloud sync |
+| Limits | 10 MB max object; images and API key never uploaded |
+
+See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
+
 ## 12. UI map (Phase 3–4)
 
 | Path | Screen |
@@ -276,7 +299,7 @@ Key suites: Phase 1 backup + Phase 2 engines + `engine.phase3.test.ts` + `librar
 
 ---
 
-## 15. Build and launch
+## 15. Build, launch, deploy
 
 ```powershell
 cd web_pwa
