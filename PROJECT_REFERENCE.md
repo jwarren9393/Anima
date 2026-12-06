@@ -85,9 +85,8 @@ anogpt_api_key only |
 | Backup | Never includes / restores 
 anogpt_api_key |
 | Cloud sync | Never includes API key, sync token/passphrase, avatars, or chat backgrounds |
-| Sync credentials | IndexedDB kv cloud_sync_config only (device-local) |
-| Git | Never commit keys; 
-ode_modules / dist / .wrangler gitignored |
+| Sync credentials | IndexedDB `kv` `cloud_sync_config` only (device-local) |
+| Git | Never commit keys; `node_modules` / `dist` / `.wrangler` gitignored |
 
 ---
 
