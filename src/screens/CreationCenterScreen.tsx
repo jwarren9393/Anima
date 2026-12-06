@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   workshopService,
   type WorldWorkshopSummary,
