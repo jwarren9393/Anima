@@ -114,6 +114,12 @@ export function TextModelBrowseSheet({
   models,
   selectedId,
   initialContextFilter = CONTEXT_ALL,
+  initialQuery = '',
+  initialMinTps = TPS_ALL,
+  initialMaxTtft = TTFT_ALL,
+  initialSortMode = 'catalog',
+  initialFavoritesOnly = false,
+  onBrowseStateChange,
   favoriteIds,
   onToggleFavorite,
   onPick,
@@ -122,19 +128,51 @@ export function TextModelBrowseSheet({
   models: NanoGptModelInfo[]
   selectedId: string
   initialContextFilter?: string
+  initialQuery?: string
+  initialMinTps?: string
+  initialMaxTtft?: string
+  initialSortMode?: TextModelSortMode
+  initialFavoritesOnly?: boolean
+  onBrowseStateChange?: (next: {
+    query: string
+    contextFilter: string
+    minTps: string
+    maxTtft: string
+    sortMode: TextModelSortMode
+    favoritesOnly: boolean
+  }) => void
   favoriteIds: Set<string>
   onToggleFavorite: (model: NanoGptModelInfo) => void | Promise<void>
   onPick: (id: string) => void
   onClose: () => void
 }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [contextFilter, setContextFilter] = useState(initialContextFilter)
-  const [minTps, setMinTps] = useState(TPS_ALL)
-  const [maxTtft, setMaxTtft] = useState(TTFT_ALL)
-  const [sortMode, setSortMode] = useState<TextModelSortMode>('catalog')
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [minTps, setMinTps] = useState(initialMinTps)
+  const [maxTtft, setMaxTtft] = useState(initialMaxTtft)
+  const [sortMode, setSortMode] = useState<TextModelSortMode>(initialSortMode)
+  const [favoritesOnly, setFavoritesOnly] = useState(initialFavoritesOnly)
   const [loadingStats, setLoadingStats] = useState(false)
   const [statsTick, setStatsTick] = useState(0)
+
+  useEffect(() => {
+    onBrowseStateChange?.({
+      query,
+      contextFilter,
+      minTps,
+      maxTtft,
+      sortMode,
+      favoritesOnly,
+    })
+  }, [
+    query,
+    contextFilter,
+    minTps,
+    maxTtft,
+    sortMode,
+    favoritesOnly,
+    onBrowseStateChange,
+  ])
 
   useEffect(() => {
     let cancelled = false

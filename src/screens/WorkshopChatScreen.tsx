@@ -136,6 +136,10 @@ export function WorkshopChatScreen() {
   const [streaming, setStreaming] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [messageMenu, setMessageMenu] = useState<{
+    index: number
+    draft: string
+  } | null>(null)
   const [exportBusy, setExportBusy] = useState<ExportBusy>('')
   const [loreReview, setLoreReview] = useState<{
     book: Lorebook
@@ -283,6 +287,111 @@ export function WorkshopChatScreen() {
     } finally {
       setStreaming(false)
     }
+  }
+
+  const streamAssistantOnto = async (base: WorldWorkshop) => {
+    let next: WorldWorkshop = base
+    setStreaming(true)
+    setError('')
+    stickRef.current = true
+    try {
+      const model = await settingsService.getModel()
+      const sampling = await settingsService.getSampling()
+      const system = workshopCollaboratorSystemPrompt(next)
+      const history = next.messages
+        .slice(0, -1)
+        .filter((m) => isUser(m) || isAssistant(m))
+        .map((m) => ({
+          role: isUser(m) ? 'user' : 'assistant',
+          content: messageDisplayText(m),
+        }))
+        .filter((m) => m.content.trim())
+
+      let assembled = ''
+      for await (const chunk of nanoGptService.streamCompletion({
+        model,
+        sampling,
+        messages: [{ role: 'system', content: system }, ...history],
+      })) {
+        assembled += chunk
+        const messages = next.messages.slice()
+        const last = messages[messages.length - 1]!
+        messages[messages.length - 1] = { ...last, text: assembled }
+        next = { ...next, messages }
+        setWorkshop(next)
+        if (stickRef.current) {
+          bottomRef.current?.scrollIntoView({ behavior: 'auto' })
+        }
+      }
+      await persist(next)
+    } catch (e) {
+      if (e instanceof NanoGptCancelledException) {
+        if (next.messages[next.messages.length - 1]?.text.trim()) {
+          await persist(next)
+        } else {
+          await persist({
+            ...next,
+            messages: next.messages.slice(0, -1),
+          })
+        }
+      } else {
+        setError(e instanceof Error ? e.message : 'Workshop reply failed')
+        await persist({
+          ...next,
+          messages: next.messages.slice(0, -1),
+        })
+      }
+    } finally {
+      setStreaming(false)
+    }
+  }
+
+  const openMessageEditor = (index: number) => {
+    if (!workshop || streaming) return
+    const msg = workshop.messages[index]
+    if (!msg) return
+    setMessageMenu({ index, draft: messageDisplayText(msg) })
+  }
+
+  const saveMessageEdit = async (regenerate: boolean) => {
+    if (!workshop || !messageMenu) return
+    const trimmed = messageMenu.draft.trim()
+    if (!trimmed) {
+      setError('Message cannot be empty.')
+      return
+    }
+    const index = messageMenu.index
+    const original = workshop.messages[index]
+    if (!original) return
+    const messages = workshop.messages.slice()
+    messages[index] = { ...original, text: trimmed }
+    setMessageMenu(null)
+
+    if (regenerate && isUser(original)) {
+      const truncated = messages.slice(0, index + 1)
+      const assistantMsg: ChatMessage = {
+        id: newMessageId(),
+        role: 'assistant',
+        text: '',
+      }
+      const next = {
+        ...workshop,
+        messages: [...truncated, assistantMsg],
+      }
+      setWorkshop(next)
+      await streamAssistantOnto(next)
+      return
+    }
+
+    await persist({ ...workshop, messages })
+  }
+
+  const deleteMessage = async (index: number) => {
+    if (!workshop || streaming) return
+    if (!window.confirm('Delete this message?')) return
+    setMessageMenu(null)
+    const messages = workshop.messages.filter((_, i) => i !== index)
+    await persist({ ...workshop, messages })
   }
 
   const continueReply = async () => {
@@ -1108,184 +1217,186 @@ export function WorkshopChatScreen() {
     isUser(workshop.messages[workshop.messages.length - 1]!)
 
   return (
-    <div className="flex min-h-[calc(100vh-2rem)] flex-col">
-      <header className="mb-2 flex items-center gap-2 border-b border-anima-border pb-2">
-        <Link
-          to="/settings/creation-center"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
-        <button
-          type="button"
-          className="min-w-0 flex-1 text-left"
-          onClick={() => void rename()}
-        >
-          <h1 className="truncate text-lg font-semibold text-anima-text">
-            {workshop.title}
-          </h1>
-          <p className="text-[10px] text-anima-muted">
-            Creation Center · tap title to rename
-          </p>
-        </button>
-        <button
-          type="button"
-          disabled={!!exportBusy || streaming}
-          className="rounded-full border border-anima-gold/50 px-2.5 py-1.5 text-xs font-medium text-anima-gold disabled:opacity-40"
-          onClick={() => void playThisWorld()}
-          title="Play this world"
-        >
-          Play
-        </button>
-        <button
-          type="button"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Menu"
-        >
-          ⋮
-        </button>
-      </header>
-
-      {menuOpen ? (
-        <div className="mb-2 overflow-hidden rounded-xl border border-anima-border bg-anima-surface">
+    <div className="flex h-full min-h-0 flex-col px-4">
+      <div className="shrink-0 border-b border-anima-border bg-anima-bg pb-2 pt-3">
+        <header className="flex items-center gap-2">
           <Link
-            to="/settings/api"
-            state={{ returnTo: `/settings/creation-center/${workshop.id}` }}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
-            onClick={() => setMenuOpen(false)}
+            to="/settings/creation-center"
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            aria-label="Back"
           >
-            API &amp; connection
+            ←
           </Link>
           <button
             type="button"
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
-            onClick={() => {
-              setMenuOpen(false)
-              setShowSummary(true)
-            }}
+            className="min-w-0 flex-1 text-left"
+            onClick={() => void rename()}
           >
-            World summary…
-          </button>
-          <button
-            type="button"
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
-            onClick={() => {
-              setMenuOpen(false)
-              void persist({ ...workshop, pinned: !workshop.pinned })
-            }}
-          >
-            {workshop.pinned ? 'Unpin workshop' : 'Pin workshop'}
+            <h1 className="truncate text-lg font-semibold text-anima-text">
+              {workshop.title}
+            </h1>
+            <p className="text-[10px] text-anima-muted">
+              Creation Center · tap title to rename
+            </p>
           </button>
           <button
             type="button"
             disabled={!!exportBusy || streaming}
-            className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              void exportLorebook()
-            }}
+            className="rounded-full border border-anima-gold/50 px-2.5 py-1.5 text-xs font-medium text-anima-gold disabled:opacity-40"
+            onClick={() => void playThisWorld()}
+            title="Play this world"
           >
-            {workshop.exportedLorebookId
-              ? 'Update lorebook'
-              : 'Create lorebook'}
+            Play
           </button>
           <button
             type="button"
-            disabled={!!exportBusy || streaming}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              void createCharacters()
-            }}
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Menu"
           >
-            Create AI characters
+            ⋮
           </button>
-          <button
-            type="button"
-            disabled={!!exportBusy || streaming}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              void openCastUpdate()
-            }}
-          >
-            Update workshop cast
-          </button>
-          <button
-            type="button"
-            disabled={!!exportBusy || streaming}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              void createOrUpdatePersona(
-                workshop.linkedPersonaId ? 'update' : 'create',
-              )
-            }}
-          >
-            {workshop.linkedPersonaId
-              ? 'Update my persona'
-              : 'Create my persona'}
-          </button>
-          <button
-            type="button"
-            disabled={!!exportBusy || streaming}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              setShowStartRoleplay(true)
-            }}
-          >
-            Start roleplay (pick cast)
-          </button>
-          <button
-            type="button"
-            disabled={!!exportBusy || streaming}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              void playThisWorld()
-            }}
-          >
-            Play this world
-          </button>
-          <button
-            type="button"
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
-            onClick={() => {
-              setMenuOpen(false)
-              setShowChatKit(true)
-            }}
-          >
-            Default chat kit…
-          </button>
-          <button
-            type="button"
-            className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-anima-danger/10"
-            onClick={() => {
-              setMenuOpen(false)
-              if (window.confirm(`Delete “${workshop.title}”?`)) {
-                void workshopService.delete(workshop.id).then(() =>
-                  navigate('/settings/creation-center', { replace: true }),
-                )
-              }
-            }}
-          >
-            Delete workshop
-          </button>
-        </div>
-      ) : null}
+        </header>
 
-      {error ? (
-        <p className="mb-2 text-sm text-anima-danger">{error}</p>
-      ) : null}
-      {exportBusy ? (
-        <p className="mb-2 text-sm text-anima-muted">{exportBusy}</p>
-      ) : null}
+        {menuOpen ? (
+          <div className="mt-2 max-h-[50vh] overflow-y-auto rounded-xl border border-anima-border bg-anima-surface">
+            <Link
+              to="/settings/api"
+              state={{ returnTo: `/settings/creation-center/${workshop.id}` }}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => setMenuOpen(false)}
+            >
+              API &amp; connection
+            </Link>
+            <button
+              type="button"
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => {
+                setMenuOpen(false)
+                setShowSummary(true)
+              }}
+            >
+              World summary…
+            </button>
+            <button
+              type="button"
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => {
+                setMenuOpen(false)
+                void persist({ ...workshop, pinned: !workshop.pinned })
+              }}
+            >
+              {workshop.pinned ? 'Unpin workshop' : 'Pin workshop'}
+            </button>
+            <button
+              type="button"
+              disabled={!!exportBusy || streaming}
+              className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                void exportLorebook()
+              }}
+            >
+              {workshop.exportedLorebookId
+                ? 'Update lorebook'
+                : 'Create lorebook'}
+            </button>
+            <button
+              type="button"
+              disabled={!!exportBusy || streaming}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                void createCharacters()
+              }}
+            >
+              Create AI characters
+            </button>
+            <button
+              type="button"
+              disabled={!!exportBusy || streaming}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                void openCastUpdate()
+              }}
+            >
+              Update workshop cast
+            </button>
+            <button
+              type="button"
+              disabled={!!exportBusy || streaming}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                void createOrUpdatePersona(
+                  workshop.linkedPersonaId ? 'update' : 'create',
+                )
+              }}
+            >
+              {workshop.linkedPersonaId
+                ? 'Update my persona'
+                : 'Create my persona'}
+            </button>
+            <button
+              type="button"
+              disabled={!!exportBusy || streaming}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                setShowStartRoleplay(true)
+              }}
+            >
+              Start roleplay (pick cast)
+            </button>
+            <button
+              type="button"
+              disabled={!!exportBusy || streaming}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                void playThisWorld()
+              }}
+            >
+              Play this world
+            </button>
+            <button
+              type="button"
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => {
+                setMenuOpen(false)
+                setShowChatKit(true)
+              }}
+            >
+              Default chat kit…
+            </button>
+            <button
+              type="button"
+              className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-anima-danger/10"
+              onClick={() => {
+                setMenuOpen(false)
+                if (window.confirm(`Delete “${workshop.title}”?`)) {
+                  void workshopService.delete(workshop.id).then(() =>
+                    navigate('/settings/creation-center', { replace: true }),
+                  )
+                }
+              }}
+            >
+              Delete workshop
+            </button>
+          </div>
+        ) : null}
+
+        {error ? (
+          <p className="mt-2 text-sm text-anima-danger">{error}</p>
+        ) : null}
+        {exportBusy ? (
+          <p className="mt-2 text-sm text-anima-muted">{exportBusy}</p>
+        ) : null}
+      </div>
 
       <div
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-4"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto py-3"
         onScroll={(e) => {
           const el = e.currentTarget
           stickRef.current =
@@ -1299,29 +1410,37 @@ export function WorkshopChatScreen() {
             Chat replies never save library data by themselves.
           </p>
         ) : null}
-        {workshop.messages.map((m) => {
+        {workshop.messages.map((m, index) => {
           const mine = isUser(m)
           return (
             <div
               key={m.id}
               className={mine ? 'flex justify-end' : 'flex justify-start'}
             >
-              <div
+              <button
+                type="button"
+                disabled={streaming}
+                title="Tap to edit"
+                onClick={() => openMessageEditor(index)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  openMessageEditor(index)
+                }}
                 className={
                   mine
-                    ? 'max-w-[92%] rounded-2xl bg-anima-gold px-3 py-2 text-sm text-black'
-                    : 'max-w-[92%] rounded-2xl bg-anima-panel px-3 py-2 text-sm text-anima-text'
+                    ? 'max-w-[92%] rounded-2xl bg-anima-gold px-3 py-2 text-left text-sm text-black disabled:opacity-60'
+                    : 'max-w-[92%] rounded-2xl bg-anima-panel px-3 py-2 text-left text-sm text-anima-text ring-1 ring-anima-border disabled:opacity-60'
                 }
               >
                 <RpRichText text={messageDisplayText(m)} onGold={mine} />
-              </div>
+              </button>
             </div>
           )
         })}
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-0 space-y-2 border-t border-anima-border bg-anima-bg pt-2">
+      <div className="shrink-0 space-y-2 border-t border-anima-border bg-anima-bg py-2">
         {streaming ? (
           <p className="text-xs text-anima-muted">
             Generating… tap Stop to keep the partial reply
@@ -1383,6 +1502,65 @@ export function WorkshopChatScreen() {
           )}
         </div>
       </div>
+
+      {messageMenu ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
+          onClick={() => setMessageMenu(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-sm font-semibold text-anima-text">
+              {isUser(workshop.messages[messageMenu.index]!)
+                ? 'Edit your message'
+                : 'Edit reply'}
+            </h2>
+            <textarea
+              value={messageMenu.draft}
+              onChange={(e) =>
+                setMessageMenu({ ...messageMenu, draft: e.target.value })
+              }
+              rows={8}
+              className="mt-3 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+              autoFocus
+            />
+            <div className="mt-3 flex flex-col gap-2">
+              <button
+                type="button"
+                className="rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black"
+                onClick={() => void saveMessageEdit(false)}
+              >
+                Save
+              </button>
+              {isUser(workshop.messages[messageMenu.index]!) ? (
+                <button
+                  type="button"
+                  className="rounded-xl border border-anima-gold/50 py-2.5 text-sm text-anima-gold"
+                  onClick={() => void saveMessageEdit(true)}
+                >
+                  Save &amp; regenerate
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="rounded-xl py-2.5 text-sm text-anima-danger hover:bg-anima-danger/10"
+                onClick={() => void deleteMessage(messageMenu.index)}
+              >
+                Delete message
+              </button>
+              <button
+                type="button"
+                className="rounded-xl py-2 text-sm text-anima-muted"
+                onClick={() => setMessageMenu(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showSummary ? (
         <SummarySheet

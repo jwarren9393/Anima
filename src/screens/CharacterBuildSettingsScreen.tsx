@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
 import { TextArea } from '../components/FormFields'
 import {
@@ -78,6 +79,7 @@ export function CharacterBuildSettingsScreen() {
 
   return (
     <div className="space-y-5 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -98,6 +100,7 @@ export function CharacterBuildSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
         One place for full JSON card generation: character cards and user

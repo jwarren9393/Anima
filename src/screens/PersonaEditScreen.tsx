@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AiBusyBanner } from '../components/AiBusyBanner'
 import { AnimaAvatar } from '../components/AnimaAvatar'
@@ -8,6 +9,10 @@ import {
   type CrossReferencePick,
 } from '../components/CrossReferenceSourceSheet'
 import { FieldWithWand } from '../components/FieldWandButton'
+import {
+  expansionBusyLabel,
+  type FieldWandChoice,
+} from '../models/fieldWandOptions'
 import {
   AvatarHistorySheet,
   GenerateAvatarSheet,
@@ -194,10 +199,10 @@ export function PersonaEditScreen() {
     }
   }
 
-  const runWand = async (field: PersonaWandField) => {
+  const runWand = async (field: PersonaWandField, choice: FieldWandChoice) => {
     if (!draft) return
     setWandField(field)
-    setAiBusy('Expanding field…')
+    setAiBusy(expansionBusyLabel(choice.expansion))
     setError('')
     try {
       const collab = await settingsService.getCollaboratorSettings()
@@ -206,6 +211,8 @@ export function PersonaEditScreen() {
           field,
           draft,
           guidanceNote: collab.guidanceNote,
+          expansion: choice.expansion,
+          customGuidance: choice.customGuidance,
         }),
       )
       setDraft(applyPersonaWand(draft, field, text))
@@ -307,86 +314,88 @@ export function PersonaEditScreen() {
 
   return (
     <div className="space-y-4 pb-24">
-      <header className="flex items-center gap-2">
-        <Link
-          to="/settings/personas"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold text-anima-text">
-            Edit persona
-          </h1>
-          <div className="mt-0.5 flex items-center gap-2">
-            <TokenBadge tokens={tokens} />
-            {isDefault ? (
-              <span className="text-[10px] text-anima-gold">default</span>
-            ) : null}
+      <StickyPageHeader className="mb-0 space-y-2">
+        <header className="flex items-center gap-2">
+          <Link
+            to="/settings/personas"
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            aria-label="Back"
+          >
+            ←
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold text-anima-text">
+              Edit persona
+            </h1>
+            <div className="mt-0.5 flex items-center gap-2">
+              <TokenBadge tokens={tokens} />
+              {isDefault ? (
+                <span className="text-[10px] text-anima-gold">default</span>
+              ) : null}
+            </div>
           </div>
-        </div>
-        <button
-          type="button"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Persona tools"
-        >
-          ⋮
-        </button>
-        <button
-          type="button"
-          disabled={saving || busy}
-          onClick={() => void save()}
-          className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-      </header>
+          <button
+            type="button"
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Persona tools"
+          >
+            ⋮
+          </button>
+          <button
+            type="button"
+            disabled={saving || busy}
+            onClick={() => void save()}
+            className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </header>
 
-      {menuOpen ? (
-        <div className="overflow-hidden rounded-xl border border-anima-border bg-anima-surface">
-          <button
-            type="button"
-            disabled={busy}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() =>
-              void runPersonaRewrite(
-                'Compact persona',
-                'Compacting persona…',
-                (g) => buildCompactPersonaMessages({ draft, guidanceNote: g }),
-              )
-            }
-          >
-            Compact persona…
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() =>
-              void runPersonaRewrite(
-                'Expand persona',
-                'Expanding persona…',
-                (g) => buildExpandPersonaMessages({ draft, guidanceNote: g }),
-              )
-            }
-          >
-            Expand persona…
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => {
-              setMenuOpen(false)
-              setShowBaseOn(true)
-            }}
-          >
-            Base on another card…
-          </button>
-        </div>
-      ) : null}
+        {menuOpen ? (
+          <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-anima-border bg-anima-surface">
+            <button
+              type="button"
+              disabled={busy}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() =>
+                void runPersonaRewrite(
+                  'Compact persona',
+                  'Compacting persona…',
+                  (g) => buildCompactPersonaMessages({ draft, guidanceNote: g }),
+                )
+              }
+            >
+              Compact persona…
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() =>
+                void runPersonaRewrite(
+                  'Expand persona',
+                  'Expanding persona…',
+                  (g) => buildExpandPersonaMessages({ draft, guidanceNote: g }),
+                )
+              }
+            >
+              Expand persona…
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => {
+                setMenuOpen(false)
+                setShowBaseOn(true)
+              }}
+            >
+              Base on another card…
+            </button>
+          </div>
+        ) : null}
+      </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
         This is who you are in chat (&#123;&#123;user&#125;&#125;). Tap the wand on
@@ -488,7 +497,7 @@ export function PersonaEditScreen() {
       <FieldWithWand
         label="Identity and role"
         busy={wandField === 'description'}
-        onWand={() => void runWand('description')}
+        onWand={(choice) => void runWand('description', choice)}
       >
         <TextArea
           value={draft.description ?? ''}
@@ -500,7 +509,7 @@ export function PersonaEditScreen() {
       <FieldWithWand
         label="Appearance"
         busy={wandField === 'appearance'}
-        onWand={() => void runWand('appearance')}
+        onWand={(choice) => void runWand('appearance', choice)}
       >
         <TextArea
           value={draft.appearance ?? ''}
@@ -512,7 +521,7 @@ export function PersonaEditScreen() {
       <FieldWithWand
         label="Personality"
         busy={wandField === 'personality'}
-        onWand={() => void runWand('personality')}
+        onWand={(choice) => void runWand('personality', choice)}
       >
         <TextArea
           value={draft.personality ?? ''}
@@ -524,7 +533,7 @@ export function PersonaEditScreen() {
       <FieldWithWand
         label="Background"
         busy={wandField === 'background'}
-        onWand={() => void runWand('background')}
+        onWand={(choice) => void runWand('background', choice)}
       >
         <TextArea
           value={draft.background ?? ''}
@@ -536,7 +545,7 @@ export function PersonaEditScreen() {
       <FieldWithWand
         label="Goals and motivations"
         busy={wandField === 'goals'}
-        onWand={() => void runWand('goals')}
+        onWand={(choice) => void runWand('goals', choice)}
       >
         <TextArea
           value={draft.goals ?? ''}

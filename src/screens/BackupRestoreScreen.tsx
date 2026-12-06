@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import {
   AppBackupException,
   backupService,
@@ -88,7 +89,7 @@ export function BackupRestoreScreen() {
     try {
       const summary = await backupService.restoreBackup(pending.bytes)
       setMessage(
-        `Restore complete (${formatSummary(summary)}). Open Home to see library counts, then API & connection / Stream test.`,
+        `Restore complete (${formatSummary(summary)}). Open Home to see library counts, then API & connection.`,
       )
       setPending(null)
     } catch (e) {
@@ -106,6 +107,7 @@ export function BackupRestoreScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      <StickyPageHeader>
       <header className="flex items-start gap-2">
         <a
           href="/settings"
@@ -122,6 +124,7 @@ export function BackupRestoreScreen() {
           </p>
         </div>
       </header>
+      </StickyPageHeader>
 
       <section className="space-y-3 rounded-2xl border border-anima-border bg-anima-surface/80 p-5">
         <h3 className="text-sm font-medium text-anima-text">Create backup</h3>

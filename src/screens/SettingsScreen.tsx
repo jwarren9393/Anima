@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { useEffect, useState } from 'react'
 import { SettingsSection, SettingsTile } from '../components/SettingsTile'
 import { settingsService } from '../services/settingsService'
@@ -13,6 +14,7 @@ export function SettingsScreen() {
 
   return (
     <div className="space-y-3 pb-8">
+      <StickyPageHeader>
       <header className="mb-2 flex items-center gap-2">
         <Link
           to="/"
@@ -23,6 +25,7 @@ export function SettingsScreen() {
         </Link>
         <h1 className="text-xl font-semibold text-anima-text">Settings</h1>
       </header>
+      </StickyPageHeader>
 
       <div className="overflow-hidden rounded-2xl border border-anima-border bg-anima-surface/80">
         <SettingsTile
@@ -96,12 +99,6 @@ export function SettingsScreen() {
           icon="☁"
           title="Cloud sync"
           subtitle="Optional — your Cloudflare Worker + R2"
-        />
-        <SettingsTile
-          to="/stream-test"
-          icon="⚡"
-          title="Stream test"
-          subtitle="Phase 1 diagnostic"
         />
       </SettingsSection>
 

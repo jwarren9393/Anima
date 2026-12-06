@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   workshopService,
@@ -53,6 +54,7 @@ export function CreationCenterScreen() {
 
   return (
     <div className="space-y-4 pb-8">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -73,6 +75,7 @@ export function CreationCenterScreen() {
           + New
         </button>
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
         Brainstorm worlds with the AI collaborator. Lorebook / character export

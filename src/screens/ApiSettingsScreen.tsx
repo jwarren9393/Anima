@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   TextModelBrowseSheet,
   TextModelSummaryCard,
 } from '../components/TextModelCatalog'
 import { apiKeyService } from '../services/apiKeyService'
+import {
+  getApiCatalogUiState,
+  labelForProviderFilter,
+  patchApiCatalogUiState,
+  PROVIDER_ALL,
+} from '../services/apiCatalogUiState'
 import {
   DEFAULT_BASE_URL,
   SUBSCRIPTION_BASE_URL,
@@ -13,7 +20,6 @@ import {
 } from '../services/settingsService'
 import { NanoGptService, nanoGptService } from '../services/nanogptService'
 import {
-  AUTO_PROVIDER_LABEL,
   CATEGORY_ALL,
   NanoGptException,
   applyCategoryFilter,
@@ -23,7 +29,6 @@ import {
   type NanoGptModelInfo,
 } from '../types/nanogpt'
 import {
-  CONTEXT_ALL,
   applyContextFilter,
   labelForContext,
   CONTEXT_FILTERS,
@@ -56,12 +61,33 @@ export function ApiSettingsScreen() {
   const [models, setModels] = useState<NanoGptModelInfo[]>([])
   const [modelsError, setModelsError] = useState<string | null>(null)
   const [loadingModels, setLoadingModels] = useState(false)
-  const [category, setCategory] = useState(CATEGORY_ALL)
-  const [contextFilter, setContextFilter] = useState(CONTEXT_ALL)
-  const [provider, setProvider] = useState<string>(AUTO_PROVIDER_LABEL)
+  const savedUi = useMemo(() => getApiCatalogUiState(), [])
+  const [category, setCategory] = useState(savedUi.category)
+  const [contextFilter, setContextFilter] = useState(savedUi.contextFilter)
+  const [provider, setProvider] = useState(savedUi.provider)
   const [browseOpen, setBrowseOpen] = useState(false)
+  const [browseUi, setBrowseUi] = useState(savedUi.browse)
   const [loadingSelectedRuntime, setLoadingSelectedRuntime] = useState(false)
   const [runtimeTick, setRuntimeTick] = useState(0)
+
+  const persistCatalog = useCallback(
+    (patch: Parameters<typeof patchApiCatalogUiState>[0]) => {
+      const next = patchApiCatalogUiState(patch)
+      if (patch.category != null) setCategory(next.category)
+      if (patch.contextFilter != null) setContextFilter(next.contextFilter)
+      if (patch.provider != null) setProvider(next.provider)
+      if (patch.browse) setBrowseUi(next.browse)
+    },
+    [],
+  )
+
+  const onBrowseStateChange = useCallback(
+    (next: typeof browseUi) => {
+      setBrowseUi(next)
+      patchApiCatalogUiState({ browse: next })
+    },
+    [],
+  )
 
   const [imageModels, setImageModels] = useState<NanoGptImageModelInfo[]>([])
   const [imageError, setImageError] = useState<string | null>(null)
@@ -137,15 +163,33 @@ export function ApiSettingsScreen() {
     [afterContext],
   )
 
+  const providerOptions = useMemo(
+    () => [PROVIDER_ALL, ...providers],
+    [providers],
+  )
+
   useEffect(() => {
-    if (!providers.length) return
-    if (!providers.includes(provider)) {
-      setProvider(providers[0]!)
+    if (provider === PROVIDER_ALL) return
+    if (!providers.length) {
+      if (provider !== PROVIDER_ALL) persistCatalog({ provider: PROVIDER_ALL })
+      return
     }
-  }, [providers, provider])
+    if (!providers.includes(provider)) {
+      persistCatalog({ provider: PROVIDER_ALL })
+    }
+  }, [providers, provider, persistCatalog])
+
+  // Keep saved category if it still exists after catalog refresh.
+  useEffect(() => {
+    if (!models.length) return
+    const options = categoryFilterIds(models)
+    if (!options.includes(category)) {
+      persistCatalog({ category: CATEGORY_ALL })
+    }
+  }, [models, category, persistCatalog])
 
   const modelsForProvider = useMemo(() => {
-    if (!provider) return afterContext
+    if (provider === PROVIDER_ALL || !provider) return afterContext
     return afterContext.filter((m) => m.ownedBy === provider)
   }, [afterContext, provider])
 
@@ -170,14 +214,6 @@ export function ApiSettingsScreen() {
       cancelled = true
     }
   }, [model])
-
-  // Keep provider in sync with the current model id when possible.
-  useEffect(() => {
-    if (!selectedModel) return
-    if (providers.includes(selectedModel.ownedBy)) {
-      setProvider(selectedModel.ownedBy)
-    }
-  }, [selectedModel, providers])
 
   async function saveKey() {
     setSavingKey(true)
@@ -326,6 +362,7 @@ export function ApiSettingsScreen() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-10">
+      <StickyPageHeader>
       <header className="flex items-start gap-2">
         <button
           type="button"
@@ -341,6 +378,7 @@ export function ApiSettingsScreen() {
           </h2>
         </div>
       </header>
+      </StickyPageHeader>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
@@ -405,8 +443,9 @@ export function ApiSettingsScreen() {
       <section className="space-y-3">
         <h3 className="text-base font-semibold text-anima-text">AI model</h3>
         <p className="text-xs text-anima-muted">
-          Filter by category, context size, then provider. In Browse models,
-          filter or sort by TPS and TTFT (latency) after stats load. Custom model
+          Filter by category, context size, then provider (or All providers).
+          Browse selections are remembered when you leave this screen. In Browse
+          models, filter or sort by TPS and TTFT after stats load. Custom model
           id still works below.
         </p>
         <div className="flex items-center gap-2">
@@ -438,7 +477,7 @@ export function ApiSettingsScreen() {
               <select
                 className={`${fieldClass} mt-1`}
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => persistCatalog({ category: e.target.value })}
               >
                 {categoryOptions.map((id) => (
                   <option key={id} value={id}>
@@ -456,7 +495,9 @@ export function ApiSettingsScreen() {
               <select
                 className={`${fieldClass} mt-1`}
                 value={contextFilter}
-                onChange={(e) => setContextFilter(e.target.value)}
+                onChange={(e) =>
+                  persistCatalog({ contextFilter: e.target.value })
+                }
               >
                 {CONTEXT_FILTERS.map((id) => (
                   <option key={id} value={id}>
@@ -473,10 +514,15 @@ export function ApiSettingsScreen() {
               Provider
               <select
                 className={`${fieldClass} mt-1`}
-                value={providers.includes(provider) ? provider : providers[0]}
+                value={
+                  providerOptions.includes(provider)
+                    ? provider
+                    : PROVIDER_ALL
+                }
                 onChange={(e) => {
                   const next = e.target.value
-                  setProvider(next)
+                  persistCatalog({ provider: next })
+                  if (next === PROVIDER_ALL) return
                   const forProvider = afterContext.filter(
                     (m) => m.ownedBy === next,
                   )
@@ -488,14 +534,14 @@ export function ApiSettingsScreen() {
                   }
                 }}
               >
-                {providers.map((p) => (
+                {providerOptions.map((p) => (
                   <option key={p} value={p}>
-                    {p}
+                    {labelForProviderFilter(p)}
                   </option>
                 ))}
               </select>
               <span className="mt-1 block text-[11px]">
-                Auto first, then A–Z by provider
+                All providers, then Auto, then A–Z by provider
               </span>
             </label>
 
@@ -529,6 +575,7 @@ export function ApiSettingsScreen() {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-anima-gold/50 py-2.5 text-sm text-anima-gold"
                 >
                   Browse {modelsForProvider.length} models
+                  {provider === PROVIDER_ALL ? ' (all providers)' : ''}
                 </button>
               </>
             )}
@@ -678,7 +725,13 @@ export function ApiSettingsScreen() {
         <TextModelBrowseSheet
           models={modelsForProvider}
           selectedId={model}
-          initialContextFilter={contextFilter}
+          initialContextFilter={browseUi.contextFilter || contextFilter}
+          initialQuery={browseUi.query}
+          initialMinTps={browseUi.minTps}
+          initialMaxTtft={browseUi.maxTtft}
+          initialSortMode={browseUi.sortMode}
+          initialFavoritesOnly={browseUi.favoritesOnly}
+          onBrowseStateChange={onBrowseStateChange}
           favoriteIds={favoriteIds}
           onToggleFavorite={toggleFavorite}
           onPick={(id) => {

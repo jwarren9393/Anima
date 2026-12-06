@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 
 /** PWA stand-in for Flutter Data folder — library lives in IndexedDB. */
 export function DataFolderScreen() {
   return (
     <div className="space-y-5 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -14,6 +16,7 @@ export function DataFolderScreen() {
         </Link>
         <h1 className="text-xl font-semibold text-anima-text">Data folder</h1>
       </header>
+      </StickyPageHeader>
 
       <h2 className="text-sm font-semibold text-anima-text">Library location</h2>
       <p className="text-xs leading-relaxed text-anima-muted">

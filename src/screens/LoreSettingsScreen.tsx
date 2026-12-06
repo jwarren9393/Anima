@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
 import {
   SettingsField,
@@ -63,6 +64,7 @@ export function LoreSettingsScreen() {
 
   return (
     <div className="space-y-5 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -75,6 +77,7 @@ export function LoreSettingsScreen() {
           World Info &amp; lore
         </h1>
       </header>
+      </StickyPageHeader>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}

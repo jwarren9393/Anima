@@ -1,3 +1,7 @@
+import {
+  expansionPromptInstruction,
+  type FieldWandExpansion,
+} from '../models/fieldWandOptions'
 import type { ChatMessageMap } from './nanogptService'
 import { DEFAULT_GUIDANCE_NOTE } from './settingsService'
 
@@ -14,8 +18,12 @@ export function buildLoreWandMessages(options: {
   field: LoreWandField
   draft: LoreEntryDraft
   guidanceNote?: string
+  expansion?: FieldWandExpansion
+  customGuidance?: string
 }): ChatMessageMap[] {
   const guidance = options.guidanceNote?.trim() || DEFAULT_GUIDANCE_NOTE
+  const expansion = options.expansion ?? 'light'
+  const custom = options.customGuidance?.trim() ?? ''
   const { field, draft } = options
   const label =
     field === 'name' ? 'Label' : field === 'keys' ? 'Keywords' : 'Lore content'
@@ -35,7 +43,14 @@ ${
       ? 'Output a short entry label only.'
       : 'Write lore content that belongs in this World Info entry.'
 }
-The app will APPEND (or merge keywords). Output plain text only — no preamble.`
+The app will APPEND (or merge keywords). Output plain text only — no preamble.
+
+Expansion level:
+${expansionPromptInstruction(expansion)}${
+    custom
+      ? `\n\nAdditional user direction for this fill (follow closely):\n${custom}`
+      : ''
+  }`
 
   const user = [
     draft.bookName.trim() ? `Lorebook: ${draft.bookName.trim()}` : '',

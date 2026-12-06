@@ -1,4 +1,8 @@
 import type { Persona } from '../models/persona'
+import {
+  expansionPromptInstruction,
+  type FieldWandExpansion,
+} from '../models/fieldWandOptions'
 import { extractJsonObject, strField } from '../utils/jsonReply'
 import type { ChatMessageMap } from './nanogptService'
 import { DEFAULT_GUIDANCE_NOTE } from './settingsService'
@@ -59,9 +63,13 @@ export function buildPersonaWandMessages(options: {
   field: PersonaWandField
   draft: Persona
   guidanceNote?: string
+  expansion?: FieldWandExpansion
+  customGuidance?: string
 }): ChatMessageMap[] {
   const { field, draft } = options
   const guidance = options.guidanceNote?.trim() || DEFAULT_GUIDANCE_NOTE
+  const expansion = options.expansion ?? 'light'
+  const custom = options.customGuidance?.trim() ?? ''
   const current = valueFor(draft, field).trim()
   const other = contextBlock(draft, field)
 
@@ -77,7 +85,11 @@ Write NEW text for that field only. The app will APPEND your reply below whateve
 Output plain field text only — no preamble or field labels.
 
 Expansion level:
-Light — a short useful addition (a few sentences).`
+${expansionPromptInstruction(expansion)}${
+    custom
+      ? `\n\nAdditional user direction for this fill (follow closely):\n${custom}`
+      : ''
+  }`
 
   const user = [
     other

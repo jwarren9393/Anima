@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
 import {
   PresetButton,
@@ -136,6 +137,7 @@ export function SamplingSettingsScreen() {
 
   return (
     <div className="space-y-5 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -156,6 +158,7 @@ export function SamplingSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
         These knobs shape how NanoGPT writes in every chat. Start with a preset,

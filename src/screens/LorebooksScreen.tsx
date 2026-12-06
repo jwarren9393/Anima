@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import { TokenBadge } from '../components/TokenBadge'
 import { entryDisplayLabel } from '../models/lorebook'
@@ -65,6 +66,7 @@ export function LorebooksScreen() {
 
   return (
     <div className="space-y-4 pb-8">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings/lore"
@@ -103,6 +105,7 @@ export function LorebooksScreen() {
           }}
         />
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
         Global lorebooks are keyword-triggered World Info. Pick them when you

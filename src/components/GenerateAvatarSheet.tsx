@@ -346,7 +346,12 @@ export function AvatarHistorySheet({
                   }}
                   className="flex aspect-square w-full items-center justify-center bg-anima-bg"
                 >
-                  <AnimaAvatar fileName={name} name="" size={96} />
+                  <AnimaAvatar
+                    fileName={name}
+                    name=""
+                    size={96}
+                    interactive={false}
+                  />
                 </button>
                 <button
                   type="button"

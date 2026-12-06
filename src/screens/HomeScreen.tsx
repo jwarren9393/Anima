@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { AuthorsNoteComposer } from '../services/authorsNoteComposer'
@@ -86,19 +87,21 @@ export function HomeScreen() {
 
   return (
     <div className="relative flex min-h-[calc(100vh-1rem)] flex-col pb-24">
-      <header className="mb-4 flex items-center justify-between gap-3 border-b border-anima-border pb-3">
-        <h1 className="text-xl font-semibold tracking-wide text-anima-text">
-          Anima
-        </h1>
-        <Link
-          to="/settings"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Settings"
-          title="Settings"
-        >
-          ⚙
-        </Link>
-      </header>
+      <StickyPageHeader>
+        <header className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold tracking-wide text-anima-text">
+            Anima
+          </h1>
+          <Link
+            to="/settings"
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            aria-label="Settings"
+            title="Settings"
+          >
+            ⚙
+          </Link>
+        </header>
+      </StickyPageHeader>
 
       {workshopTiles.length > 0 ? (
         <section className="mb-5">
@@ -194,6 +197,7 @@ export function HomeScreen() {
                       <AnimaAvatar
                         fileName={char?.avatarFileName}
                         name={char?.name || session.title}
+                        interactive={false}
                       />
                     )}
                     <div className="min-w-0 flex-1">

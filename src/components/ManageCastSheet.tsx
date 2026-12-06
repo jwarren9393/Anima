@@ -176,6 +176,7 @@ export function ManageCastSheet({
                     fileName={c.avatarFileName}
                     name={c.name}
                     size={32}
+                    interactive={false}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm text-anima-text">
@@ -236,6 +237,7 @@ export function ManageCastSheet({
                         fileName={c.avatarFileName}
                         name={c.name}
                         size={28}
+                        interactive={false}
                       />
                       <span className="flex-1 text-sm text-anima-text">
                         {c.name}

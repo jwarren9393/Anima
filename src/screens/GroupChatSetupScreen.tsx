@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { allGreetings, type Character } from '../models/character'
@@ -113,6 +114,7 @@ export function GroupChatSetupScreen() {
 
   return (
     <div className="space-y-4 pb-8">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/"
@@ -123,6 +125,7 @@ export function GroupChatSetupScreen() {
         </Link>
         <h1 className="text-xl font-semibold text-anima-text">Group chat</h1>
       </header>
+      </StickyPageHeader>
 
       <div className="rounded-2xl border border-anima-border bg-anima-surface/80 p-3">
         <div className="mb-2 text-xs uppercase tracking-wide text-anima-muted">
@@ -210,7 +213,12 @@ export function GroupChatSetupScreen() {
                 key={c.id}
                 className="flex items-center gap-2 rounded-xl bg-anima-panel/60 px-2 py-1.5"
               >
-                <AnimaAvatar fileName={c.avatarFileName} name={c.name} size={32} />
+                <AnimaAvatar
+                  fileName={c.avatarFileName}
+                  name={c.name}
+                  size={32}
+                  interactive={false}
+                />
                 <div className="min-w-0 flex-1">
                   <span className="text-sm text-anima-text">{c.name}</span>
                   {c.temporary ? (
@@ -252,7 +260,11 @@ export function GroupChatSetupScreen() {
                 onClick={() => toggle(c)}
               >
                 <input type="checkbox" readOnly checked={on} />
-                <AnimaAvatar fileName={c.avatarFileName} name={c.name} />
+                <AnimaAvatar
+                  fileName={c.avatarFileName}
+                  name={c.name}
+                  interactive={false}
+                />
                 <span className="flex-1 text-sm text-anima-text">{c.name}</span>
                 {c.temporary ? (
                   <span className="text-[10px] uppercase text-anima-muted">

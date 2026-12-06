@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import {
   AiFieldChangesSheet,
   ConsistencyReportSheet,
@@ -11,6 +12,10 @@ import {
   type CrossReferencePick,
 } from '../components/CrossReferenceSourceSheet'
 import { FieldWithWand } from '../components/FieldWandButton'
+import {
+  expansionBusyLabel,
+  type FieldWandChoice,
+} from '../models/fieldWandOptions'
 import {
   AvatarHistorySheet,
   GenerateAvatarSheet,
@@ -206,10 +211,13 @@ export function CharacterEditScreen() {
     }
   }
 
-  const runWand = async (field: CharacterWandField) => {
+  const runWand = async (
+    field: CharacterWandField,
+    choice: FieldWandChoice,
+  ) => {
     if (!draft) return
     setWandField(field)
-    setAiBusy('Expanding field…')
+    setAiBusy(expansionBusyLabel(choice.expansion))
     setError('')
     try {
       const collab = await settingsService.getCollaboratorSettings()
@@ -217,6 +225,8 @@ export function CharacterEditScreen() {
         field,
         draft,
         guidanceNote: collab.guidanceNote,
+        expansion: choice.expansion,
+        customGuidance: choice.customGuidance,
       })
       const text = await runCollaboratorCompletion(messages)
       setDraft(applyCharacterWand(draft, field, text))
@@ -366,54 +376,57 @@ export function CharacterEditScreen() {
 
   return (
     <div className="space-y-4 pb-24">
-      <header className="flex items-center gap-2">
-        <Link
-          to="/settings/characters"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          aria-label="Back"
-        >
-          ←
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold text-anima-text">
-            Edit character card
-          </h1>
-          <div className="mt-0.5 flex items-center gap-2">
-            <span className="truncate text-sm text-anima-muted">{draft.name}</span>
-            <TokenBadge tokens={tokens} />
-            {busy ? (
-              <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-anima-gold border-t-transparent" />
-            ) : null}
+      <StickyPageHeader className="mb-0 space-y-2">
+        <header className="flex items-center gap-2">
+          <Link
+            to="/settings/characters"
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            aria-label="Back"
+          >
+            ←
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold text-anima-text">
+              Edit character card
+            </h1>
+            <div className="mt-0.5 flex items-center gap-2">
+              <span className="truncate text-sm text-anima-muted">
+                {draft.name}
+              </span>
+              <TokenBadge tokens={tokens} />
+              {busy ? (
+                <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-anima-gold border-t-transparent" />
+              ) : null}
+            </div>
           </div>
-        </div>
-        <button
-          type="button"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Card tools"
-        >
-          ⋮
-        </button>
-        <button
-          type="button"
-          disabled={saving || busy}
-          onClick={() => void save()}
-          className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-      </header>
-
-      {menuOpen ? (
-        <div className="overflow-hidden rounded-xl border border-anima-border bg-anima-surface">
           <button
             type="button"
-            disabled={busy}
-            className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
-            onClick={() => void runConsistencyCheck()}
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Card tools"
           >
-            Consistency check
+            ⋮
           </button>
+          <button
+            type="button"
+            disabled={saving || busy}
+            onClick={() => void save()}
+            className="rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </header>
+
+        {menuOpen ? (
+          <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-anima-border bg-anima-surface">
+            <button
+              type="button"
+              disabled={busy}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
+              onClick={() => void runConsistencyCheck()}
+            >
+              Consistency check
+            </button>
           <button
             type="button"
             disabled={busy}
@@ -449,8 +462,9 @@ export function CharacterEditScreen() {
           >
             Base on another card…
           </button>
-        </div>
-      ) : null}
+          </div>
+        ) : null}
+      </StickyPageHeader>
 
       <AiBusyBanner status={aiBusy} />
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
@@ -545,7 +559,7 @@ export function CharacterEditScreen() {
       <FieldWithWand
         label="Who they are / Description"
         busy={wandField === 'description'}
-        onWand={() => void runWand('description')}
+        onWand={(choice) => void runWand('description', choice)}
       >
         <TextArea
           value={draft.description ?? ''}
@@ -557,7 +571,7 @@ export function CharacterEditScreen() {
       <FieldWithWand
         label="Personality"
         busy={wandField === 'personality'}
-        onWand={() => void runWand('personality')}
+        onWand={(choice) => void runWand('personality', choice)}
       >
         <TextArea
           value={draft.personality ?? ''}
@@ -569,7 +583,7 @@ export function CharacterEditScreen() {
       <FieldWithWand
         label="Scenario"
         busy={wandField === 'scenario'}
-        onWand={() => void runWand('scenario')}
+        onWand={(choice) => void runWand('scenario', choice)}
       >
         <TextArea
           value={draft.scenario ?? ''}
@@ -582,7 +596,7 @@ export function CharacterEditScreen() {
         label="First message"
         hint="Shown when a new chat starts"
         busy={wandField === 'firstMes'}
-        onWand={() => void runWand('firstMes')}
+        onWand={(choice) => void runWand('firstMes', choice)}
       >
         <TextArea
           value={draft.firstMes ?? ''}
@@ -596,7 +610,7 @@ export function CharacterEditScreen() {
         label="Alternate greetings"
         hint="Separate with a line that is only ---"
         busy={wandField === 'alternateGreetings'}
-        onWand={() => void runWand('alternateGreetings')}
+        onWand={(choice) => void runWand('alternateGreetings', choice)}
       >
         <TextArea
           value={alts}
@@ -615,7 +629,7 @@ export function CharacterEditScreen() {
       <FieldWithWand
         label="Example dialogue"
         busy={wandField === 'mesExample'}
-        onWand={() => void runWand('mesExample')}
+        onWand={(choice) => void runWand('mesExample', choice)}
       >
         <TextArea
           value={draft.mesExample ?? ''}
@@ -627,7 +641,7 @@ export function CharacterEditScreen() {
       <FieldWithWand
         label="System prompt"
         busy={wandField === 'systemPrompt'}
-        onWand={() => void runWand('systemPrompt')}
+        onWand={(choice) => void runWand('systemPrompt', choice)}
       >
         <TextArea
           value={draft.systemPrompt ?? ''}
@@ -639,7 +653,7 @@ export function CharacterEditScreen() {
       <FieldWithWand
         label="Post-history instructions"
         busy={wandField === 'postHistoryInstructions'}
-        onWand={() => void runWand('postHistoryInstructions')}
+        onWand={(choice) => void runWand('postHistoryInstructions', choice)}
       >
         <TextArea
           value={draft.postHistoryInstructions ?? ''}

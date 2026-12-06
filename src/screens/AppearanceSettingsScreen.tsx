@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
 import {
   THEME_PRESETS,
@@ -93,6 +94,7 @@ export function AppearanceSettingsScreen() {
 
   return (
     <div className="space-y-4 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -120,6 +122,7 @@ export function AppearanceSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
         Pick a global theme preset, then fine-tune colors, fonts, and chat look.

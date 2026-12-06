@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { useEffect, useState } from 'react'
 import { db } from '../db/animaDb'
 import {
@@ -152,6 +153,7 @@ export function CloudSyncScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 pb-10">
+      <StickyPageHeader>
       <header className="flex items-start gap-2">
         <Link
           to="/settings"
@@ -168,6 +170,7 @@ export function CloudSyncScreen() {
           </p>
         </div>
       </header>
+      </StickyPageHeader>
 
       <section className="space-y-4 rounded-2xl border border-anima-border bg-anima-surface/80 p-5">
         <div className="flex items-center justify-between gap-3">

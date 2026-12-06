@@ -50,10 +50,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **1.2.0** — Manage cast + avatar polish (non-skipped halves of gaps #4/#5).
+**Phase:** **1.2.1** — Owner quirk pass after 1.2.0.
 
 **Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.2.0** Manage cast + avatar polish; follow-up parity for cast title/authors note + subscription image gate. Chat copies & storybook still skipped. Tests **128**.
+**Last agent action:** Shipped **1.2.1** quirk pass (wand menus, sticky headers, avatar fullscreen, API catalog memory + All providers, CC message edit); removed Stream test. Tests **133**.
 
 ### What works today
 
@@ -61,18 +61,20 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - Local `.anima-backup` create/restore (no API key)
 - **Cloud sync** — Worker URL + token + optional passphrase; auto-sync when enabled
 - Theme Studio Appearance; Data folder explainer; AI builders / wands / avatars (avatars local-only)
-- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit
+- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit; tap messages to edit/delete
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 - **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply; solo↔group bucket move
-- **Avatar generate/history** — image model catalog, paid-model confirm, subscription gate, preferred square resolution, download/export from history
+- **Avatar generate/history** — image model catalog, paid-model confirm, subscription gate, preferred square resolution, download/export from history; tap fullscreen / long-press opens card
+- **Field wands** — tap opens Quick expand / More detail / Deep fill + custom guidance (lore, character, persona)
+- **Sticky headers** — back/title/menu bars stay visible while scrolling
+- **API catalog** — category/context/provider/browse filters remembered; All providers under a category
 
 ### What does NOT work yet / skipped
 
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped)
-- Owner-noticed tweaks/quirks — next after this push
 
 ---
 
@@ -101,7 +103,7 @@ src/
   sync/         Cloud sync
   screens/      Workshop + library editors
   services/     worldWorkshopBuilder, characterCardCodec, aiFieldChanges, …
-  components/   ManageCastSheet, GenerateAvatarSheet, TemporaryCharacterSheet, …
+  components/   ManageCastSheet, StickyPageHeader, AvatarFullscreen, FieldWandMenu, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
@@ -111,5 +113,5 @@ docs/cloudflare-setup.md
 
 ## Next actions
 
-1. Owner tweak/quirk pass (UI/behavior fixes noticed while using 1.0–1.2).
+1. Continue owner quirk pass if more UI/behavior fixes turn up.
 2. Continue product work in **this** folder only (Flutter Anima is separate).

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { TokenBadge } from '../components/TokenBadge'
@@ -172,6 +173,7 @@ export function CharactersScreen() {
 
   return (
     <div className="space-y-4 pb-8">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -210,6 +212,7 @@ export function CharactersScreen() {
           }}
         />
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
         Import SillyTavern cards (.json or .png). PNG cards keep the image as
@@ -284,7 +287,11 @@ export function CharactersScreen() {
                 className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left hover:bg-white/[0.03]"
                 onClick={() => navigate(`/settings/characters/${c.id}`)}
               >
-                <AnimaAvatar fileName={c.avatarFileName} name={c.name} />
+                <AnimaAvatar
+                  fileName={c.avatarFileName}
+                  name={c.name}
+                  interactive={false}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-anima-gold">

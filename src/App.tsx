@@ -4,7 +4,6 @@ import { HomeScreen } from './screens/HomeScreen'
 import { ApiSettingsScreen } from './screens/ApiSettingsScreen'
 import { BackupRestoreScreen } from './screens/BackupRestoreScreen'
 import { CloudSyncScreen } from './screens/CloudSyncScreen'
-import { StreamTestScreen } from './screens/StreamTestScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoloNewChatScreen } from './screens/SoloNewChatScreen'
 import { GroupChatSetupScreen } from './screens/GroupChatSetupScreen'
@@ -83,7 +82,6 @@ export default function App() {
             path="settings/appearance"
             element={<AppearanceSettingsScreen />}
           />
-          <Route path="stream-test" element={<StreamTestScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

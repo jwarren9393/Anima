@@ -1030,6 +1030,14 @@ export function ChatScreen() {
               setEditDraft(messageDisplayText(message))
               setMenu({ type: 'edit', index, title })
             }}
+            onOpenCharacter={(id) => navigate(`/settings/characters/${id}`)}
+            onOpenPersona={(id) => {
+              if (!id || id === PLAIN_USER_PERSONA.id) {
+                navigate('/settings/personas')
+                return
+              }
+              navigate(`/settings/personas/${id}`)
+            }}
           />
         ))}
       </div>
@@ -1824,6 +1832,8 @@ function MessageBubble({
   onOpenMenu,
   onSwipe,
   onRequestEdit,
+  onOpenCharacter,
+  onOpenPersona,
 }: {
   message: ChatMessage
   index: number
@@ -1833,6 +1843,8 @@ function MessageBubble({
   onOpenMenu: () => void
   onSwipe: (delta: number) => void
   onRequestEdit: (title: string) => void
+  onOpenCharacter: (characterId: string) => void
+  onOpenPersona: (personaId: string | null | undefined) => void
 }) {
   const text = messageDisplayText(message)
   const swipes = message.swipes ?? [message.text]
@@ -1864,18 +1876,18 @@ function MessageBubble({
   if (isGroupBeat(message)) {
     return (
       <div className="mx-auto max-w-[92%]">
-        <button
-          type="button"
-          className="w-full rounded-2xl border border-anima-border bg-anima-panel px-4 py-3 text-left"
-          onContextMenu={(e) => {
-            e.preventDefault()
-            onOpenMenu()
-          }}
-          onClick={onOpenMenu}
-        >
-          <div className="mb-2 text-[10px] uppercase tracking-wide text-anima-gold">
+        <div className="w-full rounded-2xl border border-anima-border bg-anima-panel px-4 py-3 text-left">
+          <button
+            type="button"
+            className="mb-2 text-[10px] uppercase tracking-wide text-anima-gold"
+            onContextMenu={(e) => {
+              e.preventDefault()
+              onOpenMenu()
+            }}
+            onClick={onOpenMenu}
+          >
             Group react
-          </div>
+          </button>
           <div className="space-y-2">
             {(message.beatLines ?? []).map((line) => {
               const char = participants.find((c) => c.id === line.speakerId)
@@ -1885,24 +1897,42 @@ function MessageBubble({
                     fileName={char?.avatarFileName}
                     name={line.speakerName}
                     size={28}
+                    onLongPress={
+                      char
+                        ? () => onOpenCharacter(char.id)
+                        : undefined
+                    }
                   />
-                  <div className="min-w-0 text-sm">
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 text-left text-sm"
+                    onClick={onOpenMenu}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      onOpenMenu()
+                    }}
+                  >
                     <div className="text-xs text-anima-gold">
                       {line.speakerName}
                     </div>
                     <RpRichText text={line.text} />
-                  </div>
+                  </button>
                 </div>
               )
             })}
           </div>
-        </button>
+        </div>
       </div>
     )
   }
 
   const user = isUser(message)
-  const speaker = participants.find((c) => c.id === message.speakerId)
+  const speaker =
+    participants.find((c) => c.id === message.speakerId) ??
+    (!user && participants.length === 1 ? participants[0] : undefined)
+  const avatarName = user
+    ? persona.name
+    : speaker?.name || message.speakerName || '?'
 
   return (
     <div
@@ -1910,8 +1940,15 @@ function MessageBubble({
     >
       <AnimaAvatar
         fileName={user ? persona.avatarFileName : speaker?.avatarFileName}
-        name={user ? persona.name : speaker?.name || message.speakerName || '?'}
+        name={avatarName}
         size={36}
+        onLongPress={
+          user
+            ? () => onOpenPersona(persona.id)
+            : speaker
+              ? () => onOpenCharacter(speaker.id)
+              : undefined
+        }
       />
       <div className={`max-w-[80%] ${user ? 'items-end' : ''}`}>
         <button

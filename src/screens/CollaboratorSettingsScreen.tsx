@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
 import {
   PresetButton,
@@ -61,6 +62,7 @@ export function CollaboratorSettingsScreen() {
 
   return (
     <div className="space-y-5 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -81,6 +83,7 @@ export function CollaboratorSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      </StickyPageHeader>
 
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
 

@@ -5,7 +5,7 @@ Offline-first Progressive Web App for **Anima** — personal AI character chat �
 | | |
 |--|--|
 | Repo | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) (public) |
-| Status | **1.2.0** — Manage cast + avatar polish on top of CC/PNG work; Cloudflare hosting + optional cloud sync |
+| Status | **1.2.1** — Quirk pass (wands, sticky headers, avatars, API catalog, CC edit) on 1.2 cast/avatar work |
 | Stack | React · TypeScript · Vite · Tailwind · Dexie · PWA · Workers |
 | Hosting | `anima` Worker (static assets) |
 | Sync | Optional `anima-sync` Worker + R2 (no API key, no images) |

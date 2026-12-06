@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link } from 'react-router-dom'
 import {
   PresetButton,
@@ -50,6 +51,7 @@ export function GlobalChatPromptsScreen() {
 
   return (
     <div className="space-y-5 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings"
@@ -70,6 +72,7 @@ export function GlobalChatPromptsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
         These apply to every chat and merge with each character card. Card fields

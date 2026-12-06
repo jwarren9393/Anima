@@ -1,5 +1,9 @@
 import type { Character } from '../models/character'
 import { characterFromJson } from '../models/character'
+import {
+  expansionPromptInstruction,
+  type FieldWandExpansion,
+} from '../models/fieldWandOptions'
 import { extractJsonObject, dataMap } from '../utils/jsonReply'
 import type { ChatMessageMap } from './nanogptService'
 import { DEFAULT_GUIDANCE_NOTE } from './settingsService'
@@ -105,9 +109,13 @@ export function buildCharacterWandMessages(options: {
   field: CharacterWandField
   draft: Character
   guidanceNote?: string
+  expansion?: FieldWandExpansion
+  customGuidance?: string
 }): ChatMessageMap[] {
   const { field, draft } = options
   const guidance = options.guidanceNote?.trim() || DEFAULT_GUIDANCE_NOTE
+  const expansion = options.expansion ?? 'light'
+  const custom = options.customGuidance?.trim() ?? ''
   const current = valueFor(draft, field).trim()
   const other = contextBlock(draft, field)
 
@@ -119,11 +127,15 @@ ${guidance}
 Target field: ${LABELS[field]}
 ${PURPOSES[field]}
 
-Write NEW text for that field only. The app will APPEND your reply below whatever is already in the field.
+Write NEW text for that field only. Do not repeat facts already in other fields (especially between Description and Personality). The app will APPEND your reply below whatever is already in the field.
 Output plain field text only — no quotes around the whole reply, no “here is…”, no field labels.
 
 Expansion level:
-Light — a short useful addition (a few sentences or one greeting).`
+${expansionPromptInstruction(expansion)}${
+    custom
+      ? `\n\nAdditional user direction for this fill (follow closely):\n${custom}`
+      : ''
+  }`
 
   const userParts = [
     other

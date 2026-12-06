@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { allGreetings, type Character } from '../models/character'
@@ -84,6 +85,7 @@ export function SoloNewChatScreen() {
 
   return (
     <div className="space-y-4 pb-8">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/"
@@ -94,6 +96,7 @@ export function SoloNewChatScreen() {
         </Link>
         <h1 className="text-xl font-semibold text-anima-text">Solo chat</h1>
       </header>
+      </StickyPageHeader>
 
       <div className="rounded-2xl border border-anima-border bg-anima-surface/80 p-3">
         <div className="mb-2 text-xs uppercase tracking-wide text-anima-muted">
@@ -150,7 +153,11 @@ export function SoloNewChatScreen() {
                 className="flex w-full items-center gap-3 py-3 text-left hover:bg-white/[0.02] disabled:opacity-50"
                 onClick={() => void start(c)}
               >
-                <AnimaAvatar fileName={c.avatarFileName} name={c.name} />
+                <AnimaAvatar
+                  fileName={c.avatarFileName}
+                  name={c.name}
+                  interactive={false}
+                />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium text-anima-text">
                     {c.name}

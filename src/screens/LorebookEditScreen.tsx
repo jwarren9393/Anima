@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiBusyBanner } from '../components/AiBusyBanner'
 import { FieldWithWand } from '../components/FieldWandButton'
+import {
+  expansionBusyLabel,
+  type FieldWandChoice,
+} from '../models/fieldWandOptions'
 import {
   FieldBlock,
   FieldLabel,
@@ -145,6 +150,7 @@ export function LorebookEditScreen() {
 
   return (
     <div className="space-y-4 pb-24">
+      <StickyPageHeader>
       <header className="flex items-center gap-2">
         <Link
           to="/settings/lore/books"
@@ -175,6 +181,7 @@ export function LorebookEditScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      </StickyPageHeader>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
@@ -328,8 +335,11 @@ function EntryEditor({
     content: entry.content,
   })
 
-  const runWand = async (field: 'name' | 'keys' | 'content') => {
-    setAiBusy('Expanding…')
+  const runWand = async (
+    field: 'name' | 'keys' | 'content',
+    choice: FieldWandChoice,
+  ) => {
+    setAiBusy(expansionBusyLabel(choice.expansion))
     setError('')
     try {
       const collab = await settingsService.getCollaboratorSettings()
@@ -338,6 +348,8 @@ function EntryEditor({
           field,
           draft: draftCtx(),
           guidanceNote: collab.guidanceNote,
+          expansion: choice.expansion,
+          customGuidance: choice.customGuidance,
         }),
       )
       if (field === 'name') {
@@ -408,8 +420,8 @@ function EntryEditor({
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
       <FieldWithWand
         label="Label"
-        busy={aiBusy === 'Expanding…'}
-        onWand={() => void runWand('name')}
+        busy={Boolean(aiBusy) && aiBusy !== 'Suggesting keywords…'}
+        onWand={(choice) => void runWand('name', choice)}
       >
         <TextInput
           value={entry.name}
@@ -419,7 +431,8 @@ function EntryEditor({
       <FieldWithWand
         label="Keywords"
         hint="Comma-separated"
-        onWand={() => void runWand('keys')}
+        busy={Boolean(aiBusy) && aiBusy !== 'Suggesting keywords…'}
+        onWand={(choice) => void runWand('keys', choice)}
       >
         <TextInput
           value={entry.keys.join(', ')}
@@ -463,7 +476,8 @@ function EntryEditor({
       ) : null}
       <FieldWithWand
         label="Lore content"
-        onWand={() => void runWand('content')}
+        busy={Boolean(aiBusy) && aiBusy !== 'Suggesting keywords…'}
+        onWand={(choice) => void runWand('content', choice)}
       >
         <TextArea
           value={entry.content}
