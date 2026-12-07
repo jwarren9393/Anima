@@ -1,8 +1,8 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **0 complete** (audit + living design spec + edge-case polish). Phases 1–6 not started.  
+> **Status:** Phase **1 complete** (types, persistence, ID cursors, Paths clone, legacy migration). Phases 2–6 not started.  
 > **Last updated:** 2026-12-07  
-> **Authority:** After Phase 0, this file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
+> **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
 > **Platform stance:** Anima PWA is the sole primary product. **One-way** Flutter build 83 / `anima_backup_v1` import compatibility is required. **Two-way** round-trip export back to Flutter is explicitly dropped. Never port Living World.
 
@@ -201,7 +201,7 @@ episode.visibility === 'public'
 
 ## 6. TypeScript data contracts
 
-> Implementation home (Phase 1): prefer `src/types/memory.ts` (or `src/models/memoryV2.ts` if that matches nearby conventions). Names below are normative.
+> Implementation home (Phase 1 done): `src/models/memoryV2.ts` (+ `memoryCursor.ts`, `memoryMigrationService.ts`). Names below are normative.
 
 ```ts
 /** Canonical entity id — never a raw display name. */
@@ -905,7 +905,7 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner |
 | **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
 
-Baseline at Phase 0 start: **151** Vitest tests. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
@@ -914,7 +914,7 @@ Baseline at Phase 0 start: **151** Vitest tests. Each phase must keep prior gree
 | Phase | Goal | Status |
 |-------|------|--------|
 | **0** | Audit + this spec + living doc links + edge-case polish (`entityLabels`, Episode visibility, superseded exclusion, X-Ray ring) + commit/push | **Done** (2026-12-07) |
-| **1** | Types, persistence, ID cursors, Paths clone, legacy migration | Pending |
+| **1** | Types, persistence, ID cursors, Paths clone, legacy migration | **Done** (2026-12-07) |
 | **2** | Extract + patch curate + scheduler + rollback | Pending |
 | **3** | Prompt injection + adjacent engines + Roadway no-op disposition | Pending |
 | **4** | `/settings/memory` + quiet indicators | Pending |
@@ -946,8 +946,9 @@ Baseline at Phase 0 start: **151** Vitest tests. Each phase must keep prior gree
 
 | Module | Phase |
 |--------|-------|
-| `src/types/memory.ts` (or models equivalent) | 1 |
-| `src/services/memoryMigrationService.ts` | 1 |
+| `src/models/memoryV2.ts` | 1 (done) |
+| `src/services/memoryCursor.ts` | 1 (done) |
+| `src/services/memoryMigrationService.ts` | 1 (done) |
 | `src/services/memoryExtractService.ts` | 2 |
 | `src/services/memoryCurateService.ts` | 2 |
 | `src/services/memoryFoldService.ts` | 2 |

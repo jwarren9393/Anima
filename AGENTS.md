@@ -54,14 +54,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul Phase 0 complete** — Living design spec authored. App product version remains **1.4.0** until a later memory phase ships user-facing code.
+**Phase:** **Memory overhaul Phase 1 complete** — `memoryV2` types/persistence, message-ID cursors, Paths deep-clone, non-destructive legacy migration. App product version remains **1.4.0** (no user-facing Memory Card / fold engine yet).
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 0 polish — locked `entityLabels` persistence (B14), Episode `public`/`private` tagging, `faded`/`superseded` prompt exclusion, Prompt X-Ray 25-turn in-memory ring (never Dexie/sync) in [`docs/memory-system.md`](docs/memory-system.md). Tests still **151** (no `src/` feature changes).
+**Last agent action:** Phase 1 — `src/models/memoryV2.ts`, `memoryCursor` / `memoryMigrationService`, ChatSession `memoryV2?` serialize, Paths `branchFrom` clone+repair, dirty-on-edit/delete/rewind, backup preference keys + settings helpers. Tests **170**.
 
 ### Active focus
 
-**Next:** Memory **Phase 1** — TypeScript models, `memoryV2` persistence, message-ID cursors, Paths deep-clone, non-destructive legacy migration. Spec: [`docs/memory-system.md`](docs/memory-system.md).
+**Next:** Memory **Phase 2** — Pass 1 extract + Pass 2 patch curate + background scheduler + rollback. Spec: [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -81,11 +81,12 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Field wands** — tap opens Quick expand / More detail / Deep fill + custom guidance (lore, character, persona)
 - **Sticky headers** — back/title/menu bars stay visible while scrolling
 - **API catalog** — category/context/provider/browse filters remembered; All providers under a category; browse **Show more** on descriptions + **Copy** model id
-- **Legacy memory (pre-overhaul)** — Scene/Ledger/`[pin]` markdown + index cursor still in production until Phases 1–3 land
+- **Living Memory v2 data layer** — `memoryV2` on chats (Canon / Episodes / Now / `entityLabels`), message-ID cursors, Paths clone, heuristic legacy migration (legacy Scene/Ledger string retained)
+- **Legacy memory UI / auto-summarize** — Scene/Ledger/`[pin]` markdown + index cursor still drive prompts until Phases 2–3 land
 
 ### What does NOT work yet / skipped
 
-- **Living Memory v2** (Canon / Episodes / Now / dedicated memory model) — Phase 0 spec only
+- **Living Memory fold engine** (Pass 1/2 LLM, scheduler, prompt injection, Memory Card, `/settings/memory`) — Phase 1 storage only
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
@@ -119,9 +120,11 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 src/
   db/           Dexie schema + trash table + change hooks for auto-sync
   sync/         Cloud sync (manual pull/push; includes trash; excludes images + font size)
+  models/       chat (+ memoryV2), memorySummary (legacy), …
   screens/      Workshop + library editors + ArchiveScreen
   services/     archiveService, worldWorkshopBuilder, characterCardCodec,
                 chatTurnService, presenceService, chatContextService (legacy memory),
+                memoryCursor, memoryMigrationService,
                 roadwayService (Paths brainstorming — NOT memory), …
   components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
@@ -134,6 +137,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. **Owner review** of [`docs/memory-system.md`](docs/memory-system.md) (Phase 0 gate).
-2. After approval: run **Memory Phase 1** (schema, message-ID cursors, Paths clone, legacy migration) per the Phase 1 handoff prompt — no Phase 2+ work in the same session.
-3. Continue product work in **this** folder only (Flutter Anima is separate / import-only).
+1. Run **Memory Phase 2** (extract + patch curate + scheduler + rollback) per the Phase 2 handoff prompt — no Phase 3+ work in the same session.
+2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).

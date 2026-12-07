@@ -61,6 +61,21 @@ export const BACKUP_PREFERENCE_KEYS = [
   'context_summarize_every',
   'context_summarize_keep_recent',
   'nanogpt_favorite_models',
+  // Living Memory engine (§7.2) — UI lands in Phase 4
+  'memory_model_id',
+  'memory_temperature',
+  'memory_max_tokens',
+  'memory_top_p',
+  'memory_fold_every',
+  'memory_keep_recent',
+  'memory_auto_fold_narrator',
+  'memory_auto_fade_after_folds',
+  'memory_canon_token_budget',
+  'memory_episode_token_budget',
+  'memory_behavior_preset',
+  'memory_custom_instructions',
+  'memory_lorebook_scans_memory',
+  'memory_joiner_onboarding',
 ] as const
 
 /** Old Living World keys — accepted on restore, then ignored. */

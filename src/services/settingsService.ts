@@ -3,6 +3,13 @@ import {
   ACTIVE_PERSONA_ID_KEY,
   BACKUP_PREFERENCE_KEYS,
 } from '../db/schema'
+import {
+  DEFAULT_MEMORY_SETTINGS,
+  MEMORY_SETTING_KEYS,
+  parseBehaviorPreset,
+  parseJoinerOnboarding,
+  type MemorySettings,
+} from '../models/memoryV2'
 import { SETTINGS_UPDATED_AT_KEY } from '../sync/snapshot'
 
 const SYNCED_PREF_KEYS = new Set<string>([
@@ -549,6 +556,121 @@ export class SettingsService {
 
   async getNarratorGuidanceNote(): Promise<string> {
     return (await read(KEYS.narratorNote)) ?? ''
+  }
+
+  /**
+   * Living Memory engine settings (§7.2). New keys preferred; falls back to
+   * legacy context_summarize_* on first read until Phase 4 UX lands.
+   */
+  async getMemorySettings(): Promise<MemorySettings> {
+    const legacy = await this.getContextSettings()
+    const modelRaw = await read(MEMORY_SETTING_KEYS.memoryModelId)
+    const temp = Number(
+      (await read(MEMORY_SETTING_KEYS.temperature)) ??
+        DEFAULT_MEMORY_SETTINGS.temperature,
+    )
+    const maxTokens = Number(
+      (await read(MEMORY_SETTING_KEYS.maxTokens)) ??
+        DEFAULT_MEMORY_SETTINGS.maxTokens,
+    )
+    const topP = Number(
+      (await read(MEMORY_SETTING_KEYS.topP)) ?? DEFAULT_MEMORY_SETTINGS.topP,
+    )
+    const foldEveryRaw = await read(MEMORY_SETTING_KEYS.foldEvery)
+    const keepRecentRaw = await read(MEMORY_SETTING_KEYS.keepRecent)
+    const foldEvery = Number(foldEveryRaw ?? legacy.summarizeEvery)
+    const keepRecent = Number(keepRecentRaw ?? legacy.summarizeKeepRecent)
+    const autoFoldRaw = await read(MEMORY_SETTING_KEYS.autoFoldNarrator)
+    const autoFade = Number(
+      (await read(MEMORY_SETTING_KEYS.autoFadeAfterFolds)) ??
+        DEFAULT_MEMORY_SETTINGS.autoFadeAfterFolds,
+    )
+    const canonBudget = Number(
+      (await read(MEMORY_SETTING_KEYS.canonTokenBudget)) ??
+        DEFAULT_MEMORY_SETTINGS.canonTokenBudget,
+    )
+    const episodeBudget = Number(
+      (await read(MEMORY_SETTING_KEYS.episodeTokenBudget)) ??
+        DEFAULT_MEMORY_SETTINGS.episodeTokenBudget,
+    )
+    const loreScan = await read(MEMORY_SETTING_KEYS.lorebookScansMemory)
+
+    return {
+      memoryModelId: modelRaw?.trim() ? modelRaw.trim() : null,
+      temperature: Number.isFinite(temp)
+        ? temp
+        : DEFAULT_MEMORY_SETTINGS.temperature,
+      maxTokens: Number.isFinite(maxTokens)
+        ? Math.max(256, maxTokens)
+        : DEFAULT_MEMORY_SETTINGS.maxTokens,
+      topP: Number.isFinite(topP) ? topP : DEFAULT_MEMORY_SETTINGS.topP,
+      foldEvery: Number.isFinite(foldEvery)
+        ? Math.max(4, foldEvery)
+        : DEFAULT_MEMORY_SETTINGS.foldEvery,
+      keepRecent: Number.isFinite(keepRecent)
+        ? Math.max(2, keepRecent)
+        : DEFAULT_MEMORY_SETTINGS.keepRecent,
+      autoFoldOnNarratorSceneOrTimeJump:
+        autoFoldRaw == null
+          ? DEFAULT_MEMORY_SETTINGS.autoFoldOnNarratorSceneOrTimeJump
+          : autoFoldRaw === 'true' || autoFoldRaw === '1',
+      autoFadeAfterFolds: Number.isFinite(autoFade)
+        ? Math.max(1, autoFade)
+        : DEFAULT_MEMORY_SETTINGS.autoFadeAfterFolds,
+      canonTokenBudget: Number.isFinite(canonBudget)
+        ? Math.max(100, canonBudget)
+        : DEFAULT_MEMORY_SETTINGS.canonTokenBudget,
+      episodeTokenBudget: Number.isFinite(episodeBudget)
+        ? Math.max(100, episodeBudget)
+        : DEFAULT_MEMORY_SETTINGS.episodeTokenBudget,
+      behaviorPreset: parseBehaviorPreset(
+        await read(MEMORY_SETTING_KEYS.behaviorPreset),
+      ),
+      customInstructions:
+        (await read(MEMORY_SETTING_KEYS.customInstructions)) ?? '',
+      lorebookScansMemory: loreScan === 'true' || loreScan === '1',
+      joinerOnboarding: parseJoinerOnboarding(
+        await read(MEMORY_SETTING_KEYS.joinerOnboarding),
+      ),
+    }
+  }
+
+  async saveMemorySettings(settings: MemorySettings): Promise<void> {
+    await write(
+      MEMORY_SETTING_KEYS.memoryModelId,
+      settings.memoryModelId?.trim() || null,
+    )
+    await write(MEMORY_SETTING_KEYS.temperature, String(settings.temperature))
+    await write(MEMORY_SETTING_KEYS.maxTokens, String(settings.maxTokens))
+    await write(MEMORY_SETTING_KEYS.topP, String(settings.topP))
+    await write(MEMORY_SETTING_KEYS.foldEvery, String(settings.foldEvery))
+    await write(MEMORY_SETTING_KEYS.keepRecent, String(settings.keepRecent))
+    await write(
+      MEMORY_SETTING_KEYS.autoFoldNarrator,
+      settings.autoFoldOnNarratorSceneOrTimeJump ? 'true' : 'false',
+    )
+    await write(
+      MEMORY_SETTING_KEYS.autoFadeAfterFolds,
+      String(settings.autoFadeAfterFolds),
+    )
+    await write(
+      MEMORY_SETTING_KEYS.canonTokenBudget,
+      String(settings.canonTokenBudget),
+    )
+    await write(
+      MEMORY_SETTING_KEYS.episodeTokenBudget,
+      String(settings.episodeTokenBudget),
+    )
+    await write(MEMORY_SETTING_KEYS.behaviorPreset, settings.behaviorPreset)
+    await write(
+      MEMORY_SETTING_KEYS.customInstructions,
+      settings.customInstructions,
+    )
+    await write(
+      MEMORY_SETTING_KEYS.lorebookScansMemory,
+      settings.lorebookScansMemory ? 'true' : 'false',
+    )
+    await write(MEMORY_SETTING_KEYS.joinerOnboarding, settings.joinerOnboarding)
   }
 }
 

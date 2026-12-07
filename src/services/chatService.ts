@@ -12,6 +12,7 @@ import {
   newSessionId,
   type ChatSession,
 } from '../models/chat'
+import { upsertEntityLabel } from '../models/memoryV2'
 import { PromptBuilder } from './promptBuilder'
 
 const DOC = 'anima_chats.json'
@@ -236,6 +237,13 @@ export class ChatService {
       }
     }
 
+    let memoryV2 = session.memoryV2
+    if (memoryV2) {
+      for (const member of orderedMembers) {
+        memoryV2 = upsertEntityLabel(memoryV2, member.id, member.name)
+      }
+    }
+
     const updated: ChatSession = {
       ...session,
       characterId: newBucket,
@@ -255,6 +263,7 @@ export class ChatService {
           ? options.lorebookIds
           : session.lorebookIds,
       castJoinedAt: nextJoined,
+      memoryV2,
     }
 
     if (oldBucket !== newBucket) {

@@ -58,6 +58,11 @@ import { stripLeadingSpeakerPrefix } from '../utils/speakerPrefix'
 import { workshopService } from '../services/workshopService'
 import { estimateTokens } from '../utils/tokenEstimate'
 import { ManageCastSheet } from '../components/ManageCastSheet'
+import {
+  branchMemoryV2,
+  markDirtyIfCovered,
+  withRepairedMemoryAfterTruncate,
+} from '../services/memoryCursor'
 
 type ComposerVoice =
   | { kind: 'you' }
@@ -755,28 +760,35 @@ export function ChatScreen() {
       await archiveService.archiveMessage(session, removed, index)
     }
     const msgs = session.messages.filter((_, i) => i !== index)
-    await persist({ ...session, messages: msgs })
+    const memoryV2 = removed
+      ? markDirtyIfCovered(session.memoryV2, session.messages, removed.id)
+      : session.memoryV2
+    await persist({ ...session, messages: msgs, memoryV2 })
     setMenu(null)
   }
 
   const rewindTo = async (index: number) => {
     if (!session) return
     await archiveService.archiveMessagesFromRewind(session, index)
+    const messages = session.messages.slice(0, index + 1)
     await persist({
       ...session,
-      messages: session.messages.slice(0, index + 1),
+      messages,
+      memoryV2: withRepairedMemoryAfterTruncate(session.memoryV2, messages),
     })
     setMenu(null)
   }
 
   const branchFrom = async (index: number) => {
     if (!session) return
+    const messages = session.messages.slice(0, index + 1)
     const branch: ChatSession = {
       ...session,
       id: `chat_${Date.now()}_branch`,
       title: `${ChatService.displayTitle(session)} (branch)`,
-      messages: session.messages.slice(0, index + 1),
+      messages,
       updatedAt: new Date().toISOString(),
+      memoryV2: branchMemoryV2(session.memoryV2, messages),
     }
     const saved = await chatService.saveChat(branch)
     setMenu(null)
@@ -1786,7 +1798,15 @@ export function ChatScreen() {
                   text: nextText,
                   swipes: swipes.length ? swipes : undefined,
                 }
-                void persist({ ...session, messages: msgs })
+                void persist({
+                  ...session,
+                  messages: msgs,
+                  memoryV2: markDirtyIfCovered(
+                    session.memoryV2,
+                    session.messages,
+                    msg.id,
+                  ),
+                })
                 setMenu(null)
               }}
             >

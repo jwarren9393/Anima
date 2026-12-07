@@ -2,6 +2,11 @@
 
 import type { Character } from './character'
 import type { Lorebook } from './lorebook'
+import {
+  chatMemoryStateFromJson,
+  chatMemoryStateToJson,
+  type ChatMemoryState,
+} from './memoryV2'
 import type { Persona } from './persona'
 
 export type ChatRole =
@@ -104,6 +109,8 @@ export type ChatSession = {
   lorebookIds?: string[] | null
   memorySummary?: string
   memoryCoveredCount?: number
+  /** Living Memory v2 (optional; additive — legacy summary retained). */
+  memoryV2?: ChatMemoryState
   sourceWorkshopId?: string | null
   pendingDirectorMessageId?: string | null
   pendingDirectorAssistantId?: string | null
@@ -295,6 +302,8 @@ export function chatSessionFromJson(json: Record<string, unknown>): ChatSession 
   const memoryCoveredCount =
     typeof covered === 'number' ? covered : Number(covered) || 0
 
+  const memoryV2 = chatMemoryStateFromJson(json.memoryV2)
+
   return {
     id: String(json.id ?? newSessionId()),
     characterId: String(json.characterId ?? ''),
@@ -310,6 +319,7 @@ export function chatSessionFromJson(json: Record<string, unknown>): ChatSession 
     lorebookIds,
     memorySummary: String(json.memorySummary ?? ''),
     memoryCoveredCount,
+    memoryV2,
     sourceWorkshopId: String(json.sourceWorkshopId ?? '').trim() || null,
     pendingDirectorMessageId:
       String(json.pendingDirectorMessageId ?? '').trim() || null,
@@ -339,6 +349,9 @@ export function chatSessionToJson(
   if (session.memorySummary?.trim()) out.memorySummary = session.memorySummary
   if ((session.memoryCoveredCount ?? 0) > 0) {
     out.memoryCoveredCount = session.memoryCoveredCount
+  }
+  if (session.memoryV2) {
+    out.memoryV2 = chatMemoryStateToJson(session.memoryV2)
   }
   if (session.sourceWorkshopId) out.sourceWorkshopId = session.sourceWorkshopId
   if (session.pendingDirectorMessageId) {
