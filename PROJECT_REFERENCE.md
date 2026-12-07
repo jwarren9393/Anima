@@ -365,7 +365,7 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Item | Detail |
 |------|--------|
 | Spec | [`docs/memory-system.md`](docs/memory-system.md) |
-| Phase 0 | **Done** — codebase audit, Roadway disposition (keep decoupled), full design contracts |
+| Phase 0 | **Done** — audit, Roadway decoupled, full contracts + edge polish (`entityLabels`/B14, Episode visibility, superseded exclusion, X-Ray ring ≤25 in RAM only) |
 | Phase 1 next | `memoryV2` types + persistence, message-ID cursors, Paths deep-clone, legacy migration |
 | Replace | Scene / Ledger / `[pin]` markdown memory |
 | Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |

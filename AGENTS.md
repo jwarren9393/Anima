@@ -57,7 +57,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul Phase 0 complete** — Living design spec authored. App product version remains **1.4.0** until a later memory phase ships user-facing code.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 0 — audited prompt/memory/presence/narrator/lore/group/cast/Paths/Roadway/backup/sync; locked Roadway disposition (decoupled Paths brainstorming); wrote [`docs/memory-system.md`](docs/memory-system.md); recorded one-way Flutter stance. Tests still **151** (no `src/` feature changes).
+**Last agent action:** Phase 0 polish — locked `entityLabels` persistence (B14), Episode `public`/`private` tagging, `faded`/`superseded` prompt exclusion, Prompt X-Ray 25-turn in-memory ring (never Dexie/sync) in [`docs/memory-system.md`](docs/memory-system.md). Tests still **151** (no `src/` feature changes).
 
 ### Active focus
 

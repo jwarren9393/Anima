@@ -1,6 +1,6 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **0 complete** (audit + this living design spec). Phases 1–6 not started.  
+> **Status:** Phase **0 complete** (audit + living design spec + edge-case polish). Phases 1–6 not started.  
 > **Last updated:** 2026-12-07  
 > **Authority:** After Phase 0, this file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
@@ -15,10 +15,10 @@
 3. [Three-layer architecture](#3-three-layer-architecture)
 4. [Seven invariants](#4-seven-invariants)
 5. [Phase 0 codebase audit](#5-phase-0-codebase-audit)
-6. [TypeScript data contracts](#6-typescript-data-contracts)
+6. [TypeScript data contracts](#6-typescript-data-contracts) (incl. [§6.1 entityLabels](#61-entitylabels-lifecycle-locked--closes-b14))
 7. [Persistence, backup, sync](#7-persistence-backup-sync)
 8. [Pass 1 — Extract](#8-pass-1--extract)
-9. [Pass 2 — Patch Curate](#9-pass-2--patch-curate)
+9. [Pass 2 — Patch Curate](#9-pass-2--patch-curate) (incl. [§9.5 Episode visibility](#95-episode-visibility-tagging-public-vs-private--locked))
 10. [Patch applier & rollback](#10-patch-applier--rollback)
 11. [Narrator scene / time-jump triggers](#11-narrator-scene--time-jump-triggers)
 12. [Background scheduler](#12-background-scheduler)
@@ -112,7 +112,7 @@ episode.visibility === 'public'
 ### Invariant 3 — Canonical entity IDs & internal-thought isolation
 
 - Store IDs only: `character.id`, reserved `'user'` (active persona), or `'npc:<slug>'` for temporary NPCs.
-- Maintain `entityLabels: Record<EntityId, string>` on `ChatMemoryState`.
+- Maintain **`entityLabels: Record<EntityId, string>` on `ChatMemoryState` itself** — persisted inside `memoryV2` in `anima_chats.json` (see §6.1). Labels must survive reload, backup, sync, and **B14** gaps (`characterOverrides` / `personaOverride` / `chatLorebook` are **not** serialized today). Never resolve display names for prompt/UI solely from live unsaved overrides.
 - Resolve model-emitted names → IDs via alias table during Curate.
 - Pass 1 receives per-message presence **and** uses `observableRpTextForOthers` so internal monologues never enter other characters’ `knownBy` merely because they share a room.
 
@@ -135,6 +135,7 @@ episode.visibility === 'public'
 - Hard per-turn Canon / Episode token caps (settings).
 - Rank: user-boosted > high importance open > recently mentioned > entity overlap; drop lowest when over budget.
 - Auto-fade stale low-importance (`importance <= 2`) unmentioned `open` facts after `N` folds.
+- Facts with `status === 'faded'` or `status === 'superseded'` stay in `ChatMemoryState` for audit but are **excluded from default prompt injection** (§13.2) so stale and updated wording never co-appear.
 - Memory fold **input** includes Narrator/Director (role-tagged). Scene/time-jump Narrator cards auto-trigger a background fold.
 
 ### Invariant 7 — Precedence, adjacent systems, sync budget
@@ -182,7 +183,7 @@ episode.visibility === 'public'
 | **B11** | Memory sheet is raw markdown; routine summarize can block UI (`summarizeNow` sets streaming) | Poor group UX; toast lore noise unrelated but style noise exists | Phases 4–5 |
 | **B12** | Witness tags use **display names**, not canonical IDs | Rename / temp NPC / persona swap breaks filters | Phases 1–3 |
 | **B13** | Full-document summarize rewrite | Silent truncation / pin loss under long campaigns | Phase 2 patch curate |
-| **B14** | `ChatSession.characterOverrides` / `personaOverride` / `chatLorebook` exist on the type but are **not** serialized in `chatSessionToJson` / `FromJson` | Out of memory core path; note for cast/temp NPC label stability — temp NPCs rely on overrides that may not persist | Track; Phase 1 entityLabels must not depend on unsaved overrides alone |
+| **B14** | `ChatSession.characterOverrides` / `personaOverride` / `chatLorebook` exist on the type but are **not** serialized in `chatSessionToJson` / `FromJson` | Temp NPC / override display names vanish on reload if memory relied on them | Phase 1: persist labels only via `memoryV2.entityLabels` (§6.1); do not depend on overrides |
 
 ### 5.3 `RoadwayService` disposition (**locked**)
 
@@ -291,6 +292,11 @@ export type ChatMemoryState = {
   coveredThroughMessageId: string | null
   foldCount: number
   dirtySinceMessageId?: string | null
+  /**
+   * Persisted display-name map for every EntityId ever referenced by this
+   * chat's Canon / Episodes / Now / knownBy. Lives ON memoryV2 (not session
+   * overrides). See §6.1.
+   */
   entityLabels: Record<EntityId, string>
   canon: CanonFact[]
   episodes: MemoryEpisode[]
@@ -306,6 +312,24 @@ export type ChatMemoryState = {
 // Keep legacy:
 // memorySummary?: string
 // memoryCoveredCount?: number  // legacy index; stop writing after migration
+
+### 6.1 `entityLabels` lifecycle (locked — closes B14)
+
+`entityLabels` is the **sole durable name source** for Living Memory UI, Pass 2 alias tables, and prompt formatting. It is serialized inside `memoryV2` on the chat document and therefore rides through IndexedDB, `.anima-backup`, and cloud sync automatically.
+
+| Rule | Detail |
+|------|--------|
+| **Persist on state** | Always write/read `entityLabels` with `ChatMemoryState`. Never store memory-critical labels only on `characterOverrides`, `personaOverride`, or live Character rows. |
+| **`'user'`** | Always present once memory exists: `entityLabels['user'] =` active persona display name at last upsert (fallback `'User'`). Persona renames upsert the label; the id stays `'user'`. |
+| **Active cast** | On cast add / rename / fold / migration: upsert `entityLabels[character.id] = character.name`. |
+| **Temporary NPCs** | Assign stable `npc:<slug>` once; upsert that id → display name into `entityLabels` at creation **and** whenever the temp name is edited — even if `characterOverrides` is lost on reload (B14). |
+| **Removed cast** | **Do not delete** their `entityLabels` entry. Facts/Episodes may still reference them; chips render from the stale label (“Former: Name” optional in UI later). |
+| **Renames** | Update the label string for the same EntityId; never rewrite historical `knownBy` / `entities` arrays to a new id because of a rename. |
+| **Upsert helper** | Phase 1 ships `upsertEntityLabel(state, id, label)` used by migration, cast changes, Pass 2 alias resolution, and manual Card edits. |
+| **Alias table at fold time** | Built as: current cast + persona nicknames **merged over** persisted `entityLabels` (live names win for matching; persisted labels remain for absent ids). |
+| **Paths branch** | Deep-clone includes `entityLabels` verbatim. |
+
+B14 serialization gaps for overrides/lorebook remain a separate chat-cast concern; Living Memory **must not** wait on fixing those fields to render or filter correctly after reload.
 
 export type MemoryPatchOp =
   | {
@@ -416,8 +440,8 @@ Legacy `context_auto_summarize` / `context_summarize_every` / `context_summarize
 - Compactness rules:
   - Never store raw message transcripts inside Canon/Episodes.
   - Keep **at most one** `lastFoldSnapshot` (plus in-memory undo buffer only if needed).
-  - Cap faded/superseded trivia (e.g. drop `faded` facts older than `maxFadedFacts` or not mentioned in `M` folds — configurable default in settings constants).
-  - Prompt X-Ray diagnostics are **session/memory ring buffer only** — excluded from sync payload.
+  - Cap faded/superseded trivia (e.g. drop `faded` facts older than `maxFadedFacts` or not mentioned in `M` folds — configurable default in settings constants). Compact prune may eventually delete ancient faded rows from state; until then they stay for audit. **Default prompt injection never includes `faded` or `superseded`** (§13.2).
+  - **Prompt X-Ray:** bounded **in-memory** ring buffer only (default **last 25 turns** per tab/session). **Never** write X-Ray diagnostics to Dexie, `anima_chats.json`, backups, or sync payloads (§19.1).
 
 ---
 
@@ -525,8 +549,7 @@ Rules:
 - Merge duplicates; supersede contradictions; resolve/fade completed promises/threads.
 - On timeJump=true, re-evaluate injury / short-term promise / active scene tensions
   (resolved | faded | update_fact).
-- append_episode when closing a scene stretch; set visibility/presentEntityIds correctly.
-  Private conversations => visibility="private" and presentEntityIds = who was there.
+- append_episode when closing a scene stretch; set visibility/presentEntityIds per §9.5.
 - update_now to the latest checkpoint.
 - Output STRICT JSON: { "ops": [ ... ] }
 ```
@@ -542,6 +565,32 @@ Rules:
 ### 9.4 Strict JSON schema (ops array)
 
 Validate in TypeScript with a narrow parser (zod or hand-rolled). Reject unknown `op`. Require `add_fact.fact.knownBy`. Require `append_episode.episode.presentEntityIds` + `visibility`. Require `update_now.now.asOfMessageId`.
+
+### 9.5 Episode visibility tagging (`public` vs `private`) — locked
+
+Episodes are **scene/plot summaries**, not Canon secrets. Visibility controls *who may retrieve the Episode card*, independent of per-fact `knownBy`.
+
+| Tag | When to use | Retrieval effect |
+|-----|-------------|------------------|
+| **`public`** | Default for open-scene / group-visible beats: Narrator establishes a shared location, whole (or majority) present cast shares the stretch, or the beat is general plot advancement with no intentional privacy | Any speaker may receive it after Invariant 1 (`visibility === 'public'`) — still ranked/budgeted |
+| **`private`** | Subset of cast alone / aside / whispered planning / explicitly “nobody else hears”; Pass 1 presence for the stretch is a proper subset of campaign cast **and** the content is not omniscient Narrator world-staging meant for everyone | Only `presentEntityIds` (plus optional `knownByOverride`) — **hard-filter before scoring**. Absent characters never see it even if named in `entities` |
+
+**Pass 2 decision rules (deterministic guidance in the prompt + TS validation):**
+
+1. Always set `presentEntityIds` to who was physically present for the closed stretch (EntityIds).
+2. Prefer **`public`** when:
+   - Narrator scene-law / group location beat covering the shared camera, OR
+   - `presentEntityIds` includes essentially the active party for that stretch, OR
+   - No dialogue/action in the stretch is marked private / aside / alone-with.
+3. Prefer **`private`** when:
+   - Stretch is a side conversation (Alice+Bob while Charlie is elsewhere), OR
+   - Explicit privacy cues (“alone”, “privately”, “after the others left”, whispered planning), OR
+   - Pass 1 claims in the stretch are overwhelmingly non-public `knownByCandidate` limited to the present subset.
+4. **Bias against false private:** if unsure, emit **`public`** with accurate `presentEntityIds`. Hiding a public plot beat as `private` causes worse amnesia than the reverse; Canon `knownBy` still protects secret *facts*.
+5. `entities` may mention people talked *about*; that must **not** put them in `presentEntityIds` and must **not** alone force `public`.
+6. TS applier: reject `append_episode` missing `visibility` or `presentEntityIds`; if `visibility === 'private'` and `presentEntityIds` is empty, reject.
+
+**Heuristic migration (Phase 1):** seed Episode (if any) defaults to **`visibility: 'public'`** with `presentEntityIds` from Scene “Present:” when parseable (else empty + public). Do **not** mark the whole pre-migration blob `private` — legacy Scene/Ledger lacked reliable scene-privacy tags. Private refinement happens on later folds / Card edits.
 
 ---
 
@@ -625,14 +674,21 @@ Legacy `maybeAutoSummarize` in `ChatScreen` is replaced by the scheduler (Phase 
 
 - Canon: include fact if `knownBy === 'public' || knownBy.includes(speakerId)`.
 - For Impersonate / player voice: use `'user'` as speakerId.
-- Episodes: Invariant 1 hard-filter first.
+- Episodes: Invariant 1 hard-filter first (`public` **or** speaker in `presentEntityIds` / `knownByOverride`).
 
-### 13.2 Canon ranking (deterministic)
+### 13.2 Canon eligibility & ranking (deterministic)
 
-Sort descending by tuple:
+**Default injection eligibility (locked):**
+
+- **Include:** `status === 'open'` or `status === 'resolved'` (resolved still ranks below open).
+- **Exclude from default prompt injection:** `status === 'faded'` **or** `status === 'superseded'`.
+- Excluded facts **remain stored** in `ChatMemoryState.canon` for Card UI audit/history, Undo snapshots, and supersede chains (`supersededById`). They must **not** appear beside their replacements in the live prompt (prevents stale + updated duplicates).
+- Secrets View / All Canon UI may still show faded/superseded when the user toggles “Resolved/Faded” (Phase 5) — that is UI-only, not prompt injection.
+
+Among eligible facts that also pass `knownBy` for the speaker, sort descending by tuple:
 
 1. `userBoosted` (true first)
-2. `status === 'open'` first (then resolved; exclude faded/superseded from default injection)
+2. `status === 'open'` before `resolved`
 3. `importance` desc
 4. `lastMentionedFold` desc
 5. entity overlap with speaker + present cast (count)
@@ -790,8 +846,9 @@ Routine toggles: optimistic inline state — **no** snackbars.
    - Untagged public labels (Location/Item/World/…) → `'public'`
    - Untagged private-ish labels without witnesses → `knownBy: ['user']` **or** omit from injection until user edits (prefer conservative: do not mark public)
    - `[pin]` → `userBoosted: true`, `importance: 5`
-4. Optional single seed Episode: “Pre-migration history” spanning message[0] … covered message id (if resolvable from legacy index).
-5. Set `migratedFromLegacyAt`; **retain** original `memorySummary` string.
+4. Optional single seed Episode: “Pre-migration history” spanning message[0] … covered message id (if resolvable from legacy index). Default **`visibility: 'public'`** per §9.5; `presentEntityIds` from Scene Present when parseable; upsert all resolved names into `entityLabels` (§6.1).
+5. Upsert `'user'` + every cast/NPC id touched during parse into `entityLabels` before save.
+6. Set `migratedFromLegacyAt`; **retain** original `memorySummary` string.
 
 ### LLM-assisted upgrade
 
@@ -803,15 +860,25 @@ Optional Pass-1-like cleanup on legacy blob during Phase 2 `migrateLegacyMemory`
 
 ### 19.1 Prompt X-Ray (“What the AI saw”)
 
-Per generated AI reply, keep an in-memory ring buffer entry:
+**Storage (locked):** diagnostics live in a **bounded in-memory ring buffer only** — default **last 25 turns** per browser tab/session (constant e.g. `PROMPT_XRAY_RING_MAX = 25`).  
+
+| Allowed | Forbidden |
+|---------|-----------|
+| Process RAM / module-level Map keyed by `chatId` | Dexie `kv` / `documents` / `blobs` |
+| Dropped on refresh / new tab (acceptable) | Fields on `ChatSession` / `memoryV2` |
+| | `.anima-backup`, cloud sync snapshot, R2 |
+
+When the buffer exceeds 25, drop the oldest entries. Clearing a chat or navigating away may wipe that chat’s buffer.
+
+Per generated AI reply, append one ring entry:
 
 - Speaker id + persona
 - Triggered lore (keyword, tokens, dropped-by-budget list)
-- Injected Now / Canon (with knownBy reason) / Episodes + withheld counts
+- Injected Now / Canon (with knownBy reason) / Episodes + withheld counts (including counts excluded for `faded`/`superseded` / knownBy / budget)
 - Active Scene Law / Director / Authors Note / Moods
 - Per-section token breakdown vs context limit
 
-UI: message menu → Inspect prompt. **Not synced.**
+UI: message menu → Inspect prompt. **Never persisted; never synced.**
 
 ### 19.2 RP style consolidation
 
@@ -831,12 +898,12 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 
 | Phase | Must cover |
 |-------|------------|
-| **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; Flutter backup import; non-destructive migration round-trip; backup/sync `memoryV2` compact |
+| **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; Flutter backup import; non-destructive migration round-trip; backup/sync `memoryV2` compact; `entityLabels` survives reload without overrides (B14); seed Episode defaults `public` |
 | **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock |
-| **3** | Alice/Bob private Canon+Episode never leak to Charlie; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression |
+| **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression |
 | **4** | Settings persistence + backup keys; presets; route; divider by message id |
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner |
-| **6** | X-Ray accuracy; dedupe snapshots; style presets; optional workshop seed |
+| **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
 
 Baseline at Phase 0 start: **151** Vitest tests. Each phase must keep prior green (`npm test` && `npm run build`).
 
@@ -846,7 +913,7 @@ Baseline at Phase 0 start: **151** Vitest tests. Each phase must keep prior gree
 
 | Phase | Goal | Status |
 |-------|------|--------|
-| **0** | Audit + this spec + living doc links + commit/push | **Done** (2026-12-07) |
+| **0** | Audit + this spec + living doc links + edge-case polish (`entityLabels`, Episode visibility, superseded exclusion, X-Ray ring) + commit/push | **Done** (2026-12-07) |
 | **1** | Types, persistence, ID cursors, Paths clone, legacy migration | Pending |
 | **2** | Extract + patch curate + scheduler + rollback | Pending |
 | **3** | Prompt injection + adjacent engines + Roadway no-op disposition | Pending |
