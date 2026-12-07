@@ -59,6 +59,12 @@ export class LorebookService {
     scanDepthOverride?: number
     tokenBudgetOverride?: number
     recursiveScanningOverride?: boolean
+    /**
+     * Optional extra scan text (e.g. Now + public Canon when
+     * `lorebookScansMemory` is on). Appended to the message haystack only —
+     * never elevates lore above Living Memory authority (B8).
+     */
+    extraScanHaystack?: string
     onTriggered?: (labels: string[]) => void
   }): LorebookInjection {
     const books: Lorebook[] = [
@@ -84,7 +90,9 @@ export class LorebookService {
       options.recursiveScanningOverride ??
       books.some((book) => book.recursiveScanning)
 
-    const haystack = this.scanText(options.messages, resolvedDepth)
+    const messageHay = this.scanText(options.messages, resolvedDepth)
+    const extra = options.extraScanHaystack?.trim() ?? ''
+    const haystack = extra ? `${messageHay}\n${extra}`.trim() : messageHay
     const candidates: LoreCandidate[] = []
     let ordinal = 0
     for (const book of books) {

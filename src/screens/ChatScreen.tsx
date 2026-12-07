@@ -45,6 +45,8 @@ import { chatTurnService } from '../services/chatTurnService'
 import { ChatContextService } from '../services/chatContextService'
 import { groupReplyService } from '../services/groupReplyService'
 import { groupSpeakerInference } from '../services/groupSpeakerInference'
+import { filterSpeakersByPresence } from '../services/memoryPromptService'
+import { PresenceService } from '../services/presenceService'
 import {
   NanoGptCancelledException,
   nanoGptService,
@@ -871,10 +873,25 @@ export function ChatScreen() {
       setError('Add your NanoGPT API key in Settings → API.')
       return
     }
-    const speakers =
+    const explicitOverride = Boolean(options.speakerIds?.length)
+    let speakers =
       options.speakerIds?.length
         ? participants.filter((c) => options.speakerIds!.includes(c.id))
         : participants
+    // B7: presence-guard speakers unless the user explicitly picked the list.
+    if (!explicitOverride && persona) {
+      const presence = new PresenceService()
+      const snapshot = presence.sceneSnapshotFromLatestNarrator({
+        messages: session.messages,
+        participants,
+        userName: persona.name,
+      })
+      speakers = filterSpeakersByPresence({
+        speakers,
+        presentNames: snapshot.present,
+        explicitOverride: false,
+      })
+    }
     if (speakers.length < 2) {
       setError('Group react needs at least two cast members.')
       return
@@ -891,6 +908,8 @@ export function ChatScreen() {
           persona,
           excludeLastAssistant: false,
           onLoreTriggered: onLore,
+          // B7: union history + intersection Living Memory across beat speakers.
+          groupBeatSpeakers: speakers,
         })
       const prior =
         options.regenerateIndex != null

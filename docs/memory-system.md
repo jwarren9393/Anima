@@ -1,6 +1,6 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **2 complete** (Pass 1 extract, Pass 2 patch curate, scheduler, rollback). Phases 3–6 not started.  
+> **Status:** Phase **3 complete** (prompt injection, adjacent engines, Roadway no-op disposition). Phases 4–6 not started.  
 > **Last updated:** 2026-12-07  
 > **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
@@ -722,16 +722,27 @@ Summary: ...
 
 Clinical reference-only. Explicit “Do NOT mimic summary tone” (preserve current intent from `formatFilteredMemoryForPrompt` / `formatMemoryForPrompt`).
 
+### 13.6 Phase 3 edge cases (locked)
+
+| # | Edge case | Lock |
+|---|-----------|------|
+| **1** | **Strict per-speaker scoping inside group beats** | When assembling a shared group-beat prompt, compute Canon/`knownBy` and Episode visibility **per speaker**, then take the **intersection** (every beat speaker must be eligible). Never union private Alice facts into a prompt that also writes Bob. Joiner boundaries still apply. |
+| **2** | **Safe `lorebookScansMemory` haystack** | Extra lore scan text = Now location/time/summary + **public** injectible Canon only. Never private `knownBy` secrets. Soft-capped (`LORE_MEMORY_HAYSTACK_MAX_CHARS`, default 1200) so memory keywords do not over-trigger unrelated lore. |
+| **3** | **Mid-chat joiner (`castJoinedAt`) isolation** | Characters added mid-chat do **not** gain pre-join private Canon or private Episodes solely by joining. `joinerOnboarding: none \| public \| custom` — `public`/`custom` force public-only Living Memory + onboarding notice; legacy markdown path uses `joinedAtMessageCount` to keep public-label bullets only (B5). |
+| **4** | **Protected `Now` checkpoint formatting** | `Now` is formatted **outside** `canonTokenBudget` / `episodeTokenBudget`. A tight Canon or Episode budget must never starve the subordinate checkpoint header/block. |
+
+**Service (Phase 3 done):** `memoryPromptService` (`buildLivingMemoryPrompt`, `buildJoinerOnboardingBlock`, `buildLoreMemoryHaystack`, `filterSpeakersByPresence`).
+
 ---
 
 ## 14. Prompt assembly order & precedence
 
-### 14.1 Target `ChatTurnService.buildApiMessages` order (Phase 3)
+### 14.1 `ChatTurnService.buildApiMessages` order (Phase 3 done)
 
-1. **System** — `PromptBuilder.buildSystemPrompt` (card, persona, knowledge boundary, **static lore** as world-info reference)
+1. **System** — `PromptBuilder.buildSystemPrompt` (card, persona, knowledge boundary, **static lore** as world-info reference) + Living Memory precedence sentence when lore matched and `memoryV2` active
 2. **Living Memory block** — Now + scoped Canon + scoped Episodes (`memoryPromptService`), with explicit precedence note that living facts override contradictory lore
-3. **Catch-up / joiner onboarding** — `knownBy`-aware (replaces raw `buildCatchUpBlock` default)
-4. **Live history** — `selectHistory` by message-ID coverage + token budget; presence filter; Narrator/Director omitted here
+3. **Catch-up / joiner onboarding** — `knownBy`-aware (`buildJoinerOnboardingBlock` / short join notice); raw `buildCatchUpBlock` only when `memoryV2` absent
+4. **Live history** — `selectHistory` by message-ID coverage (`coveredThroughMessageId`) + token budget; presence filter (or `filterHistoryForSpeakers` for group beats); Narrator/Director omitted here
 5. **Nudges** — continue / impersonate / greeting
 6. **Post-history** — global + card + AuthorsNote/moods + style rules
 7. **Late law** — Active Narrator Scene Law (+ group presence deltas) → Director → Character/Player guides
@@ -746,36 +757,37 @@ If World Info conflicts with Living Memory, Living Memory wins for this playthro
 
 ### 14.3 Legacy fallback
 
-If `memoryV2` absent and `memorySummary` present → keep Phase-0-era filtered markdown memory block until migration.
+If `memoryV2` absent / empty and `memorySummary` present → keep Phase-0-era filtered markdown memory block until migration.
 
 ---
 
 ## 15. Adjacent engine alignment
 
-### 15.1 Mid-chat joiner (`castJoinedAt`)
+### 15.1 Mid-chat joiner (`castJoinedAt`) — Phase 3 done
 
 - Keep storing join index **or** migrate to join `messageId` in Phase 1 utilities (prefer deriving from index→id at migration time).
 - Replace `buildCatchUpBlock` default with onboarding pack:
   - `none` — presence filter only
   - `public` — inject public Canon (+ public Episodes titles) known as of join
-  - `custom` — future/manual selection (v1 may alias to public + user-pinned)
-- Fix **B5**: memory visibility for joiners must not reveal pre-join private facts.
+  - `custom` — v1 aliases to public (+ short join notice when Living Memory already injected)
+- Fix **B5**: legacy `filterMemoryForCharacter` now honors `joinedAtMessageCount` (public-label only); Living Memory uses `knownBy` + joiner force-public (§13.6 #3).
 
-### 15.2 Group replies & presence
+### 15.2 Group replies & presence — Phase 3 done
 
-- Before `GroupReplyService.buildBeatMessages`, filter proposed speakers to those in `sceneSnapshot.present` (EntityId / name resolve), unless user explicitly overrides.
-- Build history with union visibility across beat speakers (`filterHistoryForSpeakers`) rather than only `speakers[0]`.
-- Memory block for beats: `filter` / retrieve per-speaker union with Invariant 1/3.
+- Before group react, `ChatScreen` filters proposed speakers to `sceneSnapshot.present` via `filterSpeakersByPresence`, unless the user explicitly overrides with `speakerIds`.
+- Build history with union visibility across beat speakers (`filterHistoryForSpeakers` / `groupBeatSpeakers`) rather than only `speakers[0]`.
+- Memory block for beats: **intersection** of per-speaker eligibility (Invariant 1/3 + §13.6 #1) — never leak private facts to unauthorized beat co-speakers.
 
-### 15.3 Lorebook
+### 15.3 Lorebook — Phase 3 done
 
-- Remains in system prompt but loses conflicts per precedence law.
-- If `lorebookScansMemory`: optionally append compact Now location + top public Canon texts into lore **scan haystack only** (not as higher authority).
+- Remains in system prompt but loses conflicts per precedence law (`LIVING_MEMORY_PRECEDENCE`).
+- If `lorebookScansMemory`: append compact Now + public Canon into lore **scan haystack only** via `extraScanHaystack` / `buildLoreMemoryHaystack` (§13.6 #2).
 
-### 15.4 Roadway / Paths
+### 15.4 Roadway / Paths — Phase 3 disposition locked (no-op)
 
-- No memory integration (see §5.3).
-- Paths **branch** must deep-clone `memoryV2` (Invariant 5).
+- **No memory integration** (see §5.3). Phase 3 only documents this; `RoadwayService` code comment restates the lock.
+- Do **not** feed Canon / Episodes / Now / fold extract. Do **not** deprecate Paths brainstorming in this overhaul.
+- Paths **branch** must deep-clone `memoryV2` (Invariant 5) — already Phase 1.
 
 ### 15.5 Swipes / edits / deletes
 
@@ -905,12 +917,12 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 |-------|------------|
 | **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; Flutter backup import; non-destructive migration round-trip; backup/sync `memoryV2` compact; `entityLabels` survives reload without overrides (B14); seed Episode defaults `public` |
 | **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock — **covered in `memory.phase2.test.ts`** |
-| **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression |
+| **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression; group-beat intersection; Now protected from budget starve — **covered in `memory.phase3.test.ts`** |
 | **4** | Settings persistence + backup keys; presets; route; divider by message id |
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner |
 | **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
 
-Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
@@ -921,7 +933,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | **0** | Audit + this spec + living doc links + edge-case polish (`entityLabels`, Episode visibility, superseded exclusion, X-Ray ring) + commit/push | **Done** (2026-12-07) |
 | **1** | Types, persistence, ID cursors, Paths clone, legacy migration | **Done** (2026-12-07) |
 | **2** | Extract + patch curate + scheduler + rollback | **Done** (2026-12-07) |
-| **3** | Prompt injection + adjacent engines + Roadway no-op disposition | Pending |
+| **3** | Prompt injection + adjacent engines + Roadway no-op disposition | **Done** (2026-12-07) |
 | **4** | `/settings/memory` + quiet indicators | Pending |
 | **5** | Memory Card UI | Pending |
 | **6** | Prompt X-Ray + RP style (+ optional 6b workshop seed) | Pending |
@@ -958,7 +970,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | `src/services/memoryCurateService.ts` | 2 (done) |
 | `src/services/memoryFoldService.ts` | 2 (done) |
 | `src/services/memorySchedulerService.ts` | 2 (done) |
-| `src/services/memoryPromptService.ts` | 3 |
+| `src/services/memoryPromptService.ts` | 3 (done) |
 | `src/screens/MemorySettingsScreen.tsx` | 4 |
 | Memory drawer components | 5 |
 | Prompt X-Ray + style settings | 6 |

@@ -122,9 +122,25 @@ export class ChatContextService {
     memoryCoveredCount: number
     historyTokenBudget: number
     isGroup?: boolean
+    /**
+     * Living Memory message-ID coverage (Phase 3 / B1). When set (including
+     * null = nothing covered), prefer this over the legacy index cursor.
+     * Pass `undefined` to keep legacy `memoryCoveredCount` behavior.
+     */
+    coveredThroughMessageId?: string | null
   }): ChatMessage[] {
     const end = clamp(options.endExclusive, 0, options.messages.length)
-    const covered = clamp(options.memoryCoveredCount, 0, end)
+    let covered = clamp(options.memoryCoveredCount, 0, end)
+    if (options.coveredThroughMessageId !== undefined) {
+      const id = options.coveredThroughMessageId
+      if (!id) {
+        covered = 0
+      } else {
+        const idx = options.messages.findIndex((m) => m.id === id)
+        // Covered range is inclusive of the covered message → skip 0..idx
+        covered = idx >= 0 ? clamp(idx + 1, 0, end) : 0
+      }
+    }
     let candidates: ChatMessage[] = []
     for (let i = 0; i < end; i++) {
       const message = options.messages[i]!

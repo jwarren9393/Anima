@@ -2,6 +2,8 @@
  * Assembles NanoGPT messages for one chat turn — port of chat_screen
  * `_buildApiMessages` core path (presence, lore, memory, narrator/director,
  * guides, catch-up, authors note / moods).
+ *
+ * Phase 3: Living Memory prompt injection per docs/memory-system.md §14.
  */
 
 import type { Character } from '../models/character'
@@ -16,6 +18,7 @@ import {
   type ChatMessage,
   type ChatSession,
 } from '../models/chat'
+import { isMemoryV2Empty, USER_ENTITY_ID } from '../models/memoryV2'
 import { personaPromptText, type Persona } from '../models/persona'
 import { AuthorsNoteComposer } from './authorsNoteComposer'
 import { buildCatchUpBlock } from './catchUpBlock'
@@ -23,6 +26,14 @@ import { CharacterGuideService } from './characterGuideService'
 import { ChatContextService } from './chatContextService'
 import { DirectorService } from './directorService'
 import { LorebookService } from './lorebookService'
+import {
+  buildJoinerOnboardingBlock,
+  buildLivingMemoryPrompt,
+  buildLoreMemoryHaystack,
+  LIVING_MEMORY_PRECEDENCE,
+  resolveTurnSpeakerId,
+  type MemoryPromptSpeakerMode,
+} from './memoryPromptService'
 import { NarratorService } from './narratorService'
 import { PersonaGuideService } from './personaGuideService'
 import { PresenceService } from './presenceService'
@@ -48,6 +59,11 @@ export type BuildTurnOptions = {
   characterGuideNote?: string
   allowGreetingNudge?: boolean
   onLoreTriggered?: (labels: string[]) => void
+  /**
+   * Group react: when set, history uses union visibility across these
+   * speakers and Living Memory uses intersection (no private leaks).
+   */
+  groupBeatSpeakers?: Character[]
 }
 
 export class ChatTurnService {
@@ -78,36 +94,59 @@ export class ChatTurnService {
     const personaText = personaPromptText(options.persona)
     const messages = options.session.messages
     const isGroup = (options.participants.length ?? 0) > 1
+    const beatSpeakers = options.groupBeatSpeakers?.filter((c) => c.name.trim())
+    const multiBeat = Boolean(beatSpeakers && beatSpeakers.length >= 2)
 
     const end =
       options.historyEndExclusive ??
       (options.excludeLastAssistant ? messages.length - 1 : messages.length)
 
     const joinIndex = joinMessageCountFor(options.session, character.id)
+    const isMidChatJoiner = !impersonating && !multiBeat && joinIndex > 0
 
     const rawHistoryForScan = messages.slice(0, end)
     // Impersonate writes the player's line — do not strip history through a
     // cast member's presence filter (that made group Impersonate look empty
     // when participants[0] / the resolved speaker missed recent beats).
-    const historyForScan = impersonating
-      ? rawHistoryForScan
-      : this.presence.ensureLastUserMessageIncluded({
-          visibleHistory: this.presence.filterHistoryForCharacter({
-            history: rawHistoryForScan,
-            allMessages: messages,
-            focusCharacter: character,
-            participants: options.participants,
-            userName,
-            joinedAtMessageCount: joinIndex,
-          }),
+    let historyForScan: ChatMessage[]
+    if (impersonating) {
+      historyForScan = rawHistoryForScan
+    } else if (multiBeat && beatSpeakers) {
+      historyForScan = this.presence.filterHistoryForSpeakers({
+        history: rawHistoryForScan,
+        allMessages: messages,
+        speakers: beatSpeakers,
+        participants: options.participants,
+        userName,
+      })
+    } else {
+      historyForScan = this.presence.ensureLastUserMessageIncluded({
+        visibleHistory: this.presence.filterHistoryForCharacter({
+          history: rawHistoryForScan,
           allMessages: messages,
-          endExclusive: end,
-        })
+          focusCharacter: character,
+          participants: options.participants,
+          userName,
+          joinedAtMessageCount: joinIndex,
+        }),
+        allMessages: messages,
+        endExclusive: end,
+      })
+    }
+
+    const memorySettings = await settingsService.getMemorySettings()
+    const hasMemoryV2 =
+      options.session.memoryV2 != null &&
+      !isMemoryV2Empty(options.session.memoryV2)
 
     const loreSettings = await settingsService.getLoreSettings()
     const extraBooks = await worldInfoService.booksForChatIds(
       options.session.lorebookIds,
     )
+    const loreExtraHay =
+      hasMemoryV2 && memorySettings.lorebookScansMemory
+        ? buildLoreMemoryHaystack(options.session.memoryV2!)
+        : ''
     const lore = this.lorebookService.buildInjection({
       character,
       messages: historyForScan,
@@ -115,12 +154,13 @@ export class ChatTurnService {
       scanDepthOverride: loreSettings.scanDepth,
       tokenBudgetOverride: loreSettings.tokenBudget,
       recursiveScanningOverride: loreSettings.recursiveScanning,
+      extraScanHaystack: loreExtraHay || undefined,
       onTriggered: options.onLoreTriggered,
     })
 
     const others = options.participants.filter((c) => c.id !== character.id)
     const globalPrompts = await settingsService.getGlobalChatPromptSettings()
-    const system = this.promptBuilder.buildSystemPrompt({
+    let system = this.promptBuilder.buildSystemPrompt({
       character,
       userName,
       userPersona: personaText,
@@ -129,6 +169,15 @@ export class ChatTurnService {
       mode,
       globalSystemPrompt: globalPrompts.systemPrompt,
     })
+    // B8: lore stays in system prompt but Living Memory precedence is stated
+    // when lore triggered or memoryV2 is active.
+    if (
+      hasMemoryV2 &&
+      (lore.matchedCount > 0 || lore.beforeChar.trim() || lore.afterChar.trim())
+    ) {
+      system = `${system}\n\n${LIVING_MEMORY_PRECEDENCE}`
+    }
+
     const postHistory = this.promptBuilder.buildPostHistory({
       character,
       userName,
@@ -139,31 +188,100 @@ export class ChatTurnService {
 
     const msgs: ApiChatMessage[] = [{ role: 'system', content: system }]
 
-    const memory = (options.session.memorySummary ?? '').trim()
-    if (memory) {
-      const filtered = impersonating
-        ? memory
-        : this.presence.filterMemoryForCharacter({
-            memory,
-            characterName: character.name,
-            userName,
-            castNames: options.participants.map((c) => c.name),
-            joinedAtMessageCount: joinIndex,
-          })
-      const block = this.presence.formatFilteredMemoryForPrompt({
-        filteredMemory: filtered,
-        charName: impersonating ? userName : character.name,
+    // --- Living Memory block (§14 step 2) or legacy markdown fallback ---
+    let livingMemoryInjected = false
+    if (hasMemoryV2) {
+      const speakerMode: MemoryPromptSpeakerMode = multiBeat && beatSpeakers
+        ? {
+            kind: 'group',
+            speakerIds: beatSpeakers.map((c) => c.id),
+            displayName: beatSpeakers.map((c) => c.name.trim()).join(', '),
+          }
+        : {
+            kind: 'single',
+            speakerId: resolveTurnSpeakerId({ impersonating, character }),
+            displayName: impersonating ? userName : character.name,
+          }
+
+      const presentEntityIds = this.presentEntityIdsFromScene({
+        messages,
+        participants: options.participants,
+        userName,
+        endExclusive: end,
       })
-      if (block) msgs.push({ role: 'system', content: block })
+
+      const living = buildLivingMemoryPrompt({
+        memory: options.session.memoryV2!,
+        speaker: speakerMode,
+        settings: memorySettings,
+        presentEntityIds,
+        isMidChatJoiner,
+      })
+      if (living.block) {
+        msgs.push({ role: 'system', content: living.block })
+        livingMemoryInjected = true
+      }
+    } else {
+      const memory = (options.session.memorySummary ?? '').trim()
+      if (memory) {
+        const filtered = impersonating
+          ? memory
+          : multiBeat && beatSpeakers
+            ? this.presence.filterMemoryForSpeakers({
+                memory,
+                speakers: beatSpeakers,
+                userName,
+                castNames: options.participants.map((c) => c.name),
+              })
+            : this.presence.filterMemoryForCharacter({
+                memory,
+                characterName: character.name,
+                userName,
+                castNames: options.participants.map((c) => c.name),
+                joinedAtMessageCount: joinIndex,
+              })
+        const block = this.presence.formatFilteredMemoryForPrompt({
+          filteredMemory: filtered,
+          charName: impersonating
+            ? userName
+            : multiBeat && beatSpeakers
+              ? beatSpeakers.map((c) => c.name).join(', ')
+              : character.name,
+        })
+        if (block) msgs.push({ role: 'system', content: block })
+      }
     }
 
-    if (!impersonating && joinIndex > 0) {
-      const catchUp = buildCatchUpBlock({
-        messages,
-        joinIndex,
-        userName,
-      })
-      if (catchUp) msgs.push({ role: 'system', content: catchUp })
+    // --- Catch-up / joiner onboarding (§14 step 3) ---
+    if (isMidChatJoiner) {
+      if (hasMemoryV2) {
+        if (memorySettings.joinerOnboarding === 'none') {
+          // Presence filter only — no onboarding pack.
+        } else if (livingMemoryInjected) {
+          // Avoid duplicating public Canon already in the Living Memory block.
+          msgs.push({
+            role: 'system',
+            content:
+              `You just entered the scene. Rely on Living Memory above and what you ` +
+              `witness from here — you do NOT know private conversations or secrets ` +
+              `from before you joined.`,
+          })
+        } else {
+          const onboarding = buildJoinerOnboardingBlock({
+            memory: options.session.memoryV2!,
+            joinerOnboarding: memorySettings.joinerOnboarding,
+            characterName: character.name,
+          })
+          if (onboarding) msgs.push({ role: 'system', content: onboarding })
+        }
+      } else {
+        const catchUp = buildCatchUpBlock({
+          messages,
+          joinIndex,
+          userName,
+        })
+        if (catchUp) msgs.push({ role: 'system', content: catchUp })
+      }
     }
 
     const contextSettings = await settingsService.getContextSettings()
@@ -173,22 +291,37 @@ export class ChatTurnService {
       memoryCoveredCount: options.session.memoryCoveredCount ?? 0,
       historyTokenBudget: contextSettings.historyTokenBudget,
       isGroup,
+      coveredThroughMessageId: hasMemoryV2
+        ? options.session.memoryV2!.coveredThroughMessageId
+        : undefined,
     })
 
-    const visibleHistory = impersonating
-      ? history
-      : this.presence.ensureLastUserMessageIncluded({
-          visibleHistory: this.presence.filterHistoryForCharacter({
-            history,
-            allMessages: messages,
-            focusCharacter: character,
-            participants: options.participants,
-            userName,
-            joinedAtMessageCount: joinIndex,
-          }),
+    let visibleHistory: ChatMessage[]
+    if (impersonating) {
+      visibleHistory = history
+    } else if (multiBeat && beatSpeakers) {
+      // B7: union visibility across beat speakers (not only speakers[0]).
+      visibleHistory = this.presence.filterHistoryForSpeakers({
+        history,
+        allMessages: messages,
+        speakers: beatSpeakers,
+        participants: options.participants,
+        userName,
+      })
+    } else {
+      visibleHistory = this.presence.ensureLastUserMessageIncluded({
+        visibleHistory: this.presence.filterHistoryForCharacter({
+          history,
           allMessages: messages,
-          endExclusive: end,
-        })
+          focusCharacter: character,
+          participants: options.participants,
+          userName,
+          joinedAtMessageCount: joinIndex,
+        }),
+        allMessages: messages,
+        endExclusive: end,
+      })
+    }
 
     const pendingDirectorId = options.session.pendingDirectorMessageId
     const activeNarratorId = this.narrator.latestNarratorId(messages, {
@@ -354,6 +487,35 @@ export class ChatTurnService {
 
     const sampling = await settingsService.getSampling()
     return { messages: msgs, sampling }
+  }
+
+  /** Map scene snapshot display names → EntityIds via participants + user. */
+  private presentEntityIdsFromScene(options: {
+    messages: ChatMessage[]
+    participants: Character[]
+    userName: string
+    endExclusive: number
+  }): string[] {
+    const snapshot = this.presence.sceneSnapshotFromLatestNarrator({
+      messages: options.messages,
+      participants: options.participants,
+      userName: options.userName,
+      endExclusive: options.endExclusive,
+    })
+    const ids: string[] = []
+    const presentLower = new Set(
+      [...snapshot.present].map((n) => n.trim().toLowerCase()),
+    )
+    if (
+      presentLower.has(options.userName.trim().toLowerCase()) ||
+      presentLower.has('user')
+    ) {
+      ids.push(USER_ENTITY_ID)
+    }
+    for (const c of options.participants) {
+      if (presentLower.has(c.name.trim().toLowerCase())) ids.push(c.id)
+    }
+    return ids
   }
 
   private historyBodyForMessage(

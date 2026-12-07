@@ -8,7 +8,10 @@ import {
 
 /**
  * Mid-chat join catch-up (from Flutter `chat_screen._buildCatchUpBlock`).
- * Injected when a character joins after messages already exist.
+ *
+ * Phase 3: Living Memory chats use `buildJoinerOnboardingBlock` from
+ * `memoryPromptService` instead (knownBy-aware public pack). This raw snippet
+ * remains only as the legacy fallback when `memoryV2` is absent.
  */
 export function buildCatchUpBlock(options: {
   messages: ChatMessage[]

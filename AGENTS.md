@@ -54,14 +54,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul Phase 2 complete** — Pass 1 extract, Pass 2 patch curate, background scheduler, rollback/Undo/Re-run. App product version remains **1.4.0** (no Memory Card / prompt injection / `/settings/memory` UI yet).
+**Phase:** **Memory overhaul Phase 3 complete** — Living Memory prompt injection, joiner onboarding, group-react presence/history, lore precedence + optional memory haystack, Roadway no-op disposition. App product version remains **1.4.0** (no Memory Card / `/settings/memory` UI yet).
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 2 — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent scheduler wiring; Narrator-jump fold boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only. Tests **187**.
+**Last agent action:** Phase 3 — `memoryPromptService`; `ChatTurnService` §14 assembly; B5–B8 adjacent engines; Roadway disposition docs; tests **213**.
 
 ### Active focus
 
-**Next:** Memory **Phase 3** — prompt injection (`memoryPromptService`) + adjacent engines (joiner / group presence / lore precedence) + Roadway no-op disposition. Spec: [`docs/memory-system.md`](docs/memory-system.md).
+**Next:** Memory **Phase 4** — `/settings/memory` hub + quiet chat indicators (divider / fold status). Spec: [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -83,11 +83,11 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **API catalog** — category/context/provider/browse filters remembered; All providers under a category; browse **Show more** on descriptions + **Copy** model id
 - **Living Memory v2 data layer** — `memoryV2` on chats (Canon / Episodes / Now / `entityLabels`), message-ID cursors, Paths clone, heuristic legacy migration (legacy Scene/Ledger string retained)
 - **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
-- **Legacy memory prompt path** — Scene/Ledger/`[pin]` markdown still injected into turns until Phase 3 lands prompt injection
+- **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
 
 ### What does NOT work yet / skipped
 
-- **Living Memory prompt injection / Memory Card / `/settings/memory` / X-Ray** — Phases 3–6
+- **Memory Card / `/settings/memory` / X-Ray** — Phases 4–6
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
@@ -128,6 +128,7 @@ src/
                 memoryCursor, memoryMigrationService,
                 memoryExtractService, memoryCurateService,
                 memoryFoldService, memorySchedulerService,
+                memoryPromptService (Phase 3 injection),
                 roadwayService (Paths brainstorming — NOT memory), …
   components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
@@ -140,5 +141,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Run **Memory Phase 3** (prompt injection + adjacent engines + Roadway no-op) per the Phase 3 handoff prompt — no Phase 4+ work in the same session.
+1. Run **Memory Phase 4** (`/settings/memory` + quiet indicators) per the Phase 4 handoff prompt — no Phase 5+ work in the same session.
 2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).

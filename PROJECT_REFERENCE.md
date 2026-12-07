@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 187 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 2 done
+**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 213 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 3 done
 
 ---
 
@@ -288,32 +288,32 @@ Library editors: CRUD + JSON import (characters / personas / lore); ~token badge
 
 ---
 
-## 13. Prompt assembly (Phase 2–3)
+## 13. Prompt assembly (Phase 3)
 
-`ChatTurnService.buildApiMessages` currently mirrors Flutter `_buildApiMessages` order:
+`ChatTurnService.buildApiMessages` follows [docs/memory-system.md](docs/memory-system.md) §14:
 
-1. **System** — `PromptBuilder.buildSystemPrompt` (includes static Lorebook world info)
-2. **Memory** — legacy Scene/Ledger/`[pin]` via `memorySummary`, filtered by `PresenceService`
-3. **Catch-up** — `buildCatchUpBlock` when `castJoinedAt` &gt; 0
-4. **History** — `ChatContextService.selectHistory` (index `memoryCoveredCount`) + presence filter (narrator/director omitted; late law instead)
-5. **Nudges** — continue / impersonate / character guide
+1. **System** — `PromptBuilder.buildSystemPrompt` (includes static Lorebook world info) + Living Memory precedence when lore matched
+2. **Living Memory** — `memoryPromptService` (Now + speaker-scoped Canon/Episodes); legacy Scene/Ledger/`[pin]` only if `memoryV2` absent
+3. **Catch-up / joiner** — `buildJoinerOnboardingBlock` / join notice when `castJoinedAt` &gt; 0; raw `buildCatchUpBlock` legacy-only
+4. **History** — `selectHistory` by `coveredThroughMessageId` (or legacy index) + presence filter / `filterHistoryForSpeakers` for group beats (narrator/director omitted; late law instead)
+5. **Nudges** — continue / impersonate / greeting
 6. **Post-history** — includes `AuthorsNoteComposer.effectiveNote` (moods + manual + vocabulary law)
 7. **Late law** — `NarratorService.activeSceneLawBlock` (solo or **group** with movement deltas / backdrop) + Director + PLAYER GUIDE
 
-Supporting: `LorebookService`, legacy memory summarize, `RoadwayService` (**Paths brainstorming only — not memory**), `GroupReplyService`, `ReplyRewriteService`, `autoWrapDialogue`, `speakerPrefix`, `ExplicitSceneGuidance`, `observableRpTextForOthers`.
+Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayService` (**Paths brainstorming only — not memory**), `GroupReplyService`, `ReplyRewriteService`, `autoWrapDialogue`, `speakerPrefix`, `ExplicitSceneGuidance`, `observableRpTextForOthers`.
 
-**Target Living Memory assembly** (Phases 1–3): see [docs/memory-system.md](docs/memory-system.md) §14 — Live Messages & Active Scene Law &gt; Living Memory &gt; Static Lorebook.
+**Authority:** Live Messages & Active Scene Law &gt; Living Memory &gt; Static Lorebook.
 
 ---
 
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 187 tests
+npm test          # Vitest — 213 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` + `memory.phase2.test.ts` (Living Memory fold engine).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` + `memory.phase2.test.ts` + `memory.phase3.test.ts` (Living Memory prompt injection).
 
 ---
 
@@ -368,7 +368,8 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Phase 0 | **Done** — audit, Roadway decoupled, full contracts + edge polish (`entityLabels`/B14, Episode visibility, superseded exclusion, X-Ray ring ≤25 in RAM only) |
 | Phase 1 | **Done** — `src/models/memoryV2.ts`, `memoryCursor`, `memoryMigrationService`; additive `ChatSession.memoryV2`; Paths deep-clone + cursor repair; heuristic Scene/Ledger → seed; backup/sync keys |
 | Phase 2 | **Done** — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent wiring; Narrator-jump boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only |
-| Phase 3 next | Prompt injection (`memoryPromptService`) + adjacent engines + Roadway no-op disposition |
-| Replace | Scene / Ledger / `[pin]` markdown memory (prompt path still legacy until Phase 3) |
+| Phase 3 | **Done** — `memoryPromptService`; §14 `ChatTurnService` wiring; joiner onboarding (B5/B6); group-react presence + history union / memory intersection (B7); lore precedence + public haystack (B8); Roadway no-op disposition |
+| Phase 4 next | `/settings/memory` hub + quiet chat indicators |
+| Replace | Scene / Ledger / `[pin]` markdown memory (prompt path uses `memoryV2` when present; legacy fallback retained) |
 | Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |
 | Roadway | Paths player-option brainstorming only; not part of memory pipeline |

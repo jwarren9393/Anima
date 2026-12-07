@@ -506,6 +506,11 @@ export class PresenceService {
     characterName: string
     userName: string
     castNames: Iterable<string>
+    /**
+     * Mid-chat join index (B5). When &gt; 0, only public Scene/Ledger lines
+     * inject — private pre-join facts never leak solely because the character
+     * joined later (legacy markdown path; Living Memory uses joiner onboarding).
+     */
     joinedAtMessageCount?: number
   }): string {
     const body = options.memory.trim()
@@ -517,6 +522,7 @@ export class PresenceService {
         .map((n) => this.normName(n))
         .filter((n) => n.length > 0),
     )
+    const midJoiner = (options.joinedAtMessageCount ?? 0) > 0
 
     const kept: string[] = []
     for (const rawLine of body.split('\n')) {
@@ -524,6 +530,12 @@ export class PresenceService {
       if (!line) continue
       if (this.isMemorySectionHeader(line)) {
         kept.push(line)
+        continue
+      }
+      if (midJoiner) {
+        // B5: joiners only receive public-label bullets (Location/Item/World/…).
+        const label = this.memoryLabelBody(line.toLowerCase())
+        if (this.isPublicMemoryLabel(label)) kept.push(line)
         continue
       }
       if (this.memoryLineVisibleTo(line, focus, cast)) {

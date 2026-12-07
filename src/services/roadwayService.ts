@@ -8,7 +8,14 @@ export const DEFAULT_ROADWAY_NOTE =
   '*actions*, I/you in speech). Mix dialogue, action, and curiosity. ' +
   'Keep options distinct — no repeated sentences or near-duplicates.'
 
-/** Port of `lib/services/roadway_service.dart`. */
+/**
+ * Port of `lib/services/roadway_service.dart`.
+ *
+ * Living Memory disposition (locked — docs/memory-system.md §5.3 / §15.4):
+ * Paths player-option brainstorming ONLY. Do not read or write Canon,
+ * Episodes, Now, or `memoryV2`. Do not feed fold extract/curate. Keep fully
+ * decoupled from the memory pipeline.
+ */
 export class RoadwayService {
   static readonly defaultNote = DEFAULT_ROADWAY_NOTE
   static readonly defaultOptionCount = 6
