@@ -80,10 +80,42 @@ const liveFoldStatus = new Map<
   { startedAt: string; reason: string }
 >()
 
+type LiveFoldListener = (
+  chatId: string,
+  status: { startedAt: string; reason: string } | null,
+) => void
+
+const liveFoldListeners = new Set<LiveFoldListener>()
+
+function setLiveFoldStatus(
+  chatId: string,
+  status: { startedAt: string; reason: string } | null,
+): void {
+  if (status) liveFoldStatus.set(chatId, status)
+  else liveFoldStatus.delete(chatId)
+  for (const listener of liveFoldListeners) {
+    try {
+      listener(chatId, status)
+    } catch {
+      // UI listeners must not break the fold pipeline.
+    }
+  }
+}
+
 export function getLiveFoldStatus(
   chatId: string,
 ): { startedAt: string; reason: string } | null {
   return liveFoldStatus.get(chatId) ?? null
+}
+
+/** Subscribe to RAM-only fold activity (Phase 4 quiet indicators). */
+export function subscribeLiveFoldStatus(
+  listener: LiveFoldListener,
+): () => void {
+  liveFoldListeners.add(listener)
+  return () => {
+    liveFoldListeners.delete(listener)
+  }
 }
 
 function clearDirtyIfCovered(state: ChatMemoryState): ChatMemoryState {
@@ -208,7 +240,7 @@ export class MemoryFoldService {
     }
 
     const chatId = session.id
-    liveFoldStatus.set(chatId, {
+    setLiveFoldStatus(chatId, {
       startedAt: new Date().toISOString(),
       reason: ctx.reason,
     })
@@ -236,7 +268,7 @@ export class MemoryFoldService {
 
       if (emptyClaims && !narratorForced && ctx.reason !== 'manual') {
         // Skip commit; leave cursor unchanged.
-        liveFoldStatus.delete(chatId)
+        setLiveFoldStatus(chatId, null)
         return {
           ok: true,
           session: { ...session, memoryV2: memory },
@@ -339,10 +371,10 @@ export class MemoryFoldService {
 
       if (ctx.persist !== false) {
         const saved = await chatService.saveChat(nextSession)
-        liveFoldStatus.delete(chatId)
+        setLiveFoldStatus(chatId, null)
         return { ok: true, session: saved }
       }
-      liveFoldStatus.delete(chatId)
+      setLiveFoldStatus(chatId, null)
       return { ok: true, session: nextSession }
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Memory fold failed'
@@ -358,7 +390,7 @@ export class MemoryFoldService {
         },
       }
       const nextSession: ChatSession = { ...session, memoryV2: errState }
-      liveFoldStatus.delete(chatId)
+      setLiveFoldStatus(chatId, null)
       if (ctx.persist !== false) {
         try {
           const saved = await chatService.saveChat(nextSession)

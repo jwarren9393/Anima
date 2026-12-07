@@ -20,6 +20,7 @@ import { SamplingSettingsScreen } from './screens/SamplingSettingsScreen'
 import { GlobalChatPromptsScreen } from './screens/GlobalChatPromptsScreen'
 import { CollaboratorSettingsScreen } from './screens/CollaboratorSettingsScreen'
 import { CharacterBuildSettingsScreen } from './screens/CharacterBuildSettingsScreen'
+import { MemorySettingsScreen } from './screens/MemorySettingsScreen'
 import { LoreSettingsScreen } from './screens/LoreSettingsScreen'
 import { AppearanceSettingsScreen } from './screens/AppearanceSettingsScreen'
 import { ArchiveScreen } from './screens/ArchiveScreen'
@@ -77,6 +78,10 @@ export default function App() {
           <Route
             path="settings/character-builds"
             element={<CharacterBuildSettingsScreen />}
+          />
+          <Route
+            path="settings/memory"
+            element={<MemorySettingsScreen />}
           />
           <Route path="settings/data-folder" element={<DataFolderScreen />} />
           <Route path="settings/archive" element={<ArchiveScreen />} />

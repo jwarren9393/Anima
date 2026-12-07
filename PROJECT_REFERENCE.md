@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 213 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 3 done
+**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 224 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 4 done
 
 ---
 
@@ -274,7 +274,8 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings/lore` | World Info hub (scan depth / budget / recursive) |
 | `/settings/lore/books` · `/settings/lore/:id` | Global lorebooks list + entry editor (wands) |
 | `/settings/creation-center` · `…/:workshopId` | Workshop list + brainstorm + Fix last |
-| `/settings/sampling` | Generation parameters (presets, context, auto-summarize) |
+| `/settings/sampling` | Generation parameters (presets, context; Memory engine link) |
+| `/settings/memory` | Living Memory engine (model, cadence, budgets, presets, joiners) |
 | `/settings/global-prompts` | Global system + post-history prompts |
 | `/settings/collaborator` | AI collaborator notes + Enter-to-send + auto-wrap |
 | `/settings/character-builds` | Character & persona build model / sampling / prompts |
@@ -309,11 +310,11 @@ Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayServi
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 213 tests
+npm test          # Vitest — 224 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` + `memory.phase2.test.ts` + `memory.phase3.test.ts` (Living Memory prompt injection).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` + `memory.phase2.test.ts` + `memory.phase3.test.ts` + `memory.phase4.test.ts` (settings hub / quiet indicators).
 
 ---
 
@@ -369,7 +370,8 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Phase 1 | **Done** — `src/models/memoryV2.ts`, `memoryCursor`, `memoryMigrationService`; additive `ChatSession.memoryV2`; Paths deep-clone + cursor repair; heuristic Scene/Ledger → seed; backup/sync keys |
 | Phase 2 | **Done** — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent wiring; Narrator-jump boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only |
 | Phase 3 | **Done** — `memoryPromptService`; §14 `ChatTurnService` wiring; joiner onboarding (B5/B6); group-react presence + history union / memory intersection (B7); lore precedence + public haystack (B8); Roadway no-op disposition |
-| Phase 4 next | `/settings/memory` hub + quiet chat indicators |
+| Phase 4 | **Done** — `MemorySettingsScreen` `/settings/memory`; Sampling cleanup; quiet sync divider + live fold pulse + error retry; preset/model non-clobber; resilient divider resolve |
+| Phase 5 next | Memory Card UI (§17) |
 | Replace | Scene / Ledger / `[pin]` markdown memory (prompt path uses `memoryV2` when present; legacy fallback retained) |
 | Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |
 | Roadway | Paths player-option brainstorming only; not part of memory pipeline |

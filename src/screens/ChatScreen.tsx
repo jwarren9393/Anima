@@ -63,8 +63,13 @@ import { ManageCastSheet } from '../components/ManageCastSheet'
 import {
   branchMemoryV2,
   markDirtyIfCovered,
+  resolveMemorySyncDividerMessageId,
   withRepairedMemoryAfterTruncate,
 } from '../services/memoryCursor'
+import {
+  getLiveFoldStatus,
+  subscribeLiveFoldStatus,
+} from '../services/memoryFoldService'
 import { memorySchedulerService } from '../services/memorySchedulerService'
 
 type ComposerVoice =
@@ -113,6 +118,8 @@ export function ChatScreen() {
   const [personaList, setPersonaList] = useState<Persona[]>([])
   const [allCharacters, setAllCharacters] = useState<Character[]>([])
   const [loading, setLoading] = useState(true)
+  /** RAM-only fold activity — never driven by persisted lastRun.state==='running'. */
+  const [memoryFolding, setMemoryFolding] = useState(false)
   const importChatRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
@@ -121,6 +128,18 @@ export function ChatScreen() {
   const rewriteService = useMemo(() => new ReplyRewriteService(), [])
 
   const isGroup = session ? isGroupSession(session) : false
+  const memoryFoldError =
+    session?.memoryV2?.lastRun?.state === 'error'
+      ? session.memoryV2.lastRun
+      : null
+  const memorySyncDividerId = useMemo(
+    () =>
+      resolveMemorySyncDividerMessageId(
+        session?.messages ?? [],
+        session?.memoryV2?.coveredThroughMessageId,
+      ),
+    [session?.messages, session?.memoryV2?.coveredThroughMessageId],
+  )
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
     const el = listRef.current
@@ -174,6 +193,30 @@ export function ChatScreen() {
     memorySchedulerService.bindChat(session.id, participants, persona)
     return () => memorySchedulerService.unbindChat(session.id)
   }, [session?.id, persona, participants])
+
+  // Quiet fold indicator from live RAM status only (Phase 4).
+  useEffect(() => {
+    if (!session?.id) {
+      setMemoryFolding(false)
+      return
+    }
+    const chatId = session.id
+    setMemoryFolding(
+      memorySchedulerService.isFolding(chatId) ||
+        getLiveFoldStatus(chatId) != null,
+    )
+    return subscribeLiveFoldStatus((id, status) => {
+      if (id !== chatId) return
+      setMemoryFolding(
+        status != null || memorySchedulerService.isFolding(chatId),
+      )
+      if (status == null) {
+        void chatService.findChatById(chatId).then((fresh) => {
+          if (fresh) setSession(fresh)
+        })
+      }
+    })
+  }, [session?.id])
 
   const persist = async (next: ChatSession) => {
     const saved = await chatService.saveChat(next)
@@ -1095,11 +1138,19 @@ export function ChatScreen() {
         </div>
         <button
           type="button"
-          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+          className={`relative rounded-full p-2 text-anima-gold hover:bg-anima-gold/10 ${
+            memoryFolding ? 'animate-pulse' : ''
+          }`}
           onClick={() => setMenu({ type: 'overflow' })}
           aria-label="Menu"
         >
           ⋮
+          {memoryFoldError ? (
+            <span
+              className="absolute right-1 top-1 h-2 w-2 rounded-full bg-anima-danger"
+              aria-hidden
+            />
+          ) : null}
         </button>
       </header>
 
@@ -1114,30 +1165,58 @@ export function ChatScreen() {
         }}
       >
         {session.messages.map((message, index) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            index={index}
-            isLast={index === lastIndex}
-            persona={persona}
-            participants={participants}
-            onOpenMenu={() => setMenu({ type: 'message', index })}
-            onSwipe={(delta) => void shiftSwipe(index, delta)}
-            onRequestEdit={(title) => {
-              setEditDraft(messageDisplayText(message))
-              setMenu({ type: 'edit', index, title })
-            }}
-            onOpenCharacter={(id) => navigate(`/settings/characters/${id}`)}
-            onOpenPersona={(id) => {
-              if (!id || id === PLAIN_USER_PERSONA.id) {
-                navigate('/settings/personas')
-                return
-              }
-              navigate(`/settings/personas/${id}`)
-            }}
-          />
+          <div key={message.id} className="space-y-3">
+            <MessageBubble
+              message={message}
+              index={index}
+              isLast={index === lastIndex}
+              persona={persona}
+              participants={participants}
+              onOpenMenu={() => setMenu({ type: 'message', index })}
+              onSwipe={(delta) => void shiftSwipe(index, delta)}
+              onRequestEdit={(title) => {
+                setEditDraft(messageDisplayText(message))
+                setMenu({ type: 'edit', index, title })
+              }}
+              onOpenCharacter={(id) => navigate(`/settings/characters/${id}`)}
+              onOpenPersona={(id) => {
+                if (!id || id === PLAIN_USER_PERSONA.id) {
+                  navigate('/settings/personas')
+                  return
+                }
+                navigate(`/settings/personas/${id}`)
+              }}
+            />
+            {memorySyncDividerId === message.id ? (
+              <div
+                className="py-1 text-center text-[11px] tracking-wide text-anima-muted/80"
+                role="separator"
+                aria-label="Memory synced up to here"
+              >
+                — Memory synced up to here —
+              </div>
+            ) : null}
+          </div>
         ))}
       </div>
+
+      {memoryFoldError && !error ? (
+        <div className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-xl border border-anima-danger/30 bg-anima-danger/5 px-3 py-2 text-xs text-anima-muted">
+          <span className="min-w-0 truncate">
+            Memory fold failed
+            {memoryFoldError.message ? `: ${memoryFoldError.message}` : ''}
+          </span>
+          {memoryFoldError.retryable ? (
+            <button
+              type="button"
+              className="shrink-0 text-anima-gold underline"
+              onClick={() => void summarizeNow()}
+            >
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {error ? (
         <div className="mx-3 mb-2 rounded-xl border border-anima-danger/40 bg-anima-danger/10 px-3 py-2 text-xs text-anima-danger">
@@ -1648,11 +1727,28 @@ export function ChatScreen() {
           />
           <SheetButton
             label={
-              session.memorySummary?.trim()
-                ? 'Memory summary (set)'
-                : 'Memory summary'
+              memoryFolding
+                ? 'Memory · folding…'
+                : memoryFoldError
+                  ? 'Memory · retry fold'
+                  : session.memoryV2
+                    ? 'Memory'
+                    : session.memorySummary?.trim()
+                      ? 'Memory summary (set)'
+                      : 'Memory summary'
+            }
+            subtitle={
+              memoryFolding
+                ? 'Living Memory is updating quietly'
+                : memoryFoldError
+                  ? memoryFoldError.message
+                  : undefined
             }
             onClick={() => {
+              if (memoryFoldError?.retryable) {
+                void summarizeNow()
+                return
+              }
               setMemoryDraft(session.memorySummary ?? '')
               setMenu({ type: 'memory' })
             }}

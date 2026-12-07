@@ -90,6 +90,13 @@ export function SettingsScreen() {
           title="Character & persona builds"
           subtitle="Model, sampling, and prompts for full card JSON"
         />
+        <SettingsTile
+          to="/settings/memory"
+          state={navState}
+          icon="🧠"
+          title="Memory engine"
+          subtitle="Living Memory model, cadence, budgets, joiners"
+        />
       </SettingsSection>
 
       <SettingsSection title="App">

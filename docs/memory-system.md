@@ -1,6 +1,6 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **3 complete** (prompt injection, adjacent engines, Roadway no-op disposition). Phases 4–6 not started.  
+> **Status:** Phase **4 complete** (`/settings/memory` hub + quiet chat indicators). Phases 5–6 not started.  
 > **Last updated:** 2026-12-07  
 > **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
@@ -162,7 +162,7 @@ episode.visibility === 'public'
 | Cast / join | `src/services/chatService.ts` (`updateSessionCast`) | Sets `castJoinedAt[id] = messages.length` for newcomers |
 | Paths branch | `ChatScreen.branchFrom` | Shallow session clone + truncated messages |
 | Paths ideas | `src/services/roadwayService.ts` | Player next-message brainstorm (**not memory**) |
-| Settings | `settingsService` + `/settings/sampling` | `context_auto_summarize`, every, keep recent, history budget |
+| Settings | `settingsService` + `/settings/memory` (+ Sampling history budget) | Memory model/cadence/budgets; legacy `context_summarize_*` fallback |
 | Backup / sync | `backupService`, `src/sync/*` | Documents include chats; sync object ≤ 10 MB |
 | Chat model | `src/models/chat.ts` | `memorySummary?`, `memoryCoveredCount?` |
 
@@ -426,7 +426,7 @@ export type EntityAliasTable = Record<string, EntityId>
 | `memory_lorebook_scans_memory` | Boolean |
 | `memory_joiner_onboarding` | `none` \| `public` \| `custom` |
 
-Legacy `context_auto_summarize` / `context_summarize_every` / `context_summarize_keep_recent` remain for unmigrated chats until Phase 4 cleanup moves UX to `/settings/memory` (map old values into new keys on first read).
+Legacy `context_auto_summarize` / `context_summarize_every` / `context_summarize_keep_recent` remain as read fallbacks (`getMemorySettings` maps them into `foldEvery` / `keepRecent` when memory keys are unset). Phase 4 removed auto-summarize UX from `/settings/sampling`; controls live on `/settings/memory`.
 
 ### 7.3 Backup
 
@@ -663,11 +663,11 @@ Live chat history still **omits** Narrator/Director cards in favor of Late Law; 
 | Triggers | (a) uncovered message count ≥ `foldEvery` respecting `keepRecent`; (b) Narrator scene/time jump; (c) manual Summarize Now |
 | Concurrency | One active fold per `chatId`; coalesce requests |
 | Chat switch / delete | Abort or discard result if session gone / id mismatch |
-| UX | Non-blocking; no modal; optional quiet status on Memory control; error → quiet retry badge only |
+| UX | Non-blocking; no modal; Phase 4 quiet status on Memory control (pulse while folding); error → quiet retry badge only |
 | Model | Dedicated memory model + memory sampling (`getMemorySettings`); never block `ChatTurnService` send path |
-| Transient `'running'` | Active fold status lives **in RAM only** (`liveFoldStatus` / scheduler inflight). `chatMemoryStateToJson` never writes `lastRun.state === 'running'`; `FromJson` clears stale `'running'` so reload/sync cannot leave a stuck badge |
+| Transient `'running'` | Active fold status lives **in RAM only** (`liveFoldStatus` / `subscribeLiveFoldStatus` / scheduler inflight). `chatMemoryStateToJson` never writes `lastRun.state === 'running'`; `FromJson` clears stale `'running'` so reload/sync cannot leave a stuck badge |
 
-`ChatScreen` wires cadence + Narrator + Summarize Now through the scheduler. Legacy markdown summarize remains only when both `memoryV2` and legacy `memorySummary` are absent.
+`ChatScreen` wires cadence + Narrator + Summarize Now through the scheduler; Phase 4 adds sync divider + live fold pulse + quiet retry. Legacy markdown summarize remains only when both `memoryV2` and legacy `memorySummary` are absent.
 
 ---
 
@@ -798,33 +798,43 @@ If `memoryV2` absent / empty and `memorySummary` present → keep Phase-0-era fi
 
 ## 16. `/settings/memory` hub
 
-**Phase 4** route: `/settings/memory` (link from `/settings`; mirror `/settings/character-builds` patterns).
+**Phase 4 done** — route `/settings/memory` (`MemorySettingsScreen`; link from `/settings` AI section + Sampling “Memory engine →”). Mirror `/settings/character-builds` sticky header / Save patterns. Persist via `getMemorySettings` / `saveMemorySettings` + `MEMORY_SETTING_KEYS` (already on `BACKUP_PREFERENCE_KEYS`).
 
 ### Controls
 
-- Memory model (Browse Models reuse)
+- Memory model (Browse Models reuse via `TextModelBrowseSheet`)
 - Temperature / max_tokens / top_p
 - `foldEvery`, `keepRecent`
 - Auto-fold on Narrator scene/time jump
 - Auto-fade after N folds
 - Canon token budget / Episode token budget
-- Behavior preset
+- Behavior preset (`applyMemoryBehaviorPreset` — see Phase 4 locks below)
 - Custom instructions + Reset defaults
 - Lorebook scans memory toggle
 - Joiner onboarding mode
 
 ### Sampling screen cleanup
 
-- Remove legacy auto-summarize controls from `/settings/sampling`.
-- Leave a single navigation link: “Memory engine →”.
+- Legacy auto-summarize controls removed from `/settings/sampling`.
+- Single navigation link: “Memory engine →”.
+- Legacy `context_summarize_*` keys still round-trip on save for first-read fallback into memory settings.
 
 ### Chat indicators (zero toast spam)
 
-- Inline divider at covered message: `— Memory synced up to here —`
-- Passive pulsing affordance on Memory control while folding
-- Quiet clickable error/retry on failure only
+- Inline divider at covered message: `— Memory synced up to here —` (`resolveMemorySyncDividerMessageId`)
+- Passive pulsing affordance on Memory control (header ⋮) while folding — **live RAM only**
+- Quiet clickable error/retry on failure only (`memoryV2.lastRun.state === 'error'`)
+
+### Phase 4 locks (must keep)
+
+| # | Detail | Lock |
+|---|--------|------|
+| **1** | **Live vs persisted fold status** | Active “folding” indicators are driven **only** from in-memory scheduler / `getLiveFoldStatus` / `subscribeLiveFoldStatus`. Never treat a persisted `lastRun.state === 'running'` as live (ToJson omits it; FromJson clears it). Quiet retry badge only when `lastRun.state === 'error'`. |
+| **2** | **Non-destructive preset selection** | Applying `balanced_chronicle` / `strict_intrigue` / `light_adventure` updates preset-driven defaults/guidance (`behaviorPreset`, fade cadence, etc.) **without** clobbering `memoryModelId`. Only **Reset to defaults** restores `DEFAULT_MEMORY_SETTINGS` including clearing the model. |
+| **3** | **Resilient sync divider** | If `coveredThroughMessageId` is absent from `messages` (delete/rewind), `resolveMemorySyncDividerMessageId` places the divider on the latest surviving message with id timestamp ≤ the covered tip, or **omits** it cleanly — never throws. |
 
 ---
+
 
 ## 17. Memory Card UI
 
@@ -918,11 +928,11 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 | **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; Flutter backup import; non-destructive migration round-trip; backup/sync `memoryV2` compact; `entityLabels` survives reload without overrides (B14); seed Episode defaults `public` |
 | **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock — **covered in `memory.phase2.test.ts`** |
 | **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression; group-beat intersection; Now protected from budget starve — **covered in `memory.phase3.test.ts`** |
-| **4** | Settings persistence + backup keys; presets; route; divider by message id |
+| **4** | Settings persistence + backup keys; presets; route; divider by message id — **covered in `memory.phase4.test.ts`** |
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner |
 | **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
 
-Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
@@ -934,7 +944,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | **1** | Types, persistence, ID cursors, Paths clone, legacy migration | **Done** (2026-12-07) |
 | **2** | Extract + patch curate + scheduler + rollback | **Done** (2026-12-07) |
 | **3** | Prompt injection + adjacent engines + Roadway no-op disposition | **Done** (2026-12-07) |
-| **4** | `/settings/memory` + quiet indicators | Pending |
+| **4** | `/settings/memory` + quiet indicators | **Done** (2026-12-07) |
 | **5** | Memory Card UI | Pending |
 | **6** | Prompt X-Ray + RP style (+ optional 6b workshop seed) | Pending |
 
@@ -971,7 +981,8 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | `src/services/memoryFoldService.ts` | 2 (done) |
 | `src/services/memorySchedulerService.ts` | 2 (done) |
 | `src/services/memoryPromptService.ts` | 3 (done) |
-| `src/screens/MemorySettingsScreen.tsx` | 4 |
+| `src/screens/MemorySettingsScreen.tsx` | 4 (done) |
+| `resolveMemorySyncDividerMessageId` / `applyMemoryBehaviorPreset` / `subscribeLiveFoldStatus` | 4 (done) |
 | Memory drawer components | 5 |
 | Prompt X-Ray + style settings | 6 |
 

@@ -54,14 +54,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul Phase 3 complete** — Living Memory prompt injection, joiner onboarding, group-react presence/history, lore precedence + optional memory haystack, Roadway no-op disposition. App product version remains **1.4.0** (no Memory Card / `/settings/memory` UI yet).
+**Phase:** **Memory overhaul Phase 4 complete** — `/settings/memory` hub, Sampling cleanup, quiet chat sync divider + live fold pulse + error retry. App product version remains **1.4.0** (no Memory Card UI yet — Phase 5).
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 3 — `memoryPromptService`; `ChatTurnService` §14 assembly; B5–B8 adjacent engines; Roadway disposition docs; tests **213**.
+**Last agent action:** Phase 4 — `MemorySettingsScreen`; Sampling “Memory engine →”; ChatScreen quiet indicators; divider/preset/live-status locks; tests **224**.
 
 ### Active focus
 
-**Next:** Memory **Phase 4** — `/settings/memory` hub + quiet chat indicators (divider / fold status). Spec: [`docs/memory-system.md`](docs/memory-system.md).
+**Next:** Memory **Phase 5** — Memory Card UI (Now / Canon / Episodes / Summarize·Undo·Re-run). Spec: [`docs/memory-system.md`](docs/memory-system.md) §17.
 
 ### What works today
 
@@ -84,10 +84,11 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Living Memory v2 data layer** — `memoryV2` on chats (Canon / Episodes / Now / `entityLabels`), message-ID cursors, Paths clone, heuristic legacy migration (legacy Scene/Ledger string retained)
 - **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
 - **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
+- **Living Memory settings + quiet UI (Phase 4)** — `/settings/memory` (model browse, sampling, cadence, budgets, presets, joiner, lore-scan); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
 
 ### What does NOT work yet / skipped
 
-- **Memory Card / `/settings/memory` / X-Ray** — Phases 4–6
+- **Memory Card / Prompt X-Ray / RP style** — Phases 5–6
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
@@ -122,12 +123,12 @@ src/
   db/           Dexie schema + trash table + change hooks for auto-sync
   sync/         Cloud sync (manual pull/push; includes trash; excludes images + font size)
   models/       chat (+ memoryV2), memorySummary (legacy), …
-  screens/      Workshop + library editors + ArchiveScreen
+  screens/      Workshop + library editors + ArchiveScreen + MemorySettingsScreen
   services/     archiveService, worldWorkshopBuilder, characterCardCodec,
                 chatTurnService, presenceService, chatContextService (legacy memory),
-                memoryCursor, memoryMigrationService,
+                memoryCursor (incl. sync divider resolve), memoryMigrationService,
                 memoryExtractService, memoryCurateService,
-                memoryFoldService, memorySchedulerService,
+                memoryFoldService (+ subscribeLiveFoldStatus), memorySchedulerService,
                 memoryPromptService (Phase 3 injection),
                 roadwayService (Paths brainstorming — NOT memory), …
   components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
@@ -141,5 +142,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Run **Memory Phase 4** (`/settings/memory` + quiet indicators) per the Phase 4 handoff prompt — no Phase 5+ work in the same session.
+1. Run **Memory Phase 5** (Memory Card UI) per the Phase 5 handoff prompt — no Phase 6 work in the same session.
 2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).

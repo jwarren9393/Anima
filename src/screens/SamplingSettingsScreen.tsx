@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import {
@@ -6,7 +7,6 @@ import {
   PresetRow,
   PresetSheet,
   SettingsField,
-  SettingsToggle,
 } from '../components/PresetPicker'
 import {
   CONTEXT_SIZE_PRESETS,
@@ -18,8 +18,11 @@ import {
   type ContextSettings,
   type SamplingSettings,
 } from '../services/settingsService'
+import { readReturnTo, settingsNavState } from '../utils/settingsNav'
 
 export function SamplingSettingsScreen() {
+  const location = useLocation()
+  const navState = settingsNavState(readReturnTo(location.state, '/'))
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
@@ -38,9 +41,10 @@ export function SamplingSettingsScreen() {
   const [presencePenalty, setPresencePenalty] = useState('0')
   const [repetitionPenalty, setRepetitionPenalty] = useState('')
   const [historyBudget, setHistoryBudget] = useState('4096')
-  const [autoSummarize, setAutoSummarize] = useState(false)
-  const [summarizeEvery, setSummarizeEvery] = useState('20')
-  const [keepRecent, setKeepRecent] = useState('10')
+  /** Kept for save-round-trip of legacy context keys; UX moved to /settings/memory. */
+  const [legacyAutoSummarize, setLegacyAutoSummarize] = useState(false)
+  const [legacySummarizeEvery, setLegacySummarizeEvery] = useState(20)
+  const [legacyKeepRecent, setLegacyKeepRecent] = useState(10)
 
   const applySampling = (s: SamplingSettings) => {
     setTemperature(String(s.temperature))
@@ -55,9 +59,9 @@ export function SamplingSettingsScreen() {
 
   const applyContext = (c: ContextSettings) => {
     setHistoryBudget(String(c.historyTokenBudget))
-    setAutoSummarize(c.autoSummarize)
-    setSummarizeEvery(String(c.summarizeEvery))
-    setKeepRecent(String(c.summarizeKeepRecent))
+    setLegacyAutoSummarize(c.autoSummarize)
+    setLegacySummarizeEvery(c.summarizeEvery)
+    setLegacyKeepRecent(c.summarizeKeepRecent)
   }
 
   useEffect(() => {
@@ -92,16 +96,6 @@ export function SamplingSettingsScreen() {
       setError('Context tokens must be between 512 and 32000.')
       return
     }
-    const every = Number(summarizeEvery)
-    if (!Number.isFinite(every) || every < 5 || every > 100) {
-      setError('Summarize every must be between 5 and 100 messages.')
-      return
-    }
-    const keep = Number(keepRecent)
-    if (!Number.isFinite(keep) || keep < 4 || keep > 40) {
-      setError('Keep recent must be between 4 and 40 messages.')
-      return
-    }
 
     setSaving(true)
     try {
@@ -119,11 +113,13 @@ export function SamplingSettingsScreen() {
         ),
         repetitionPenalty: repParsed,
       })
+      // Preserve legacy context summarize keys (read by getMemorySettings fallback)
+      // without exposing auto-summarize controls here anymore.
       await settingsService.saveContextSettings({
         historyTokenBudget: history,
-        autoSummarize,
-        summarizeEvery: every,
-        summarizeKeepRecent: keep,
+        autoSummarize: legacyAutoSummarize,
+        summarizeEvery: legacySummarizeEvery,
+        summarizeKeepRecent: legacyKeepRecent,
       })
       setStatus('Generation & context settings saved.')
     } finally {
@@ -156,8 +152,8 @@ export function SamplingSettingsScreen() {
 
       <p className="text-xs leading-relaxed text-anima-muted">
         These knobs shape how NanoGPT writes in every chat. Start with a preset,
-        then tweak one number at a time. Context size and summarization are
-        global too — they apply to all chats.
+        then tweak one number at a time. Living Memory cadence and fold model
+        live under Memory engine.
       </p>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
@@ -235,30 +231,17 @@ export function SamplingSettingsScreen() {
         help="Exact token budget for recent chat history. Presets fill this for you (2K / 4K / 8K / 16K)."
       />
 
-      <h2 className="text-sm font-semibold text-anima-text">
-        Memory summarization
-      </h2>
-      <p className="text-xs leading-relaxed text-anima-muted">
-        {FIELD_HELP.autoSummarize}
-      </p>
-      <SettingsToggle
-        label="Auto-summarize long chats"
-        subtitle="Updates each chat’s Memory summary after enough new messages"
-        checked={autoSummarize}
-        onChange={setAutoSummarize}
-      />
-      <SettingsField
-        label="Summarize every N messages (5–100)"
-        value={summarizeEvery}
-        onChange={setSummarizeEvery}
-        help={FIELD_HELP.summarizeEvery}
-      />
-      <SettingsField
-        label="Keep recent raw messages (4–40)"
-        value={keepRecent}
-        onChange={setKeepRecent}
-        help={FIELD_HELP.summarizeKeepRecent}
-      />
+      <h2 className="text-sm font-semibold text-anima-text">Memory</h2>
+      <Link
+        to="/settings/memory"
+        state={navState}
+        className="flex w-full items-center justify-between rounded-xl border border-anima-gold/40 px-4 py-3 text-sm text-anima-gold hover:bg-anima-gold/5"
+      >
+        <span>Memory engine →</span>
+        <span className="text-xs text-anima-muted">
+          Fold model, cadence, budgets
+        </span>
+      </Link>
 
       {presetOpen ? (
         <PresetSheet

@@ -29,7 +29,7 @@ Anima is built for people who want rich character roleplay without shipping thei
 
 ## Feature summary
 
-**Chat & roleplay** — Solo and group chats; streaming with Stop; swipes; edit / delete / rewind / branch; Continue, Regenerate, Rewrite; Impersonate / My line… (long-press **You**); Guide AI (long-press cast); Narrator and Director cards; presence / scene law; scene moods; Paths; group react; Author’s Note; per-chat persona and lore; memory summarize; Manage cast mid-chat (reorder, temporary NPCs, solo↔group); on send, `--` → — and `...` → … (optional auto-wrap `"dialogue"`).
+**Chat & roleplay** — Solo and group chats; streaming with Stop; swipes; edit / delete / rewind / branch; Continue, Regenerate, Rewrite; Impersonate / My line… (long-press **You**); Guide AI (long-press cast); Narrator and Director cards; presence / scene law; scene moods; Paths; group react; Author’s Note; per-chat persona and lore; Living Memory folds (quiet sync divider + Summarize now); Manage cast mid-chat (reorder, temporary NPCs, solo↔group); on send, `--` → — and `...` → … (optional auto-wrap `"dialogue"`).
 
 **Characters & personas** — SillyTavern-style JSON + PNG card import; categories; AI field wands (Quick expand / More detail / Deep fill); Consistency / Compact / Expand / Base on; AI card & persona builders; Generate avatar with model catalog + history; temporary NPCs; ~token badges.
 
@@ -84,7 +84,7 @@ Minimal chrome with a voice row above the composer (**You** + cast). Long-press 
 | **API & connection** | Key, credits, chat + image model catalogs |
 | **Personas / Characters / Lore** | Your library editors |
 | **Creation Center** | World workshops and export into playable chats |
-| **Generation / Global prompts / Collaborator / Builds** | Sampling, system prompts, wand notes, card-build model |
+| **Generation / Memory / Global prompts / Collaborator / Builds** | Sampling, Living Memory engine, system prompts, wand notes, card-build model |
 | **Appearance** | Theme Studio |
 | **Archive** | Soft-deleted chats, messages, cards, lore, workshops — restore or delete forever |
 | **Backup / Cloud sync / Data** | Local backup (incl. Archive), optional Worker sync, IndexedDB explainer |

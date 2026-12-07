@@ -21,6 +21,46 @@ export function indexOfMessageId(
   return messages.findIndex((m) => m.id === messageId)
 }
 
+/** Parse `msg_${ms}_…` timestamps; returns null when unparseable. */
+export function parseMessageIdTimestamp(
+  messageId: string | null | undefined,
+): number | null {
+  if (!messageId) return null
+  const match = /^msg_(\d+)/.exec(messageId)
+  if (!match) return null
+  const ts = Number(match[1])
+  return Number.isFinite(ts) ? ts : null
+}
+
+/**
+ * Quiet chat divider placement (§16 / Phase 4).
+ * If `coveredThroughMessageId` is still present → use it.
+ * If missing (delete/rewind mid-span) → latest surviving message whose id
+ * timestamp is ≤ the covered tip (or omit cleanly). Never throws.
+ */
+export function resolveMemorySyncDividerMessageId(
+  messages: ChatMessage[],
+  coveredThroughMessageId: string | null | undefined,
+): string | null {
+  if (!coveredThroughMessageId || messages.length === 0) return null
+  if (indexOfMessageId(messages, coveredThroughMessageId) >= 0) {
+    return coveredThroughMessageId
+  }
+  const coveredTs = parseMessageIdTimestamp(coveredThroughMessageId)
+  if (coveredTs == null) return null
+  let bestId: string | null = null
+  let bestTs = -Infinity
+  for (const m of messages) {
+    const ts = parseMessageIdTimestamp(m.id)
+    if (ts == null || ts > coveredTs) continue
+    if (ts >= bestTs) {
+      bestTs = ts
+      bestId = m.id
+    }
+  }
+  return bestId
+}
+
 /** True when candidateId appears at or before coveredThroughMessageId. */
 export function isMessageIdInCoveredRange(
   messages: ChatMessage[],

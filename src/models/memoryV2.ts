@@ -213,6 +213,68 @@ export const DEFAULT_MEMORY_SETTINGS: MemorySettings = {
   joinerOnboarding: 'public',
 }
 
+/**
+ * Behavior presets (§9.3 / Phase 4). Selecting a preset updates
+ * preset-driven defaults/guidance only — never clobbers `memoryModelId`
+ * unless the user taps Reset to defaults.
+ */
+export type MemoryBehaviorPresetMeta = {
+  id: MemoryBehaviorPresetId
+  name: string
+  description: string
+  /** Applied on select — must omit memoryModelId. */
+  defaults: Partial<Omit<MemorySettings, 'memoryModelId'>>
+}
+
+export const MEMORY_BEHAVIOR_PRESET_META: MemoryBehaviorPresetMeta[] = [
+  {
+    id: 'balanced_chronicle',
+    name: 'Balanced chronicle',
+    description:
+      'Keep plot threads and public world facts; moderate secret retention.',
+    defaults: {
+      behaviorPreset: 'balanced_chronicle',
+      autoFadeAfterFolds: 8,
+    },
+  },
+  {
+    id: 'strict_intrigue',
+    name: 'Strict intrigue',
+    description:
+      'Prefer private knownBy; keep secrets and promises longer; rarer public promotion.',
+    defaults: {
+      behaviorPreset: 'strict_intrigue',
+      autoFadeAfterFolds: 12,
+    },
+  },
+  {
+    id: 'light_adventure',
+    name: 'Light adventure',
+    description:
+      'Prefer locations, items, and goals; fade minor social promises faster.',
+    defaults: {
+      behaviorPreset: 'light_adventure',
+      autoFadeAfterFolds: 5,
+    },
+  },
+]
+
+/** Apply a behavior preset without changing the selected memory model. */
+export function applyMemoryBehaviorPreset(
+  current: MemorySettings,
+  presetId: MemoryBehaviorPresetId,
+): MemorySettings {
+  const meta = MEMORY_BEHAVIOR_PRESET_META.find((p) => p.id === presetId)
+  if (!meta) {
+    return { ...current, behaviorPreset: presetId }
+  }
+  return {
+    ...current,
+    ...meta.defaults,
+    memoryModelId: current.memoryModelId,
+  }
+}
+
 /** Alias table for Pass 2 resolution: lower(name|nickname) → EntityId */
 export type EntityAliasTable = Record<string, EntityId>
 
