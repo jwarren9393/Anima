@@ -1,10 +1,11 @@
 # Anima PWA — Project Reference
 
 > **Purpose:** Encyclopedia for this standalone PWA repo.
-> Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
+> Flutter Anima (build 83) remains a separate repo — **one-way** behavior/import reference only (no Flutter round-trip requirement).
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
+> **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 151 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
+**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 151 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 0 done
 
 ---
 
@@ -28,6 +29,7 @@
 15. [Build, launch, deploy](#15-build-and-launch)
 16. [Known limits](#16-known-limits)
 17. [Related documents](#17-related-documents)
+18. [Living Memory overhaul](#18-living-memory-overhaul)
 
 ---
 
@@ -44,16 +46,19 @@ Private, personal AI character roleplay chat — same product as Flutter Anima �
 
 ## 2. Relationship to Flutter Anima
 
-`
+```
 Flutter Anima (jwarren9393/Anima)     Anima PWA (jwarren9393/Anima-PWA)
 ───────────────────────────────       ────────────────────────────────
 lib/services/*.dart            ──►    src/services/*.ts
 Documents/Anima JSON           ──►    Dexie documents + blobs
-.anima-backup                  ◄──►   identical anima_backup_v1
-`
+.anima-backup (build 83)       ──►    one-way import (anima_backup_v1)
+                                      (no required export back to Flutter)
+```
 
 - Separate folders and GitHub repos. PWA is **not** nested under Flutter anymore.
+- **Anima PWA is the sole primary product.** Keep **one-way** restore of Flutter / pre-overhaul `anima_backup_v1` backups. Two-way round-trip compatibility with Flutter build 83 is **explicitly dropped**.
 - **Never port Living World** (removed on Flutter main).
+- Living Memory v2 (`memoryV2`) is PWA-native; see [docs/memory-system.md](docs/memory-system.md).
 
 ---
 
@@ -96,6 +101,7 @@ eact-router-dom 7 |
   wrangler.toml           → anima (serves dist/)
   worker/                 → anima-sync Worker + wrangler.toml
   docs/cloudflare-setup.md
+  docs/memory-system.md   Living Memory & RP engine engineering spec
   vite.config.ts
   src/
     db/                   Dexie schema + local-change hooks
@@ -284,17 +290,19 @@ Library editors: CRUD + JSON import (characters / personas / lore); ~token badge
 
 ## 13. Prompt assembly (Phase 2–3)
 
-`ChatTurnService.buildApiMessages` mirrors Flutter `_buildApiMessages` order:
+`ChatTurnService.buildApiMessages` currently mirrors Flutter `_buildApiMessages` order:
 
-1. **System** — `PromptBuilder.buildSystemPrompt`
-2. **Memory** — filtered via `PresenceService` + format block
+1. **System** — `PromptBuilder.buildSystemPrompt` (includes static Lorebook world info)
+2. **Memory** — legacy Scene/Ledger/`[pin]` via `memorySummary`, filtered by `PresenceService`
 3. **Catch-up** — `buildCatchUpBlock` when `castJoinedAt` &gt; 0
-4. **History** — `ChatContextService.selectHistory` + presence filter (narrator/director omitted; late law instead)
+4. **History** — `ChatContextService.selectHistory` (index `memoryCoveredCount`) + presence filter (narrator/director omitted; late law instead)
 5. **Nudges** — continue / impersonate / character guide
 6. **Post-history** — includes `AuthorsNoteComposer.effectiveNote` (moods + manual + vocabulary law)
 7. **Late law** — `NarratorService.activeSceneLawBlock` (solo or **group** with movement deltas / backdrop) + Director + PLAYER GUIDE
 
-Supporting: `LorebookService`, memory Scene/Ledger/`[pin]`, `RoadwayService`, `GroupReplyService`, `ReplyRewriteService`, `autoWrapDialogue`, `speakerPrefix`, `ExplicitSceneGuidance`, `observableRpTextForOthers`.
+Supporting: `LorebookService`, legacy memory summarize, `RoadwayService` (**Paths brainstorming only — not memory**), `GroupReplyService`, `ReplyRewriteService`, `autoWrapDialogue`, `speakerPrefix`, `ExplicitSceneGuidance`, `observableRpTextForOthers`.
+
+**Target Living Memory assembly** (Phases 1–3): see [docs/memory-system.md](docs/memory-system.md) §14 — Live Messages & Active Scene Law &gt; Living Memory &gt; Static Lorebook.
 
 ---
 
@@ -346,5 +354,19 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 |------|---------|
 | [`AGENTS.md`](AGENTS.md) | PWA agent status / roadmap |
 | [`README.md`](README.md) | PWA user guide |
-| [`../PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) | Flutter build 83 encyclopedia (behavior contract) |
-| [`../AGENTS.md`](../AGENTS.md) | Flutter agent doc — do not edit on this branch |
+| [`docs/memory-system.md`](docs/memory-system.md) | **Canonical** Living Memory & RP engine engineering spec |
+| [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md) | Hosting + sync Worker setup |
+| Flutter `PROJECT_REFERENCE.md` / `AGENTS.md` (separate repo) | Build 83 behavior reference only — do not edit from this repo |
+
+---
+
+## 18. Living Memory overhaul
+
+| Item | Detail |
+|------|--------|
+| Spec | [`docs/memory-system.md`](docs/memory-system.md) |
+| Phase 0 | **Done** — codebase audit, Roadway disposition (keep decoupled), full design contracts |
+| Phase 1 next | `memoryV2` types + persistence, message-ID cursors, Paths deep-clone, legacy migration |
+| Replace | Scene / Ledger / `[pin]` markdown memory |
+| Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |
+| Roadway | Paths player-option brainstorming only; not part of memory pipeline |

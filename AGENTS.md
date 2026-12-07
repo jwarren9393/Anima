@@ -7,7 +7,8 @@
 >
 > **Full encyclopedia:** [`PROJECT_REFERENCE.md`](PROJECT_REFERENCE.md)  
 > **Front-facing README:** [`README.md`](README.md) (product name for visitors: **Anima**)  
-> **Cloudflare:** [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md)
+> **Cloudflare:** [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md)  
+> **Living Memory / RP engine (active):** [`docs/memory-system.md`](docs/memory-system.md)
 >
 > This repo is **standalone** and is the active Anima product. Do **not** edit legacy Flutter living docs from here.
 
@@ -19,7 +20,7 @@
 
 | Item | Value |
 |------|--------|
-| Product behavior source | Flutter Anima build **83** |
+| Product behavior source | Flutter Anima build **83** (**one-way** import / behavior reference only) |
 | Stack | React / Vite / Tailwind / Dexie / vite-plugin-pwa / Vitest |
 | AI backend | [NanoGPT API](https://docs.nano-gpt.com/) |
 | Persistence | Dexie → IndexedDB (`anima_pwa`) |
@@ -35,6 +36,8 @@ Auth: `Authorization: Bearer <API_KEY>`
 
 SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World.
 
+**Platform stance:** Anima PWA is the sole primary product. Preserve **one-way** compatibility with Flutter build 83 / `anima_backup_v1` backups (import + non-destructive legacy memory migration). **Do not** require two-way round-trip export back to Flutter.
+
 ---
 
 ## Strict project rules
@@ -43,17 +46,22 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 2. API keys in IndexedDB via `ApiKeyService` — never in source, backups, sync snapshots, or git.
 3. Cloud sync never includes API key, sync credentials, avatars, or chat backgrounds.
 4. After meaningful work, update living docs in **this** repo.
-5. Prefer build-83 behavior; do not invent new prompt rules.
+5. Prefer build-83 behavior for ported UX; Living Memory work follows [`docs/memory-system.md`](docs/memory-system.md) (full replacement of Scene/Ledger/`[pin]`).
 6. Deploy app Worker with `npm run deploy`; sync Worker with `npm run deploy:sync`.
+7. Memory overhaul: **one phase at a time**; verify with `npm test` && `npm run build`; commit & push; emit next-phase handoff prompt.
 
 ---
 
 ## Current status
 
-**Phase:** **1.4.0** — Manual Pull / Push cloud sync + full mirror.
+**Phase:** **Memory overhaul Phase 0 complete** — Living design spec authored. App product version remains **1.4.0** until a later memory phase ships user-facing code.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Shipped **1.4.0** — cloud sync is now manual Pull / Push (no auto-sync); syncs everything (documents, settings, Archive) except API key, sync creds, avatars, chat backgrounds, and font size (textScale). Tests **151**.
+**Last agent action:** Phase 0 — audited prompt/memory/presence/narrator/lore/group/cast/Paths/Roadway/backup/sync; locked Roadway disposition (decoupled Paths brainstorming); wrote [`docs/memory-system.md`](docs/memory-system.md); recorded one-way Flutter stance. Tests still **151** (no `src/` feature changes).
+
+### Active focus
+
+**Next:** Memory **Phase 1** — TypeScript models, `memoryV2` persistence, message-ID cursors, Paths deep-clone, non-destructive legacy migration. Spec: [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -73,13 +81,16 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Field wands** — tap opens Quick expand / More detail / Deep fill + custom guidance (lore, character, persona)
 - **Sticky headers** — back/title/menu bars stay visible while scrolling
 - **API catalog** — category/context/provider/browse filters remembered; All providers under a category; browse **Show more** on descriptions + **Copy** model id
+- **Legacy memory (pre-overhaul)** — Scene/Ledger/`[pin]` markdown + index cursor still in production until Phases 1–3 land
 
 ### What does NOT work yet / skipped
 
+- **Living Memory v2** (Canon / Episodes / Now / dedicated memory model) — Phase 0 spec only
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
 - Archive auto-expiry; lore-entry / category / avatar-only soft-delete (v1 skipped)
+- Two-way Flutter backup round-trip — **dropped** (one-way import only)
 
 ---
 
@@ -94,9 +105,11 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 | **4** | Manage cast polish / chat copies | **Cast done** (1.2.0); copies **skipped** |
 | **5** | Avatar polish / storybook | **Avatar done** (1.2.0); storybook **skipped** |
 
-**Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules.
+**Active eng track:** Living Memory & RP engine — Phases 0–6 in [`docs/memory-system.md`](docs/memory-system.md).
 
-**Behavior contract:** Flutter Anima build 83 (`C:\Users\Jay\Git and Cursor\Git Repos\Anima`).
+**Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules outside the memory/RP-engine spec.
+
+**Behavior contract:** Flutter Anima build 83 (`C:\Users\Jay\Git and Cursor\Git Repos\Anima`) for ported UX; memory v2 follows this repo’s memory spec.
 
 ---
 
@@ -107,16 +120,20 @@ src/
   db/           Dexie schema + trash table + change hooks for auto-sync
   sync/         Cloud sync (manual pull/push; includes trash; excludes images + font size)
   screens/      Workshop + library editors + ArchiveScreen
-  services/     archiveService, worldWorkshopBuilder, characterCardCodec, …
+  services/     archiveService, worldWorkshopBuilder, characterCardCodec,
+                chatTurnService, presenceService, chatContextService (legacy memory),
+                roadwayService (Paths brainstorming — NOT memory), …
   components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
+docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonical)
 ```
 
 ---
 
 ## Next actions
 
-1. Continue owner quirk pass if more UI/behavior fixes turn up (Archive is live).
-2. Continue product work in **this** folder only (Flutter Anima is separate).
+1. **Owner review** of [`docs/memory-system.md`](docs/memory-system.md) (Phase 0 gate).
+2. After approval: run **Memory Phase 1** (schema, message-ID cursors, Paths clone, legacy migration) per the Phase 1 handoff prompt — no Phase 2+ work in the same session.
+3. Continue product work in **this** folder only (Flutter Anima is separate / import-only).
