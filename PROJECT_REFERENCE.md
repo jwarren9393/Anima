@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 170 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 1 done
+**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 187 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 2 done
 
 ---
 
@@ -309,11 +309,11 @@ Supporting: `LorebookService`, legacy memory summarize, `RoadwayService` (**Path
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 170 tests
+npm test          # Vitest — 187 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` (Living Memory v2 data layer).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` + `memory.phase2.test.ts` (Living Memory fold engine).
 
 ---
 
@@ -367,7 +367,8 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Spec | [`docs/memory-system.md`](docs/memory-system.md) |
 | Phase 0 | **Done** — audit, Roadway decoupled, full contracts + edge polish (`entityLabels`/B14, Episode visibility, superseded exclusion, X-Ray ring ≤25 in RAM only) |
 | Phase 1 | **Done** — `src/models/memoryV2.ts`, `memoryCursor`, `memoryMigrationService`; additive `ChatSession.memoryV2`; Paths deep-clone + cursor repair; heuristic Scene/Ledger → seed; backup/sync keys |
-| Phase 2 next | Pass 1 extract + Pass 2 patch curate + scheduler + rollback |
+| Phase 2 | **Done** — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent wiring; Narrator-jump boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only |
+| Phase 3 next | Prompt injection (`memoryPromptService`) + adjacent engines + Roadway no-op disposition |
 | Replace | Scene / Ledger / `[pin]` markdown memory (prompt path still legacy until Phase 3) |
 | Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |
 | Roadway | Paths player-option brainstorming only; not part of memory pipeline |

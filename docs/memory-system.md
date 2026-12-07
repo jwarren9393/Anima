@@ -1,6 +1,6 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **1 complete** (types, persistence, ID cursors, Paths clone, legacy migration). Phases 2–6 not started.  
+> **Status:** Phase **2 complete** (Pass 1 extract, Pass 2 patch curate, scheduler, rollback). Phases 3–6 not started.  
 > **Last updated:** 2026-12-07  
 > **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
@@ -447,7 +447,7 @@ Legacy `context_auto_summarize` / `context_summarize_every` / `context_summarize
 
 ## 8. Pass 1 — Extract
 
-**Service (Phase 2):** `memoryExtractService`
+**Service (Phase 2 done):** `memoryExtractService`
 
 ### 8.1 Input chunk construction
 
@@ -526,7 +526,7 @@ Chunk (oldest → newest), each line:
 
 ## 9. Pass 2 — Patch Curate
 
-**Service (Phase 2):** `memoryCurateService`
+**Service (Phase 2 done):** `memoryCurateService`
 
 ### 9.1 Compact Canon index sent to the model
 
@@ -596,19 +596,21 @@ Episodes are **scene/plot summaries**, not Canon secrets. Visibility controls *w
 
 ## 10. Patch applier & rollback
 
-**Service (Phase 2):** part of `memoryCurateService` / `memoryFoldService`
+**Service (Phase 2 done):** `memoryCurateService` (applier) + `memoryFoldService` (orchestrate / rollback)
 
 ### 10.1 Apply algorithm
 
 1. Snapshot current `{ canon, episodes, now, coveredThroughMessageId, foldCount }` → `lastFoldSnapshot`.
 2. Resolve all name tokens in ops through `EntityAliasTable` → EntityIds.
-3. Apply ops in order; each op must reference existing ids unless `add_fact` / `append_episode`.
-4. `add_known_by`: union; if becoming everyone-who-matters is still not `'public'` unless op says so.
-5. `remove_known_by`: if empty after remove → reject op or coerce to fade (prefer reject).
-6. Run auto-fade: `open` + `importance <= 2` + `foldCount - lastMentionedFold >= autoFadeAfterFolds` + not `userBoosted` → `faded`.
-7. Prune oversized faded trivia if over compact cap.
-8. Only then set `coveredThroughMessageId` to fold end message id; `foldCount += 1`; clear `dirtySinceMessageId` if dirty ≤ covered.
-9. Persist chat atomically.
+3. **Unknown NPC auto-registration (Phase 2 lock):** If Pass 1/Pass 2 references a valid new named NPC not yet in the alias table, deterministically mint `npc:<slug>` and `upsertEntityLabel` — never drop/reject the fact solely for an unknown name.
+4. Apply ops in order; each op must reference existing ids unless `add_fact` / `append_episode`.
+5. `add_known_by`: union; if becoming everyone-who-matters is still not `'public'` unless op says so.
+6. `remove_known_by`: if empty after remove → reject op or coerce to fade (prefer reject).
+7. **`supersede_fact` linkage (Phase 2 lock):** Applier assigns/preserves the replacement fact’s `id`, then writes `status: 'superseded'` + `supersededById` on the old fact so the audit trail stays intact.
+8. Run auto-fade: `open` + `importance <= 2` + `foldCount - lastMentionedFold >= autoFadeAfterFolds` + not `userBoosted` → `faded`.
+9. Prune oversized faded trivia if over compact cap (`MAX_FADED_SUPERSEDED_FACTS`).
+10. Only then set `coveredThroughMessageId` to fold end message id; `foldCount += 1`; clear `dirtySinceMessageId` if dirty ≤ covered.
+11. Persist chat atomically.
 
 ### 10.2 Manual ops API
 
@@ -646,13 +648,15 @@ If `memory_auto_fold_narrator` is on:
 1. Enqueue background fold with `reason: 'narrator_scene' | 'narrator_time_jump'`.
 2. Fold closes prior stretch → `append_episode`, `update_now`, Pass 2 time-sensitive re-evaluation when `timeJump`.
 
+**Narrator jump vs `keepRecent` (Phase 2 lock):** When a Narrator scene-change or time-jump triggers an auto-fold, the fold end is the **Narrator anchor message itself** — not `messages.length - keepRecent`. Pre-jump messages must not be stranded inside the live tail; cadence folds still respect `keepRecent`.
+
 Live chat history still **omits** Narrator/Director cards in favor of Late Law; memory fold input **includes** them.
 
 ---
 
 ## 12. Background scheduler
 
-**Service (Phase 2):** `memorySchedulerService`
+**Service (Phase 2 done):** `memorySchedulerService`
 
 | Rule | Detail |
 |------|--------|
@@ -660,9 +664,10 @@ Live chat history still **omits** Narrator/Director cards in favor of Late Law; 
 | Concurrency | One active fold per `chatId`; coalesce requests |
 | Chat switch / delete | Abort or discard result if session gone / id mismatch |
 | UX | Non-blocking; no modal; optional quiet status on Memory control; error → quiet retry badge only |
-| Model | Dedicated memory model + memory sampling; never block `ChatTurnService` send path |
+| Model | Dedicated memory model + memory sampling (`getMemorySettings`); never block `ChatTurnService` send path |
+| Transient `'running'` | Active fold status lives **in RAM only** (`liveFoldStatus` / scheduler inflight). `chatMemoryStateToJson` never writes `lastRun.state === 'running'`; `FromJson` clears stale `'running'` so reload/sync cannot leave a stuck badge |
 
-Legacy `maybeAutoSummarize` in `ChatScreen` is replaced by the scheduler (Phase 2/3 wiring).
+`ChatScreen` wires cadence + Narrator + Summarize Now through the scheduler. Legacy markdown summarize remains only when both `memoryV2` and legacy `memorySummary` are absent.
 
 ---
 
@@ -899,13 +904,13 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 | Phase | Must cover |
 |-------|------------|
 | **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; Flutter backup import; non-destructive migration round-trip; backup/sync `memoryV2` compact; `entityLabels` survives reload without overrides (B14); seed Episode defaults `public` |
-| **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock |
+| **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock — **covered in `memory.phase2.test.ts`** |
 | **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression |
 | **4** | Settings persistence + backup keys; presets; route; divider by message id |
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner |
 | **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
 
-Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
@@ -915,7 +920,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. Each ph
 |-------|------|--------|
 | **0** | Audit + this spec + living doc links + edge-case polish (`entityLabels`, Episode visibility, superseded exclusion, X-Ray ring) + commit/push | **Done** (2026-12-07) |
 | **1** | Types, persistence, ID cursors, Paths clone, legacy migration | **Done** (2026-12-07) |
-| **2** | Extract + patch curate + scheduler + rollback | Pending |
+| **2** | Extract + patch curate + scheduler + rollback | **Done** (2026-12-07) |
 | **3** | Prompt injection + adjacent engines + Roadway no-op disposition | Pending |
 | **4** | `/settings/memory` + quiet indicators | Pending |
 | **5** | Memory Card UI | Pending |
@@ -949,10 +954,10 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. Each ph
 | `src/models/memoryV2.ts` | 1 (done) |
 | `src/services/memoryCursor.ts` | 1 (done) |
 | `src/services/memoryMigrationService.ts` | 1 (done) |
-| `src/services/memoryExtractService.ts` | 2 |
-| `src/services/memoryCurateService.ts` | 2 |
-| `src/services/memoryFoldService.ts` | 2 |
-| `src/services/memorySchedulerService.ts` | 2 |
+| `src/services/memoryExtractService.ts` | 2 (done) |
+| `src/services/memoryCurateService.ts` | 2 (done) |
+| `src/services/memoryFoldService.ts` | 2 (done) |
+| `src/services/memorySchedulerService.ts` | 2 (done) |
 | `src/services/memoryPromptService.ts` | 3 |
 | `src/screens/MemorySettingsScreen.tsx` | 4 |
 | Memory drawer components | 5 |

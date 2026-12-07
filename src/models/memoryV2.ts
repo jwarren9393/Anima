@@ -289,6 +289,9 @@ export function newEpisodeId(): string {
   return `ep_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** Compact prune cap for faded/superseded trivia (Invariant 7 / §10). */
+export const MAX_FADED_SUPERSEDED_FACTS = 80
+
 const CANON_TYPES = new Set<CanonFactType>([
   'relationship',
   'event',
@@ -556,7 +559,8 @@ export function chatMemoryStateFromJson(
     state.lastFoldSnapshot = parseFoldSnapshot(obj.lastFoldSnapshot, nowIso)
   }
   const lastRun = parseLastRun(obj.lastRun)
-  if (lastRun) state.lastRun = lastRun
+  // Never keep a stuck 'running' from a prior tab/reload (§ Phase 2 lock).
+  if (lastRun && lastRun.state !== 'running') state.lastRun = lastRun
   const migrated = asString(obj.migratedFromLegacyAt).trim()
   if (migrated) state.migratedFromLegacyAt = migrated
 
@@ -581,7 +585,8 @@ export function chatMemoryStateToJson(
   if (state.lastFoldSnapshot != null) {
     out.lastFoldSnapshot = state.lastFoldSnapshot
   }
-  if (state.lastRun && state.lastRun.state !== 'idle') {
+  // Persist errors only — never write transient 'running' to IndexedDB/sync.
+  if (state.lastRun?.state === 'error') {
     out.lastRun = state.lastRun
   }
   if (state.migratedFromLegacyAt) {

@@ -54,14 +54,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul Phase 1 complete** — `memoryV2` types/persistence, message-ID cursors, Paths deep-clone, non-destructive legacy migration. App product version remains **1.4.0** (no user-facing Memory Card / fold engine yet).
+**Phase:** **Memory overhaul Phase 2 complete** — Pass 1 extract, Pass 2 patch curate, background scheduler, rollback/Undo/Re-run. App product version remains **1.4.0** (no Memory Card / prompt injection / `/settings/memory` UI yet).
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 1 — `src/models/memoryV2.ts`, `memoryCursor` / `memoryMigrationService`, ChatSession `memoryV2?` serialize, Paths `branchFrom` clone+repair, dirty-on-edit/delete/rewind, backup preference keys + settings helpers. Tests **170**.
+**Last agent action:** Phase 2 — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent scheduler wiring; Narrator-jump fold boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only. Tests **187**.
 
 ### Active focus
 
-**Next:** Memory **Phase 2** — Pass 1 extract + Pass 2 patch curate + background scheduler + rollback. Spec: [`docs/memory-system.md`](docs/memory-system.md).
+**Next:** Memory **Phase 3** — prompt injection (`memoryPromptService`) + adjacent engines (joiner / group presence / lore precedence) + Roadway no-op disposition. Spec: [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -82,11 +82,12 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Sticky headers** — back/title/menu bars stay visible while scrolling
 - **API catalog** — category/context/provider/browse filters remembered; All providers under a category; browse **Show more** on descriptions + **Copy** model id
 - **Living Memory v2 data layer** — `memoryV2` on chats (Canon / Episodes / Now / `entityLabels`), message-ID cursors, Paths clone, heuristic legacy migration (legacy Scene/Ledger string retained)
-- **Legacy memory UI / auto-summarize** — Scene/Ledger/`[pin]` markdown + index cursor still drive prompts until Phases 2–3 land
+- **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
+- **Legacy memory prompt path** — Scene/Ledger/`[pin]` markdown still injected into turns until Phase 3 lands prompt injection
 
 ### What does NOT work yet / skipped
 
-- **Living Memory fold engine** (Pass 1/2 LLM, scheduler, prompt injection, Memory Card, `/settings/memory`) — Phase 1 storage only
+- **Living Memory prompt injection / Memory Card / `/settings/memory` / X-Ray** — Phases 3–6
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
@@ -125,6 +126,8 @@ src/
   services/     archiveService, worldWorkshopBuilder, characterCardCodec,
                 chatTurnService, presenceService, chatContextService (legacy memory),
                 memoryCursor, memoryMigrationService,
+                memoryExtractService, memoryCurateService,
+                memoryFoldService, memorySchedulerService,
                 roadwayService (Paths brainstorming — NOT memory), …
   components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
@@ -137,5 +140,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Run **Memory Phase 2** (extract + patch curate + scheduler + rollback) per the Phase 2 handoff prompt — no Phase 3+ work in the same session.
+1. Run **Memory Phase 3** (prompt injection + adjacent engines + Roadway no-op) per the Phase 3 handoff prompt — no Phase 4+ work in the same session.
 2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).

@@ -63,6 +63,7 @@ import {
   markDirtyIfCovered,
   withRepairedMemoryAfterTruncate,
 } from '../services/memoryCursor'
+import { memorySchedulerService } from '../services/memorySchedulerService'
 
 type ComposerVoice =
   | { kind: 'you' }
@@ -165,6 +166,13 @@ export function ChatScreen() {
     scrollToBottom(streaming ? 'auto' : 'smooth')
   }, [session?.messages.length, streaming, scrollToBottom])
 
+  // Bind cast/persona for background Living Memory folds.
+  useEffect(() => {
+    if (!session?.id || !persona || !participants.length) return
+    memorySchedulerService.bindChat(session.id, participants, persona)
+    return () => memorySchedulerService.unbindChat(session.id)
+  }, [session?.id, persona, participants])
+
   const persist = async (next: ChatSession) => {
     const saved = await chatService.saveChat(next)
     setSession(saved)
@@ -183,7 +191,21 @@ export function ChatScreen() {
     window.setTimeout(() => setLoreToast(''), 2500)
   }
 
+  /** Living Memory v2 scheduler (silent). Legacy markdown only if memoryV2 absent. */
   const maybeAutoSummarize = async (current: ChatSession) => {
+    if (!persona || !participants.length) return current
+
+    if (current.memoryV2 || (current.memorySummary ?? '').trim()) {
+      // Prefer v2 path: migrate-on-fold + background cadence (non-blocking).
+      memorySchedulerService.maybeScheduleAfterTurn({
+        session: current,
+        cast: participants,
+        persona,
+      })
+      return current
+    }
+
+    // Legacy fallback — chats with neither memoryV2 nor legacy summary.
     const ctx = await settingsService.getContextSettings()
     if (!ctx.autoSummarize) return current
     const covered = current.memoryCoveredCount ?? 0
@@ -194,11 +216,10 @@ export function ChatScreen() {
     const chunk = current.messages.slice(covered, end)
     if (!chunk.length) return current
     const speaker = participants[0]
-    if (!speaker || !persona) return current
+    if (!speaker) return current
     try {
       const key = await apiKeyService.getApiKey()
       if (!key) return current
-      const baseUrl = await settingsService.getChatBaseUrl()
       const sampling = await settingsService.getSampling()
       const msgs = contextService.buildSummarizeMessages({
         chunk,
@@ -209,7 +230,7 @@ export function ChatScreen() {
       })
       void key
       const generated = await nanoGptService.complete({
-        baseUrl,
+        baseUrl: await settingsService.getChatBaseUrl(),
         model: await settingsService.getModel(),
         messages: msgs,
         sampling: { ...sampling, maxTokens: 800, temperature: 0.3 },
@@ -232,6 +253,29 @@ export function ChatScreen() {
     if (!session || !persona) return
     setMenu(null)
     setError('')
+
+    if (session.memoryV2 || (session.memorySummary ?? '').trim()) {
+      // Silent background fold — no streaming lock / toast spam.
+      void memorySchedulerService
+        .summarizeNow({
+          chatId: session.id,
+          cast: participants,
+          persona,
+          session,
+        })
+        .then(async (result) => {
+          if (result.ok && result.skipped && result.reason === 'nothing_to_fold') {
+            setError('Nothing new to summarize yet — keep chatting first.')
+          } else if (result.ok && !result.skipped) {
+            const fresh = await chatService.findChatById(session.id)
+            if (fresh) setSession(fresh)
+          }
+          // Failures stay quiet (retry badge later in Phase 4/5).
+        })
+      return
+    }
+
+    // Legacy fallback when memoryV2 absent and no legacy summary seed.
     const ctx = await settingsService.getContextSettings()
     const covered = session.memoryCoveredCount ?? 0
     const end = Math.max(0, session.messages.length - ctx.summarizeKeepRecent)
@@ -797,17 +841,23 @@ export function ChatScreen() {
 
   const postNarrator = async (text: string) => {
     const trimmed = applySmartComposerPunctuation(text.trim())
-    if (!session || !trimmed) return
+    if (!session || !trimmed || !persona) return
     const msg: ChatMessage = {
       id: newMessageId(),
       role: 'narrator',
       text: trimmed,
     }
-    await persist({
+    const next = await persist({
       ...session,
       messages: [...session.messages, msg],
     })
     setMenu(null)
+    memorySchedulerService.maybeScheduleAfterNarrator({
+      session: next,
+      narratorMessageId: msg.id,
+      cast: participants,
+      persona,
+    })
   }
 
   const generateGroupBeat = async (options: {
@@ -881,7 +931,10 @@ export function ChatScreen() {
       } else {
         msgs.push(beat)
       }
-      await persist({ ...session, messages: msgs })
+      const next = await persist({ ...session, messages: msgs })
+      if (persona) {
+        void maybeAutoSummarize(next)
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Group react failed')
     } finally {
