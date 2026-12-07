@@ -45,6 +45,7 @@ import {
   PERSONA_REWRITE_RETRY_USER,
   type PersonaWandField,
 } from '../services/personaCollaborator'
+import { archiveService } from '../services/archiveService'
 import { personaService } from '../services/personaService'
 import { settingsService } from '../services/settingsService'
 import { estimateTokens } from '../utils/tokenEstimate'
@@ -162,8 +163,8 @@ export function PersonaEditScreen() {
 
   const remove = async () => {
     if (!draft || isNew) return
-    if (!window.confirm(`Delete ${draft.name}?`)) return
-    await personaService.delete(draft.id)
+    if (!window.confirm(`Delete ${draft.name}? It will move to Archive.`)) return
+    await archiveService.archivePersona(draft.id)
     navigate('/settings/personas', { replace: true })
   }
 

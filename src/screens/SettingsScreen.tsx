@@ -101,6 +101,13 @@ export function SettingsScreen() {
           subtitle="IndexedDB in this browser (no folder picker)"
         />
         <SettingsTile
+          to="/settings/archive"
+          state={navState}
+          icon="🗑"
+          title="Archive"
+          subtitle="Restore or permanently delete soft-deleted items"
+        />
+        <SettingsTile
           to="/settings/appearance"
           state={navState}
           icon="🎨"
@@ -123,8 +130,9 @@ export function SettingsScreen() {
       </SettingsSection>
 
       <p className="px-1 pt-4 text-xs text-anima-muted">
-        NanoGPT key is stored in IndexedDB on this device. Backups and cloud sync
-        never include the key, avatars, or chat backgrounds.
+        NanoGPT key is stored in IndexedDB on this device. Backups never include
+        the key; cloud sync never includes the key, Archive, avatars, or chat
+        backgrounds.
       </p>
     </div>
   )

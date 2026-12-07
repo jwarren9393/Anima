@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { useNavigate } from 'react-router-dom'
+import { archiveService } from '../services/archiveService'
 import {
   workshopService,
   type WorldWorkshopSummary,
@@ -48,8 +49,13 @@ export function CreationCenterScreen() {
   }
 
   const remove = async (id: string, title: string) => {
-    if (!window.confirm(`Delete workshop “${title}”?`)) return
-    await workshopService.delete(id)
+    if (
+      !window.confirm(
+        `Delete workshop “${title}”? It will move to Archive.`,
+      )
+    )
+      return
+    await archiveService.archiveWorkshop(id)
     await reload()
   }
 

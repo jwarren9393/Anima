@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { BlobRow, DocumentRow, KvRow } from './schema'
+import type { BlobRow, DocumentRow, KvRow, TrashItem } from './schema'
 
 /**
  * Offline-first Anima library.
@@ -7,11 +7,13 @@ import type { BlobRow, DocumentRow, KvRow } from './schema'
  * - `kv` — API key + settings preference strings (Flutter SettingsStore keys)
  * - `documents` — raw JSON/txt library files for backup compatibility
  * - `blobs` — avatars + chat backgrounds (local only — never cloud-synced)
+ * - `trash` — soft-deleted items (local Archive; backed up, never cloud-synced)
  */
 export class AnimaDatabase extends Dexie {
   kv!: EntityTable<KvRow, 'key'>
   documents!: EntityTable<DocumentRow, 'name'>
   blobs!: EntityTable<BlobRow, 'id'>
+  trash!: EntityTable<TrashItem, 'id'>
 
   constructor(name = 'anima_pwa') {
     super(name)
@@ -19,6 +21,9 @@ export class AnimaDatabase extends Dexie {
       kv: 'key',
       documents: 'name, updatedAt',
       blobs: 'id, kind, fileName, updatedAt',
+    })
+    this.version(2).stores({
+      trash: 'id, kind, deletedAt',
     })
 
     this.documents.hook('creating', (_key, obj: { updatedAt?: unknown }, tx) => {

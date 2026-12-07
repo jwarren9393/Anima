@@ -28,6 +28,7 @@ import {
   mergeKeywords,
 } from '../services/loreCollaborator'
 import { settingsService } from '../services/settingsService'
+import { archiveService } from '../services/archiveService'
 import {
   worldInfoService,
   type GlobalLorebook,
@@ -125,9 +126,13 @@ export function LorebookEditScreen() {
 
   const remove = async () => {
     if (!draft) return
-    if (!window.confirm(`Delete lorebook “${draft.book.name || 'Untitled'}”?`))
+    if (
+      !window.confirm(
+        `Delete lorebook “${draft.book.name || 'Untitled'}”? It will move to Archive.`,
+      )
+    )
       return
-    await worldInfoService.delete(draft.id)
+    await archiveService.archiveLorebook(draft.id)
     navigate('/settings/lore', { replace: true })
   }
 

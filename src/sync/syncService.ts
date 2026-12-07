@@ -1,13 +1,17 @@
 import { useSyncExternalStore } from 'react'
 import { db, type AnimaDatabase } from '../db/animaDb'
-import { isSyncReady, normalizeWorkerUrl } from './config'
+import { normalizeWorkerUrl } from './config'
 import { loadSyncConfig, saveSyncConfig } from './configStore'
 import { SyncError } from './errors'
 import {
   createHttpTransport,
   type SyncTransport,
 } from './httpTransport'
-import { runSync, type SyncResult } from './syncEngine'
+import {
+  pullFromCloud,
+  pushToCloud,
+  type SyncResult,
+} from './syncEngine'
 
 export type SyncReport =
   | { status: 'dormant' }
@@ -45,11 +49,8 @@ export function describeSyncError(error: unknown): string {
     : 'Sync failed for an unknown reason.'
 }
 
-/**
- * Sync with the owner's Worker — only if switched on and configured.
- * Otherwise returns `dormant` (never phones home).
- */
-export function syncNow(
+function runManual(
+  direction: 'pull' | 'push',
   database: AnimaDatabase = db,
   makeTransport: (
     url: string,
@@ -59,12 +60,13 @@ export function syncNow(
   if (running) return running
   const current = (async (): Promise<SyncReport> => {
     const config = await loadSyncConfig(database)
-    if (!isSyncReady(config)) return { status: 'dormant' }
     const url = normalizeWorkerUrl(config.workerUrl)
     if (!url.ok) return { status: 'dormant' }
+    if (!config.token.trim()) return { status: 'dormant' }
     try {
+      const fn = direction === 'pull' ? pullFromCloud : pushToCloud
       const result = await withLock(() =>
-        runSync(database, {
+        fn(database, {
           passphrase: config.passphrase,
           transport: makeTransport(url.url, config.token),
         }),
@@ -73,9 +75,9 @@ export function syncNow(
         lastSyncedAt: result.at,
         lastError: null,
         lastSummary: {
-          pulled: result.pulled,
-          removed: result.removed,
-          uploaded: result.uploaded,
+          pulled: direction === 'pull' ? result.total : 0,
+          removed: 0,
+          uploaded: direction === 'push',
           total: result.total,
         },
       })
@@ -92,4 +94,28 @@ export function syncNow(
   running = current
   notify()
   return current
+}
+
+/** Pull cloud → overwrite local (except textScale). */
+export function syncPull(
+  database?: AnimaDatabase,
+  makeTransport?: (url: string, token: string) => SyncTransport,
+): Promise<SyncReport> {
+  return runManual('pull', database, makeTransport)
+}
+
+/** Push local → overwrite cloud. */
+export function syncPush(
+  database?: AnimaDatabase,
+  makeTransport?: (url: string, token: string) => SyncTransport,
+): Promise<SyncReport> {
+  return runManual('push', database, makeTransport)
+}
+
+/** @deprecated — use syncPull or syncPush instead. */
+export function syncNow(
+  database?: AnimaDatabase,
+  makeTransport?: (url: string, token: string) => SyncTransport,
+): Promise<SyncReport> {
+  return syncPush(database, makeTransport)
 }

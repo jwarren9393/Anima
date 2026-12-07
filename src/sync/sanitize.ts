@@ -4,6 +4,8 @@ import {
   DOCUMENT_FILE_NAMES,
   LEGACY_IGNORED_PREFERENCE_KEYS,
   MAX_JSON_FILE_BYTES,
+  isTrashKind,
+  type TrashItem,
 } from '../db/schema'
 import { SyncError } from './errors'
 import {
@@ -110,6 +112,32 @@ export function sanitizePayload(raw: unknown): SyncSnapshot {
   out.settingsUpdatedAt =
     Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0
 
+  out.trash = sanitizeTrash(map.trash)
+
+  return out
+}
+
+function sanitizeTrash(raw: unknown): TrashItem[] {
+  if (raw == null) return []
+  if (!Array.isArray(raw)) return []
+  const out: TrashItem[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const id = String(row.id ?? '').trim()
+    const kind = row.kind
+    const payload = row.payload == null ? '' : String(row.payload)
+    const title = String(row.title ?? '').trim() || 'Archived item'
+    const deletedAt = Number(row.deletedAt)
+    if (!id || !isTrashKind(kind) || !payload) continue
+    if (!Number.isFinite(deletedAt) || deletedAt < 0) continue
+    if (utf8ByteLength(payload) > MAX_JSON_FILE_BYTES) continue
+    const preview =
+      row.preview == null || String(row.preview).trim() === ''
+        ? undefined
+        : String(row.preview)
+    out.push({ id, kind, deletedAt, title, preview, payload })
+  }
   return out
 }
 
@@ -127,5 +155,6 @@ export function assertSyncPayload(raw: unknown): SyncPayload {
     fileUpdatedAt: snapshot.fileUpdatedAt,
     settings: snapshot.settings,
     settingsUpdatedAt: snapshot.settingsUpdatedAt,
+    trash: snapshot.trash,
   }
 }

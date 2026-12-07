@@ -5,6 +5,7 @@ import {
   DOCUMENT_FILE_NAMES,
   MAX_JSON_FILE_BYTES,
   type DocumentFileName,
+  type TrashItem,
 } from '../db/schema'
 
 /** Stamp for the whole settings bag (LWW). Never included in backups as a user preference. */
@@ -13,7 +14,7 @@ export const SETTINGS_UPDATED_AT_KEY = 'sync_settings_updated_at'
 export const SYNC_FORMAT_ID = 'anima_sync_v1'
 
 /**
- * Cloud snapshot: library documents + non-secret settings.
+ * Cloud snapshot: library documents + non-secret settings + Archive (trash).
  * Never includes API key, sync credentials, avatars, or chat backgrounds.
  */
 export type SyncSnapshot = {
@@ -21,6 +22,7 @@ export type SyncSnapshot = {
   fileUpdatedAt: Record<string, number>
   settings: Record<string, string>
   settingsUpdatedAt: number
+  trash: TrashItem[]
 }
 
 export function emptySnapshot(): SyncSnapshot {
@@ -29,18 +31,24 @@ export function emptySnapshot(): SyncSnapshot {
     fileUpdatedAt: {},
     settings: {},
     settingsUpdatedAt: 0,
+    trash: [],
   }
 }
 
 export function isEmptySnapshot(s: SyncSnapshot): boolean {
   return (
     Object.keys(s.files).length === 0 &&
-    Object.keys(s.settings).length === 0
+    Object.keys(s.settings).length === 0 &&
+    s.trash.length === 0
   )
 }
 
 export function countItems(s: SyncSnapshot): number {
-  return Object.keys(s.files).length + (Object.keys(s.settings).length > 0 ? 1 : 0)
+  return (
+    Object.keys(s.files).length +
+    (Object.keys(s.settings).length > 0 ? 1 : 0) +
+    s.trash.length
+  )
 }
 
 const ALLOWED_SETTINGS = new Set<string>([
@@ -60,12 +68,16 @@ function utf8ByteLength(text: string): number {
   return new TextEncoder().encode(text).length
 }
 
-/** Read the current local snapshot (documents + settings whitelist). */
+/** Read the current local snapshot (documents + settings whitelist + trash). */
 export async function readSnapshot(
   database: AnimaDatabase = db,
 ): Promise<SyncSnapshot> {
-  return database.transaction('r', database.documents, database.kv, () =>
-    readSnapshotInTx(database),
+  return database.transaction(
+    'r',
+    database.documents,
+    database.kv,
+    database.trash,
+    () => readSnapshotInTx(database),
   )
 }
 
@@ -95,12 +107,13 @@ export async function readSnapshotInTx(
   if (!Number.isFinite(settingsUpdatedAt) || settingsUpdatedAt < 0) {
     settingsUpdatedAt = 0
   }
-  // If settings exist but the stamp was never set (pre-sync install), treat as "now-ish local".
   if (Object.keys(settings).length > 0 && settingsUpdatedAt === 0) {
     settingsUpdatedAt = Date.now()
   }
 
-  return { files, fileUpdatedAt, settings, settingsUpdatedAt }
+  const trash = await database.trash.toArray()
+
+  return { files, fileUpdatedAt, settings, settingsUpdatedAt, trash }
 }
 
 /**
@@ -184,6 +197,7 @@ export type SyncPayload = {
   fileUpdatedAt: Record<string, number>
   settings: Record<string, string>
   settingsUpdatedAt: number
+  trash: TrashItem[]
 }
 
 export function snapshotToPayload(s: SyncSnapshot): SyncPayload {
@@ -194,6 +208,7 @@ export function snapshotToPayload(s: SyncSnapshot): SyncPayload {
     fileUpdatedAt: { ...s.fileUpdatedAt },
     settings: { ...s.settings },
     settingsUpdatedAt: s.settingsUpdatedAt,
+    trash: s.trash,
   }
 }
 

@@ -8,6 +8,7 @@ export type SyncErrorCode =
   | 'needs-passphrase'
   | 'wrong-passphrase'
   | 'conflict'
+  | 'empty'
   | 'not-configured'
 
 /** Sync problem — message is safe to show in Settings. */

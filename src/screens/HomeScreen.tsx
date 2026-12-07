@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { AuthorsNoteComposer } from '../services/authorsNoteComposer'
 import { characterService } from '../services/characterService'
+import { archiveService } from '../services/archiveService'
 import { ChatService, chatService } from '../services/chatService'
 import {
   workshopService,
@@ -180,11 +181,11 @@ export function HomeScreen() {
                       e.preventDefault()
                       if (
                         window.confirm(
-                          `Delete “${chatTitle(session)}”? This cannot be undone.`,
+                          `Delete “${chatTitle(session)}”? It will move to Archive.`,
                         )
                       ) {
-                        void chatService
-                          .deleteChat(session.characterId, session.id)
+                        void archiveService
+                          .archiveChat(session.characterId, session.id)
                           .then(reload)
                       }
                     }}

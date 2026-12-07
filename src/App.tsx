@@ -22,6 +22,7 @@ import { CollaboratorSettingsScreen } from './screens/CollaboratorSettingsScreen
 import { CharacterBuildSettingsScreen } from './screens/CharacterBuildSettingsScreen'
 import { LoreSettingsScreen } from './screens/LoreSettingsScreen'
 import { AppearanceSettingsScreen } from './screens/AppearanceSettingsScreen'
+import { ArchiveScreen } from './screens/ArchiveScreen'
 import { DataFolderScreen } from './screens/DataFolderScreen'
 
 export default function App() {
@@ -78,6 +79,7 @@ export default function App() {
             element={<CharacterBuildSettingsScreen />}
           />
           <Route path="settings/data-folder" element={<DataFolderScreen />} />
+          <Route path="settings/archive" element={<ArchiveScreen />} />
           <Route
             path="settings/appearance"
             element={<AppearanceSettingsScreen />}

@@ -16,6 +16,9 @@ function formatSummary(s: AppBackupSummary): string {
   if (s.chatBackgroundCount > 0) {
     parts.splice(2, 0, `${s.chatBackgroundCount} backgrounds`)
   }
+  if (s.trashCount > 0) {
+    parts.push(`${s.trashCount} archive`)
+  }
   return parts.join(' · ')
 }
 

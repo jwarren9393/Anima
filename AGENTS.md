@@ -50,16 +50,17 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **1.2.6** — Smart composer punctuation on send.
+**Phase:** **1.4.0** — Manual Pull / Push cloud sync + full mirror.
 
-**Last updated:** 2026-12-06  
-**Last agent action:** Shipped **1.2.6** — on send/edit, `--` → em dash (—) and `...` → ellipsis (…); chat + Creation Center + Narrator. Tests **143**.
+**Last updated:** 2026-12-07  
+**Last agent action:** Shipped **1.4.0** — cloud sync is now manual Pull / Push (no auto-sync); syncs everything (documents, settings, Archive) except API key, sync creds, avatars, chat backgrounds, and font size (textScale). Tests **151**.
 
 ### What works today
 
 - Library chat / characters / personas / lore / Creation Center / settings
-- Local `.anima-backup` create/restore (no API key)
-- **Cloud sync** — Worker URL + token + optional passphrase; auto-sync when enabled
+- Local `.anima-backup` create/restore (no API key; includes Archive)
+- **Archive** — soft-delete recycle bin (restore / delete forever / empty); Settings → Archive
+- **Cloud sync** — manual Pull / Push to your Cloudflare Worker + R2; syncs everything except API key, images, and font size
 - Theme Studio Appearance (live chat-accurate bubble preview + RP *action* / "dialogue" colors; text scale, glass/solid, background mode, corner radius, avatar shape/size); Data folder explainer; AI builders / wands / avatars (avatars local-only)
 - **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns to that chat/workshop
 - **Auto-grow textareas** — chat/CC composers and shared `TextArea` / sheets expand while typing (cap then scroll)
@@ -77,7 +78,8 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
-- Cloud sync of avatars / backgrounds (intentionally skipped)
+- Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
+- Archive auto-expiry; lore-entry / category / avatar-only soft-delete (v1 skipped)
 
 ---
 
@@ -102,10 +104,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ```
 src/
-  db/           Dexie schema + change hooks for auto-sync
-  sync/         Cloud sync
-  screens/      Workshop + library editors
-  services/     worldWorkshopBuilder, characterCardCodec, aiFieldChanges, …
+  db/           Dexie schema + trash table + change hooks for auto-sync
+  sync/         Cloud sync (manual pull/push; includes trash; excludes images + font size)
+  screens/      Workshop + library editors + ArchiveScreen
+  services/     archiveService, worldWorkshopBuilder, characterCardCodec, …
   components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
@@ -116,5 +118,5 @@ docs/cloudflare-setup.md
 
 ## Next actions
 
-1. Continue owner quirk pass if more UI/behavior fixes turn up.
+1. Continue owner quirk pass if more UI/behavior fixes turn up (Archive is live).
 2. Continue product work in **this** folder only (Flutter Anima is separate).

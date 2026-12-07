@@ -124,3 +124,38 @@ export function mimeFromFileName(name: string): string {
   if (lower.endsWith('.gif')) return 'image/gif'
   return 'application/octet-stream'
 }
+
+/** Soft-deleted library items (local Archive / recycle bin). Never cloud-synced. */
+export type TrashKind =
+  | 'chat'
+  | 'message'
+  | 'character'
+  | 'persona'
+  | 'lorebook'
+  | 'workshop'
+
+export const TRASH_KINDS: TrashKind[] = [
+  'chat',
+  'message',
+  'character',
+  'persona',
+  'lorebook',
+  'workshop',
+]
+
+export type TrashItem = {
+  id: string
+  kind: TrashKind
+  deletedAt: number
+  title: string
+  preview?: string
+  /** JSON snapshot of the deleted entity (+ minimal restore context). */
+  payload: string
+}
+
+export function isTrashKind(value: unknown): value is TrashKind {
+  return (
+    typeof value === 'string' &&
+    (TRASH_KINDS as readonly string[]).includes(value)
+  )
+}

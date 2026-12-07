@@ -2,11 +2,7 @@ import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { useEffect, useState } from 'react'
 import { db } from '../db/animaDb'
-import {
-  isSyncReady,
-  normalizeWorkerUrl,
-  type SyncConfig,
-} from '../sync/config'
+import { normalizeWorkerUrl, type SyncConfig } from '../sync/config'
 import {
   forgetSyncConfig,
   loadSyncConfig,
@@ -15,7 +11,8 @@ import {
 import { createHttpTransport } from '../sync/httpTransport'
 import {
   describeSyncError,
-  syncNow,
+  syncPull,
+  syncPush,
   useSyncRunning,
 } from '../sync/syncService'
 
@@ -27,7 +24,7 @@ function fmtBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Settings → Cloud sync — Boundless/Ledger-style Worker + R2. */
+/** Settings → Cloud sync — manual Pull / Push to your Cloudflare Worker + R2. */
 export function CloudSyncScreen() {
   const running = useSyncRunning()
   const [config, setConfig] = useState<SyncConfig | null>(null)
@@ -90,7 +87,7 @@ export function CloudSyncScreen() {
         tone: 'ok',
         text: r.hasData
           ? `Connected. The cloud already holds data (${fmtBytes(r.size ?? 0)}).`
-          : 'Connected. The cloud is empty — the first sync will upload this device’s data.',
+          : 'Connected. The cloud is empty — push from this device to upload.',
       })
     } catch (e) {
       setNotice({ tone: 'err', text: describeSyncError(e) })
@@ -99,33 +96,52 @@ export function CloudSyncScreen() {
     }
   }
 
-  async function runNow() {
+  async function doPull() {
     setNotice(null)
     if (!(await persist())) return
-    const report = await syncNow(db)
+    if (
+      !window.confirm(
+        'Pull from cloud? This will overwrite your local library with the cloud copy (font size stays).',
+      )
+    ) {
+      return
+    }
+    const report = await syncPull(db)
     await reload()
     if (report.status === 'ok') {
-      const r = report.result
       setNotice({
         tone: 'ok',
-        text: `Synced. ${r.pulled} item${r.pulled === 1 ? '' : 's'} updated here, ${r.removed} removed here${r.uploaded ? ', cloud updated' : ''}.`,
+        text: `Pulled ${report.result.total} items from the cloud.`,
       })
     } else if (report.status === 'error') {
       setNotice({ tone: 'err', text: report.message })
     } else {
-      setNotice({ tone: 'err', text: 'Turn on Cloud sync first.' })
+      setNotice({ tone: 'err', text: 'Sync is not configured.' })
     }
   }
 
-  async function toggle(on: boolean) {
+  async function doPush() {
     setNotice(null)
-    if (!on) {
-      const next = await saveSyncConfig(db, { enabled: false })
-      setConfig(next)
+    if (!(await persist())) return
+    if (
+      !window.confirm(
+        "Push to cloud? This will overwrite the cloud copy with this device's library.",
+      )
+    ) {
       return
     }
-    if (!(await persist({ enabled: true }))) return
-    await runNow()
+    const report = await syncPush(db)
+    await reload()
+    if (report.status === 'ok') {
+      setNotice({
+        tone: 'ok',
+        text: `Pushed ${report.result.total} items to the cloud.`,
+      })
+    } else if (report.status === 'error') {
+      setNotice({ tone: 'err', text: report.message })
+    } else {
+      setNotice({ tone: 'err', text: 'Sync is not configured.' })
+    }
   }
 
   async function forget() {
@@ -149,55 +165,36 @@ export function CloudSyncScreen() {
     )
   }
 
-  const ready = isSyncReady(config)
+  const hasConfig =
+    config.workerUrl.trim().length > 0 && config.token.trim().length > 0
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 pb-10">
       <StickyPageHeader>
-      <header className="flex items-start gap-2">
-        <SettingsBackLink className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10" />
-        <div>
-          <h2 className="text-xl font-medium text-anima-text">Cloud sync</h2>
-          <p className="mt-1 text-sm text-anima-muted">
-            Optional. Uses your own Cloudflare Worker + R2 bucket. Your NanoGPT
-            API key, avatars, and chat backgrounds stay on this device only.
-          </p>
-        </div>
-      </header>
+        <header className="flex items-start gap-2">
+          <SettingsBackLink className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10" />
+          <div>
+            <h2 className="text-xl font-medium text-anima-text">
+              Cloud sync
+            </h2>
+            <p className="mt-1 text-sm text-anima-muted">
+              Manual sync to your own Cloudflare Worker + R2 bucket. API key,
+              avatars, chat backgrounds, and font size stay on this device only.
+            </p>
+          </div>
+        </header>
       </StickyPageHeader>
 
       <section className="space-y-4 rounded-2xl border border-anima-border bg-anima-surface/80 p-5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-anima-text">
-            Sync this device with the cloud
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={config.enabled}
-            aria-label="Enable cloud sync"
-            onClick={() => void toggle(!config.enabled)}
-            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-              config.enabled ? 'bg-anima-gold' : 'bg-anima-panel'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white transition-transform ${
-                config.enabled ? 'translate-x-5' : ''
-              }`}
-            />
-          </button>
-        </div>
-
         <div className="flex flex-wrap items-center gap-2 text-xs text-anima-muted">
           <span
             className={`rounded-full px-2 py-0.5 ${
-              ready
+              hasConfig
                 ? 'bg-emerald-950 text-emerald-300'
                 : 'bg-anima-panel text-anima-muted'
             }`}
           >
-            {ready ? 'On' : config.enabled ? 'Incomplete' : 'Off'}
+            {hasConfig ? 'Configured' : 'Not configured'}
           </span>
           {config.lastSyncedAt ? (
             <span>
@@ -232,10 +229,6 @@ export function CloudSyncScreen() {
             placeholder="https://anima-sync.your-account.workers.dev"
             className="w-full rounded-lg border border-anima-border bg-anima-panel px-3 py-2 text-sm text-anima-text"
           />
-          <span className="text-xs text-anima-muted">
-            Your sync Worker, e.g. https://anima-sync.&lt;account&gt;.workers.dev
-            — not the app address.
-          </span>
         </label>
 
         <label className="block space-y-1">
@@ -250,10 +243,6 @@ export function CloudSyncScreen() {
             placeholder="paste token"
             className="w-full rounded-lg border border-anima-border bg-anima-panel px-3 py-2 text-sm text-anima-text"
           />
-          <span className="text-xs text-anima-muted">
-            The SYNC_TOKEN secret on the Worker. Stored only here — never in
-            backups or the cloud snapshot.
-          </span>
         </label>
 
         <label className="block space-y-1">
@@ -270,7 +259,7 @@ export function CloudSyncScreen() {
           />
           <span className="text-xs text-anima-muted">
             Encrypts on this device before upload (AES-256-GCM). Same passphrase
-            on every device — if lost, the cloud copy cannot be read.
+            on every device.
           </span>
         </label>
 
@@ -298,48 +287,57 @@ export function CloudSyncScreen() {
           </button>
           <button
             type="button"
-            disabled={running || !config.enabled}
-            onClick={() => void runNow()}
+            disabled={running}
+            onClick={() => void doPull()}
+            className="rounded-lg bg-anima-gold/15 px-3 py-2 text-sm font-medium text-anima-gold disabled:opacity-50"
+          >
+            {running ? 'Syncing…' : '↓ Pull from cloud'}
+          </button>
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => void doPush()}
             className="rounded-lg bg-anima-gold px-3 py-2 text-sm font-medium text-anima-bg disabled:opacity-50"
           >
-            {running ? 'Syncing…' : 'Sync now'}
+            {running ? 'Syncing…' : '↑ Push to cloud'}
           </button>
-          {!confirmForget ? (
-            <button
-              type="button"
-              disabled={!config.workerUrl && !config.token && !config.passphrase}
-              onClick={() => setConfirmForget(true)}
-              className="rounded-lg px-3 py-2 text-sm text-anima-muted hover:text-anima-text disabled:opacity-50"
-            >
-              Forget settings…
-            </button>
-          ) : (
-            <span className="flex flex-wrap items-center gap-2 rounded-lg bg-anima-panel px-3 py-2 text-xs text-anima-muted">
-              Remove address, token and passphrase from this device? (Cloud
-              stays.)
-              <button
-                type="button"
-                onClick={() => void forget()}
-                className="rounded bg-anima-danger/20 px-2 py-1 text-anima-danger"
-              >
-                Yes, forget
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmForget(false)}
-                className="rounded px-2 py-1 text-anima-text"
-              >
-                Cancel
-              </button>
-            </span>
-          )}
         </div>
 
+        {!confirmForget ? (
+          <button
+            type="button"
+            disabled={!config.workerUrl && !config.token && !config.passphrase}
+            onClick={() => setConfirmForget(true)}
+            className="rounded-lg px-3 py-2 text-sm text-anima-muted hover:text-anima-text disabled:opacity-50"
+          >
+            Forget settings…
+          </button>
+        ) : (
+          <span className="flex flex-wrap items-center gap-2 rounded-lg bg-anima-panel px-3 py-2 text-xs text-anima-muted">
+            Remove address, token and passphrase from this device? (Cloud
+            stays.)
+            <button
+              type="button"
+              onClick={() => void forget()}
+              className="rounded bg-anima-danger/20 px-2 py-1 text-anima-danger"
+            >
+              Yes, forget
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmForget(false)}
+              className="rounded px-2 py-1 text-anima-text"
+            >
+              Cancel
+            </button>
+          </span>
+        )}
+
         <p className="text-xs text-anima-muted">
-          Syncs chats, characters, personas, lore, workshops, drafts, roadway
-          cache, and non-secret settings. Newest file wins; settings use a
-          single stamp. Auto-syncs on open, return to foreground, reconnect, and
-          ~20 s after edits. See docs/cloudflare-setup.md.
+          Syncs chats, characters, personas, lore, workshops, drafts, Archive,
+          and all settings except font size. Pull overwrites this device with the
+          cloud copy. Push overwrites the cloud with this device.{' '}
+          <strong>No auto-sync</strong> — always manual.
         </p>
       </section>
     </div>

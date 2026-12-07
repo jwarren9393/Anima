@@ -15,6 +15,7 @@ import {
   chatBubbleStyle,
 } from '../utils/chatBubbleStyles'
 import type { Character } from '../models/character'
+import { archiveService } from '../services/archiveService'
 import {
   ChatService,
   chatService,
@@ -749,6 +750,10 @@ export function ChatScreen() {
 
   const deleteAt = async (index: number) => {
     if (!session) return
+    const removed = session.messages[index]
+    if (removed) {
+      await archiveService.archiveMessage(session, removed, index)
+    }
     const msgs = session.messages.filter((_, i) => i !== index)
     await persist({ ...session, messages: msgs })
     setMenu(null)
@@ -756,6 +761,7 @@ export function ChatScreen() {
 
   const rewindTo = async (index: number) => {
     if (!session) return
+    await archiveService.archiveMessagesFromRewind(session, index)
     await persist({
       ...session,
       messages: session.messages.slice(0, index + 1),

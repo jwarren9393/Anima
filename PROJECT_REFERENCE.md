@@ -4,7 +4,7 @@
 > Flutter Anima (build 83) remains a separate repo — use it as the behavior contract when porting features.
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
-**Last updated:** 2026-12-06 · **PWA version:** 1.2.6 · **Tests:** 143 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
+**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 151 · **Target parity:** Flutter build **83** · **Repo:** jwarren9393/Anima-PWA
 
 ---
 
@@ -80,11 +80,9 @@ eact-router-dom 7 |
 
 | Rule | Detail |
 |------|--------|
-| API key | IndexedDB kv row 
-anogpt_api_key only |
-| Backup | Never includes / restores 
-anogpt_api_key |
-| Cloud sync | Never includes API key, sync token/passphrase, avatars, or chat backgrounds |
+| API key | IndexedDB kv row `nanogpt_api_key` only |
+| Backup | Never includes / restores `nanogpt_api_key` (does include Archive trash) |
+| Cloud sync | Never includes API key, sync token/passphrase, avatars, chat backgrounds, or font size (textScale). Archive IS synced. |
 | Sync credentials | IndexedDB `kv` `cloud_sync_config` only (device-local) |
 | Git | Never commit keys; `node_modules` / `dist` / `.wrangler` gitignored |
 
@@ -102,7 +100,7 @@ anogpt_api_key |
   src/
     db/                   Dexie schema + local-change hooks
     sync/                 Cloud sync client (merge, envelope, engine)
-    services/             API key, settings, NanoGPT, backup, …
+    services/             API key, settings, NanoGPT, backup, archive, …
     screens/              Including CloudSyncScreen
     components/           Layout, AutoSyncRoot, …
 ```
@@ -144,13 +142,14 @@ Canonical field lists: root `PROJECT_REFERENCE.md` §7.
 
 ## 8. Persistence (IndexedDB)
 
-**Database:** `anima_pwa` (Dexie v1)
+**Database:** `anima_pwa` (Dexie **v2**)
 
 | Table | Key | Contents |
 |-------|-----|----------|
 | `kv` | `key` | API key + preference strings (Flutter SettingsStore key names) |
 | `documents` | `name` | Whitelist files (raw UTF-8 text) |
 | `blobs` | `id` (`kind:fileName`) | Avatars + chat backgrounds |
+| `trash` | `id` (+ `kind`, `deletedAt`) | Soft-deleted Archive items (local only) |
 
 **Document whitelist** (same as Flutter `AppBackupService.documentFileNames`):
 
@@ -214,13 +213,24 @@ Library data works offline; chat/completions still need network to NanoGPT.
   "files": { "anima_chats.json": "…", … },
   "avatars": { "id.png": "<base64>" },
   "chatBackgrounds": { … },
-  "settings": { "nanogpt_model": "…", … }
+  "settings": { "nanogpt_model": "…", … },
+  "trash": [ { "id": "…", "kind": "character", "deletedAt": 0, "title": "…", "payload": "…" } ]
 }
 ```
 
-- Create → download `.anima-backup` from IndexedDB  
-- Restore → inspect → confirm → replace documents/blobs/settings; **API key untouched**  
-- Implementation: `src/services/backupService.ts`
+- Create → download `.anima-backup` from IndexedDB (includes Archive `trash` when non-empty)  
+- Restore → inspect → confirm → replace documents/blobs/settings/trash; **API key untouched**  
+- Implementation: `src/services/backupService.ts` + `src/services/archiveService.ts`
+
+### Archive (soft-delete)
+
+| Piece | Detail |
+|-------|--------|
+| Service | `archiveService` — archive / list / restore / purge / empty / stats |
+| Kinds (v1) | `chat`, `message`, `character`, `persona`, `lorebook`, `workshop` |
+| UI | Settings → Archive — category chips, Restore, Delete forever, Empty |
+| Restore | Id collision → new id; library cards get “(restored)” name; messages need a live parent chat |
+| Sync | **Excluded** from cloud snapshots (same spirit as avatars) |
 
 ---
 
@@ -231,12 +241,13 @@ Ledger-style optional sync (off by default):
 
 | Piece | Detail |
 |-------|--------|
-| Format | anima_sync_v1 — document files + fileUpdatedAt LWW; settings bag + settingsUpdatedAt |
+| Format | anima_sync_v1 — document files + settings + trash (Archive) |
 | Transport | GET/PUT /sync + GET /ping on Worker anima-sync, Bearer SYNC_TOKEN, ETag concurrency |
 | Encryption | Optional AES-256-GCM passphrase envelope (anima-sync-encrypted) |
-| Auto | On open / foreground / online / ~20s after local library edits (useAutoSync) |
-| UI | Settings → Cloud sync |
-| Limits | 10 MB max object; images and API key never uploaded |
+| Mode | **Manual only** — Pull overwrites local; Push overwrites cloud. No auto-sync. |
+| UI | Settings → Cloud sync (Pull from cloud / Push to cloud) |
+| Excludes | API key, sync credentials, avatars, chat backgrounds, font size (textScale) |
+| Limits | 10 MB max object |
 
 See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
@@ -262,6 +273,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings/collaborator` | AI collaborator notes + Enter-to-send + auto-wrap |
 | `/settings/character-builds` | Character & persona build model / sampling / prompts |
 | `/settings/appearance` | Theme Studio (presets / colors / fonts → `ui_style_json`) |
+| `/settings/archive` | Soft-delete Archive (restore / purge / empty) |
 | `/settings/data-folder` | IndexedDB explainer → Backup |
 
 Chat chrome: voice row above composer; You long-press → Impersonate / My line…; cast long-press → Guide AI (returns to You); slim message menu (Paths last); Narrator/Director centered cards; Group react; swipes; Rewrite; Paths + direction; scene moods; RP rich text (`onGold` for user bubbles).
@@ -289,12 +301,11 @@ Supporting: `LorebookService`, memory Scene/Ledger/`[pin]`, `RoadwayService`, `G
 ## 14. Testing
 
 ```powershell
-cd web_pwa
-npm test          # Vitest — 84 tests
+npm test          # Vitest — 151 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` (card/lore/workshop round-trips).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` (card/lore/workshop round-trips).
 
 ---
 
@@ -313,7 +324,7 @@ F5: **Anima PWA (Vite)** or **Anima PWA (Edge)** → task `anima-pwa-dev`.
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes (incl. auto-grow textareas + smart `--`/`...` punctuation on send). Image cloud sync intentionally skipped. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size). Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 

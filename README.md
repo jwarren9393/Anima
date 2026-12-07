@@ -1,6 +1,6 @@
 # Anima
 
-**Anima** is a private, personal AI character roleplay app that runs in your browser as an offline-first Progressive Web App.
+**Anima** is a personal AI character roleplay app that runs in your browser as an offline-first Progressive Web App.
 
 You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, lore, personas, and settings live on **this device** (IndexedDB). There is no Anima account and no Anima application server — just the app shell, your library, and NanoGPT for replies.
 
@@ -11,8 +11,8 @@ You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, l
 | **AI backend** | [NanoGPT](https://docs.nano-gpt.com/) (OpenAI-compatible chat completions + image generation) |
 | **Your data** | IndexedDB on this device; optional backup file and optional self-hosted cloud sync |
 | **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) |
-| **Version** | **1.2.6** |
-| **Tests** | `npm test` (**143**) |
+| **Version** | **1.4.0** |
+| **Tests** | `npm test` (**151**) |
 
 ---
 
@@ -39,7 +39,7 @@ Anima is built for people who want rich character roleplay without shipping thei
 
 **API & models** — NanoGPT key, credits, subscription toggle; category + provider filters (including **All providers**); Browse models with expandable descriptions, **Copy** model id, context / speed / TTFT filters; favorites; separate image model for avatars.
 
-**Look & data** — Theme Studio (Appearance) with a live chat-accurate bubble preview (*actions* / "dialogue"), working text scale / glass·solid / avatar shape; local `.anima-backup` (never includes the API key); optional **cloud sync** to your own Cloudflare Worker + R2 (never syncs API key, sync credentials, or images). Mid-chat / mid-workshop Settings Back returns you to that screen.
+**Look & data** — Theme Studio (Appearance) with a live chat-accurate bubble preview (*actions* / "dialogue"), working text scale / glass·solid / avatar shape; **Archive** recycle bin (Settings → Archive); local `.anima-backup` (includes Archive, never the API key); **cloud sync** via manual Pull / Push to your own Cloudflare Worker + R2 — syncs everything (including Archive) except API key, sync credentials, images, and font size. Mid-chat / mid-workshop Settings Back returns you to that screen.
 
 ---
 
@@ -86,7 +86,8 @@ Minimal chrome with a voice row above the composer (**You** + cast). Long-press 
 | **Creation Center** | World workshops and export into playable chats |
 | **Generation / Global prompts / Collaborator / Builds** | Sampling, system prompts, wand notes, card-build model |
 | **Appearance** | Theme Studio |
-| **Backup / Cloud sync / Data** | Local backup, optional Worker sync, IndexedDB explainer |
+| **Archive** | Soft-deleted chats, messages, cards, lore, workshops — restore or delete forever |
+| **Backup / Cloud sync / Data** | Local backup (incl. Archive), optional Worker sync, IndexedDB explainer |
 
 ---
 
@@ -94,9 +95,9 @@ Minimal chrome with a voice row above the composer (**You** + cast). Long-press 
 
 | Store | What lives there |
 |-------|------------------|
-| **IndexedDB** (`anima_pwa`) | Chats, characters, personas, lore, workshops, settings, drafts, avatars |
-| **`.anima-backup`** | Portable JSON export you download/share yourself — **no API key** |
-| **Cloud sync** (optional) | One encrypted-or-plain snapshot on **your** R2 bucket via `anima-sync` — **no API key, no sync token, no images** |
+| **IndexedDB** (`anima_pwa`) | Chats, characters, personas, lore, workshops, settings, drafts, avatars, Archive |
+| **`.anima-backup`** | Portable JSON export you download/share yourself — includes Archive; **no API key** |
+| **Cloud sync** (optional) | One encrypted-or-plain snapshot on **your** R2 bucket via `anima-sync` — includes Archive; **no API key, no sync token, no images, no font size** |
 
 Clearing site data for this origin wipes the local library. Use Backup (or cloud sync) before that.
 
@@ -106,7 +107,7 @@ Clearing site data for this origin wipes the local library. Use Backup (or cloud
 
 - The NanoGPT key is stored only in IndexedDB on this device (`ApiKeyService`).
 - Backups and cloud snapshots **never** include the API key, sync token, or passphrase.
-- Avatars and chat backgrounds stay **device-local** (not cloud-synced).
+- Avatars and chat backgrounds stay **device-local** (not cloud-synced). Font size (textScale) is device-specific.
 - Never commit keys or `.env` secrets to git.
 
 ---
@@ -139,7 +140,5 @@ Hosting and sync setup: [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md).
 ## Limits (honest)
 
 - Not full SillyTavern parity (by design).
-- No Living World / world-engine experiment.
-- Chat copies and Storybook chat backgrounds are intentionally skipped.
 - Image cloud sync is intentionally skipped.
 - Personal app — bring your own NanoGPT key; not an app-store product.

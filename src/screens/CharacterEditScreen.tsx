@@ -50,6 +50,7 @@ import {
   parseCharacterRewriteJson,
   type CharacterWandField,
 } from '../services/characterCollaborator'
+import { archiveService } from '../services/archiveService'
 import { characterService } from '../services/characterService'
 import type { ChatMessageMap } from '../services/nanogptService'
 import { settingsService } from '../services/settingsService'
@@ -170,8 +171,8 @@ export function CharacterEditScreen() {
 
   const remove = async () => {
     if (!draft || isNew) return
-    if (!window.confirm(`Delete ${draft.name}? This cannot be undone.`)) return
-    await characterService.delete(draft.id)
+    if (!window.confirm(`Delete ${draft.name}? It will move to Archive.`)) return
+    await archiveService.archiveCharacter(draft.id)
     navigate('/settings/characters', { replace: true })
   }
 

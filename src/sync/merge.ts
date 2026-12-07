@@ -62,7 +62,18 @@ export function mergeSnapshots(
     settingsUpdatedAt = local.settingsUpdatedAt
   }
 
-  return { files, fileUpdatedAt, settings, settingsUpdatedAt }
+  // Merge trash: union by id, prefer newer deletedAt on collision
+  const trashMap = new Map<string, (typeof local.trash)[0]>()
+  for (const item of local.trash) trashMap.set(item.id, item)
+  for (const item of incoming.trash) {
+    const existing = trashMap.get(item.id)
+    if (!existing || item.deletedAt > existing.deletedAt) {
+      trashMap.set(item.id, item)
+    }
+  }
+  const trash = [...trashMap.values()]
+
+  return { files, fileUpdatedAt, settings, settingsUpdatedAt, trash }
 }
 
 export function diffCounts(

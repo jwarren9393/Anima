@@ -43,6 +43,7 @@ import {
   worldInfoService,
 } from '../services/worldInfoService'
 import { buildPlayWorldPlan } from '../services/workshopHubService'
+import { archiveService } from '../services/archiveService'
 import { workshopService } from '../services/workshopService'
 import {
   buildCharacterDetectMessages,
@@ -1385,8 +1386,12 @@ export function WorkshopChatScreen() {
               className="block w-full border-t border-anima-border px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-anima-danger/10"
               onClick={() => {
                 setMenuOpen(false)
-                if (window.confirm(`Delete “${workshop.title}”?`)) {
-                  void workshopService.delete(workshop.id).then(() =>
+                if (
+                  window.confirm(
+                    `Delete “${workshop.title}”? It will move to Archive.`,
+                  )
+                ) {
+                  void archiveService.archiveWorkshop(workshop.id).then(() =>
                     navigate('/settings/creation-center', { replace: true }),
                   )
                 }

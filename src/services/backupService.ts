@@ -10,10 +10,13 @@ import {
   MAX_JSON_FILE_BYTES,
   blobRowId,
   isSafeImageFileName,
+  isTrashKind,
   mimeFromFileName,
   type BlobKind,
   type DocumentFileName,
+  type TrashItem,
 } from '../db/schema'
+import { archiveService } from './archiveService'
 import { settingsService } from './settingsService'
 
 export type AppBackupSummary = {
@@ -22,6 +25,7 @@ export type AppBackupSummary = {
   avatarCount: number
   chatBackgroundCount: number
   settingsCount: number
+  trashCount: number
 }
 
 export type AppBackupPayload = {
@@ -29,6 +33,7 @@ export type AppBackupPayload = {
   avatars: Record<string, Uint8Array>
   chatBackgrounds: Record<string, Uint8Array>
   settings: Record<string, string>
+  trash: TrashItem[]
   summary: AppBackupSummary
 }
 
@@ -92,6 +97,8 @@ export class AppBackupService {
     const activeId = await settingsService.getActivePersonaId()
     if (activeId) preferences[ACTIVE_PERSONA_ID_KEY] = activeId
 
+    const trash = await archiveService.exportForBackup()
+
     const createdAt = new Date().toISOString()
     const payload = {
       format: BACKUP_FORMAT_ID,
@@ -102,6 +109,7 @@ export class AppBackupService {
         ? { chatBackgrounds }
         : {}),
       settings: preferences,
+      ...(trash.length > 0 ? { trash } : {}),
     }
 
     const json = `${JSON.stringify(payload, null, 2)}\n`
@@ -113,6 +121,7 @@ export class AppBackupService {
         avatarCount: Object.keys(avatars).length,
         chatBackgroundCount: Object.keys(chatBackgrounds).length,
         settingsCount: Object.keys(preferences).length,
+        trashCount: trash.length,
       },
     }
   }
@@ -121,40 +130,49 @@ export class AppBackupService {
     return this.decode(bytes)
   }
 
-  /** Replace library documents/blobs/settings. Does not touch the API key. */
+  /** Replace library documents/blobs/settings/trash. Does not touch the API key. */
   async restoreBackup(bytes: Uint8Array): Promise<AppBackupSummary> {
     const payload = this.decode(bytes)
 
-    await db.transaction('rw', db.documents, db.blobs, db.kv, async () => {
-      for (const name of DOCUMENT_FILE_NAMES) {
-        const content = payload.files[name]
-        if (content != null) {
-          await db.documents.put({
-            name,
-            content,
-            updatedAt: Date.now(),
-          })
-        } else {
-          await db.documents.delete(name)
+    await db.transaction(
+      'rw',
+      db.documents,
+      db.blobs,
+      db.kv,
+      db.trash,
+      async () => {
+        for (const name of DOCUMENT_FILE_NAMES) {
+          const content = payload.files[name]
+          if (content != null) {
+            await db.documents.put({
+              name,
+              content,
+              updatedAt: Date.now(),
+            })
+          } else {
+            await db.documents.delete(name)
+          }
         }
-      }
 
-      const existing = await db.blobs.toArray()
-      for (const row of existing) {
-        if (row.kind === 'avatar' || row.kind === 'chatBackground') {
-          await db.blobs.delete(row.id)
+        const existing = await db.blobs.toArray()
+        for (const row of existing) {
+          if (row.kind === 'avatar' || row.kind === 'chatBackground') {
+            await db.blobs.delete(row.id)
+          }
         }
-      }
 
-      await this.putBlobs('avatar', payload.avatars)
-      await this.putBlobs('chatBackground', payload.chatBackgrounds)
+        await this.putBlobs('avatar', payload.avatars)
+        await this.putBlobs('chatBackground', payload.chatBackgrounds)
 
-      const settingsOnly = { ...payload.settings }
-      const active = settingsOnly[ACTIVE_PERSONA_ID_KEY]
-      delete settingsOnly[ACTIVE_PERSONA_ID_KEY]
-      await settingsService.importFromBackup(settingsOnly)
-      await settingsService.setActivePersonaId(active?.trim() || null)
-    })
+        const settingsOnly = { ...payload.settings }
+        const active = settingsOnly[ACTIVE_PERSONA_ID_KEY]
+        delete settingsOnly[ACTIVE_PERSONA_ID_KEY]
+        await settingsService.importFromBackup(settingsOnly)
+        await settingsService.setActivePersonaId(active?.trim() || null)
+
+        await archiveService.replaceFromBackup(payload.trash)
+      },
+    )
 
     return payload.summary
   }
@@ -266,19 +284,59 @@ export class AppBackupService {
       createdAt = new Date().toISOString()
     }
 
+    const trash = this.decodeTrash(map.trash)
+
     return {
       files,
       avatars,
       chatBackgrounds,
       settings,
+      trash,
       summary: {
         createdAt,
         fileCount: Object.keys(files).length,
         avatarCount: Object.keys(avatars).length,
         chatBackgroundCount: Object.keys(chatBackgrounds).length,
         settingsCount: Object.keys(settings).length,
+        trashCount: trash.length,
       },
     }
+  }
+
+  private decodeTrash(raw: unknown): TrashItem[] {
+    if (raw == null) return []
+    if (!Array.isArray(raw)) {
+      throw new AppBackupException('Backup Archive list is invalid.')
+    }
+    const out: TrashItem[] = []
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') {
+        throw new AppBackupException('Backup Archive entry is invalid.')
+      }
+      const row = item as Record<string, unknown>
+      const id = String(row.id ?? '').trim()
+      const kind = row.kind
+      const payload = row.payload == null ? '' : String(row.payload)
+      const title = String(row.title ?? '').trim() || 'Archived item'
+      const deletedAt = Number(row.deletedAt)
+      if (!id || !isTrashKind(kind) || !payload) {
+        throw new AppBackupException('Backup Archive entry is incomplete.')
+      }
+      if (!Number.isFinite(deletedAt) || deletedAt < 0) {
+        throw new AppBackupException('Backup Archive entry has a bad date.')
+      }
+      if (utf8ByteLength(payload) > MAX_JSON_FILE_BYTES) {
+        throw new AppBackupException(
+          `Backup Archive item “${title}” is too large.`,
+        )
+      }
+      const preview =
+        row.preview == null || String(row.preview).trim() === ''
+          ? undefined
+          : String(row.preview)
+      out.push({ id, kind, deletedAt, title, preview, payload })
+    }
+    return out
   }
 
   private decodeImageMap(
