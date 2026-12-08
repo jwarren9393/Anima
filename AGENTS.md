@@ -1,4 +1,4 @@
-# Anima PWA — Agent Living Document
+# Anima — Agent Living Document
 
 > **Mandatory for every agent session:** Read this file fully at the start.
 > Update it before you finish any meaningful phase of work.
@@ -6,28 +6,29 @@
 > Keep language clear enough that a coding beginner (the project owner) can follow it.
 >
 > **Full encyclopedia:** [`PROJECT_REFERENCE.md`](PROJECT_REFERENCE.md)  
-> **Front-facing README:** [`README.md`](README.md) (product name for visitors: **Anima**)  
+> **Front-facing README:** [`README.md`](README.md) (product name: **Anima**)  
 > **Cloudflare:** [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md)  
-> **Living Memory / RP engine (active):** [`docs/memory-system.md`](docs/memory-system.md)
+> **Living Memory / RP engine:** [`docs/memory-system.md`](docs/memory-system.md)
 >
-> This repo is **standalone** and is the active Anima product. Do **not** edit legacy Flutter living docs from here.
+> This repo is the **standalone primary Anima product** (offline-first PWA). Do **not** edit archived legacy Flutter sources from here.
 
 ---
 
 ## What this is
 
-**Anima** (this repo) is an offline-first Progressive Web App for private AI character chat.
+**Anima** is an offline-first Progressive Web App for private AI character chat.
 
 | Item | Value |
 |------|--------|
-| Product behavior source | Flutter Anima build **83** (**one-way** import / behavior reference only) |
+| Product | Anima (standalone PWA) |
 | Stack | React / Vite / Tailwind / Dexie / vite-plugin-pwa / Vitest |
 | AI backend | [NanoGPT API](https://docs.nano-gpt.com/) |
 | Persistence | Dexie → IndexedDB (`anima_pwa`) |
 | Hosting | Cloudflare Worker `anima` (static assets) |
 | Sync | Optional Worker `anima-sync` + R2 (no API key, no images) |
-| Repo | Public: https://github.com/jwarren9393/Anima-PWA |
-| Folder | `C:\Users\Jay\Git and Cursor\Git Repos\Anima-PWA` |
+| GitHub repo | Public: https://github.com/jwarren9393/Anima-PWA |
+| Workspace folder | `C:\Users\Jay\Git and Cursor\Git Repos\Anima-PWA` |
+| Legacy Flutter archive | Local folder `..\Legacy-Anima` + zip `C:\Users\Jay\Git and Cursor\Legacy-Anima.zip` (reference only) |
 
 Base chat URL: `https://nano-gpt.com/api/v1/chat/completions`  
 Auth: `Authorization: Bearer <API_KEY>`
@@ -36,7 +37,7 @@ Auth: `Authorization: Bearer <API_KEY>`
 
 SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World.
 
-**Platform stance:** Anima PWA is the sole primary product. Preserve **one-way** compatibility with Flutter build 83 / `anima_backup_v1` backups (import + non-destructive legacy memory migration). **Do not** require two-way round-trip export back to Flutter.
+**Platform stance:** This PWA is the sole primary Anima app. Preserve **one-way** import of legacy `.anima-backup` / `anima_backup_v1` files and non-destructive `memorySummary` → Living Memory migration. Do **not** require export compatibility with the archived Flutter app.
 
 ---
 
@@ -46,9 +47,9 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 2. API keys in IndexedDB via `ApiKeyService` — never in source, backups, sync snapshots, or git.
 3. Cloud sync never includes API key, sync credentials, avatars, or chat backgrounds.
 4. After meaningful work, update living docs in **this** repo.
-5. Prefer build-83 behavior for ported UX; Living Memory work follows [`docs/memory-system.md`](docs/memory-system.md) (full replacement of Scene/Ledger/`[pin]`).
+5. Living Memory work follows [`docs/memory-system.md`](docs/memory-system.md) (full replacement of Scene/Ledger/`[pin]`).
 6. Deploy app Worker with `npm run deploy`; sync Worker with `npm run deploy:sync`.
-7. Memory overhaul: **one phase at a time**; verify with `npm test` && `npm run build`; commit & push; emit next-phase handoff prompt.
+7. For multi-phase tracks: **one phase at a time**; verify with `npm test` && `npm run build`; commit & push when the owner asks.
 
 ---
 
@@ -57,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 6 — `promptXrayService` (RAM ring ≤25) + Inspect prompt; `rpStyleService` consolidation + chat overrides; Workshop Canon seed opt-in; tests **254**.
+**Last agent action:** Repository & archive transition — cleaned/archived legacy Flutter as `Legacy-Anima` (+ zip); rebranded living docs and labels to standalone **Anima**; preserved one-way `.anima-backup` / `memorySummary` import.
 
 ### Active focus
 
@@ -66,7 +67,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 ### What works today
 
 - Library chat / characters / personas / lore / Creation Center / settings
-- Local `.anima-backup` create/restore (no API key; includes Archive)
+- Local `.anima-backup` create/restore (no API key; includes Archive) — also imports legacy Flutter-era backups
 - **Archive** — soft-delete recycle bin (restore / delete forever / empty); Settings → Archive
 - **Cloud sync** — manual Pull / Push to your Cloudflare Worker + R2; syncs everything except API key, images, and font size
 - Theme Studio Appearance (live chat-accurate bubble preview + RP *action* / "dialogue" colors; text scale, glass/solid, background mode, corner radius, avatar shape/size); Data folder explainer; AI builders / wands / avatars (avatars local-only)
@@ -74,7 +75,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Auto-grow textareas** — chat/CC composers and shared `TextArea` / sheets expand while typing (cap then scroll)
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
 - **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
-- **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
+- **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 - **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply + per-chat RP style; solo↔group bucket move
 - **Avatar generate/history** — image model catalog, paid-model confirm, subscription gate, preferred square resolution, download/export from history; tap fullscreen / long-press opens card
@@ -94,11 +95,11 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
 - Archive auto-expiry; lore-entry / category / avatar-only soft-delete (v1 skipped)
-- Two-way Flutter backup round-trip — **dropped** (one-way import only)
+- Two-way export to the archived Flutter app — **dropped** (one-way import only)
 
 ---
 
-## Ordered product plan (build 83 gaps)
+## Ordered product plan (historical gaps — complete)
 
 | # | Gap | Outcome |
 |---|-----|---------|
@@ -113,7 +114,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 **Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules outside the memory/RP-engine spec.
 
-**Behavior contract:** Flutter Anima build 83 (`C:\Users\Jay\Git and Cursor\Git Repos\Anima`) for ported UX; memory v2 follows this repo’s memory spec.
+**Behavior contract:** Product behavior is defined by this repo’s living docs and code. Legacy Flutter sources are archived locally for historical reference only; memory v2 follows [`docs/memory-system.md`](docs/memory-system.md).
 
 ---
 
@@ -146,4 +147,4 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 ## Next actions
 
 1. Living Memory overhaul is **complete** (Phases 0–6). Prefer owner-driven product polish next.
-2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).
+2. Continue product work in **this** folder only (legacy Flutter is archived as `Legacy-Anima`).

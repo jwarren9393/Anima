@@ -1,23 +1,23 @@
-# Anima PWA — Project Reference
+# Anima — Project Reference
 
-> **Purpose:** Encyclopedia for this standalone PWA repo.
-> Flutter Anima (build 83) remains a separate repo — **one-way** behavior/import reference only (no Flutter round-trip requirement).
+> **Purpose:** Encyclopedia for this standalone Anima PWA repo (the primary product).
+> Legacy Flutter sources are archived locally as `Legacy-Anima` — **one-way** `.anima-backup` / `memorySummary` import only (no Flutter round-trip).
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **PWA version:** 1.5.0 · **Tests:** 254 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phases 0–6 complete
+**Last updated:** 2026-12-07 · **Version:** 1.5.0 · **Tests:** 254 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phases 0–6 complete
 
 ---
 
 ## Table of contents
 
-1. [What Anima PWA is](#1-what-anima-pwa-is)
-2. [Relationship to Flutter Anima](#2-relationship-to-flutter-anima)
+1. [What Anima is](#1-what-anima-is)
+2. [Legacy Flutter archive & backup import](#2-legacy-flutter-archive--backup-import)
 3. [Technology stack](#3-technology-stack)
 4. [Security and secrets](#4-security-and-secrets)
 5. [Repository layout](#5-repository-layout)
 6. [Application bootstrap](#6-application-bootstrap)
-7. [Data models (target parity)](#7-data-models-target-parity)
+7. [Data models](#7-data-models)
 8. [Persistence (IndexedDB)](#8-persistence-indexeddb)
 9. [NanoGPT backend integration](#9-nanogpt-backend-integration)
 10. [CORS and the Vite proxy](#10-cors-and-the-vite-proxy)
@@ -33,9 +33,9 @@
 
 ---
 
-## 1. What Anima PWA is
+## 1. What Anima is
 
-Private, personal AI character roleplay chat — same product as Flutter Anima — delivered as an **offline-first PWA**:
+Private, personal AI character roleplay chat delivered as an **offline-first Progressive Web App**:
 
 - Library (chats, cards, lore, settings, images) in **IndexedDB**
 - Installable via browser (manifest + service worker)
@@ -44,21 +44,21 @@ Private, personal AI character roleplay chat — same product as Flutter Anima �
 
 ---
 
-## 2. Relationship to Flutter Anima
+## 2. Legacy Flutter archive & backup import
 
 ```
-Flutter Anima (jwarren9393/Anima)     Anima PWA (jwarren9393/Anima-PWA)
-───────────────────────────────       ────────────────────────────────
-lib/services/*.dart            ──►    src/services/*.ts
-Documents/Anima JSON           ──►    Dexie documents + blobs
-.anima-backup (build 83)       ──►    one-way import (anima_backup_v1)
-                                      (no required export back to Flutter)
+Legacy Flutter (archived)              Anima (this repo — jwarren9393/Anima-PWA)
+──────────────────────────             ────────────────────────────────────────
+Local: ..\Legacy-Anima                 src/services/*.ts, Dexie, Vite PWA
++ Legacy-Anima.zip                     IndexedDB documents + blobs
+.anima-backup (anima_backup_v1)  ──►   one-way import + memorySummary migration
+                                       (no export back to Flutter)
 ```
 
-- Separate folders and GitHub repos. PWA is **not** nested under Flutter anymore.
-- **Anima PWA is the sole primary product.** Keep **one-way** restore of Flutter / pre-overhaul `anima_backup_v1` backups. Two-way round-trip compatibility with Flutter build 83 is **explicitly dropped**.
-- **Never port Living World** (removed on Flutter main).
-- Living Memory v2 (`memoryV2`) is PWA-native; see [docs/memory-system.md](docs/memory-system.md).
+- **Anima (this PWA) is the sole primary product.** Keep **one-way** restore of legacy / pre-overhaul `anima_backup_v1` backups and non-destructive `memorySummary` migration.
+- Two-way round-trip compatibility with the archived Flutter app is **explicitly dropped**.
+- **Never port Living World.**
+- Living Memory v2 (`memoryV2`) is native to this app; see [docs/memory-system.md](docs/memory-system.md).
 
 ---
 
@@ -128,21 +128,19 @@ No data-folder picker — the browser profile *is* the library (IndexedDB).
 
 ---
 
-## 7. Data models (target parity)
+## 7. Data models
 
-Phase 1 stores Flutter JSON **as opaque document strings** so backup round-trips without a full TS model layer yet.
+Library JSON is stored **as opaque document strings** in IndexedDB so `.anima-backup` import/export stays format-compatible (`anima_backup_v1`) without requiring a full typed rewrite of every field.
 
-When Phase 2–4 parse those documents, mirror Flutter:
+Parsed domain models (TypeScript) cover:
 
-| Flutter | Meaning |
-|---------|---------|
-| `ChatMessage` / `ChatSession` | Bubbles, swipes, group, `castJoinedAt`, memory, lorebookIds, moods, overrides |
+| Model | Meaning |
+|-------|---------|
+| `ChatMessage` / `ChatSession` | Bubbles, swipes, group, `castJoinedAt`, memory v2 / legacy summary, lorebookIds, moods, overrides |
 | `Character` | ST-compatible card + embedded book |
 | `Persona` | Structured `{{user}}` |
 | `Lorebook` / `GlobalLorebook` | World Info |
 | `WorldWorkshop` | Creation Center (no Living World) |
-
-Canonical field lists: root `PROJECT_REFERENCE.md` §7.
 
 ---
 
@@ -152,12 +150,12 @@ Canonical field lists: root `PROJECT_REFERENCE.md` §7.
 
 | Table | Key | Contents |
 |-------|-----|----------|
-| `kv` | `key` | API key + preference strings (Flutter SettingsStore key names) |
+| `kv` | `key` | API key + preference strings (stable key names) |
 | `documents` | `name` | Whitelist files (raw UTF-8 text) |
 | `blobs` | `id` (`kind:fileName`) | Avatars + chat backgrounds |
 | `trash` | `id` (+ `kind`, `deletedAt`) | Soft-deleted Archive items (local only) |
 
-**Document whitelist** (same as Flutter `AppBackupService.documentFileNames`):
+**Document whitelist** (`DOCUMENT_FILE_NAMES` — kept for backup/sync + one-way legacy import):
 
 - `anima_characters.json`
 - `anima_chats.json`
@@ -170,13 +168,13 @@ Canonical field lists: root `PROJECT_REFERENCE.md` §7.
 - `anima_settings.json`
 - `anima_active_persona_id.txt`
 
-**Backup preference keys:** see `src/db/schema.ts` → `BACKUP_PREFERENCE_KEYS` (mirrors Flutter `SettingsService.backupPreferenceKeys`). Living World keys are accepted then ignored (`LEGACY_IGNORED_PREFERENCE_KEYS`).
+**Backup preference keys:** see `src/db/schema.ts` → `BACKUP_PREFERENCE_KEYS`. Living World keys are accepted then ignored (`LEGACY_IGNORED_PREFERENCE_KEYS`).
 
 ---
 
 ## 9. NanoGPT backend integration
 
-**Service:** `src/services/nanogptService.ts` (port of `lib/services/nanogpt_service.dart`)
+**Service:** `src/services/nanogptService.ts`
 
 | Operation | Behavior |
 |-----------|----------|
@@ -189,7 +187,7 @@ Canonical field lists: root `PROJECT_REFERENCE.md` §7.
 
 **Settings:** `settingsService.getChatBaseUrl()` chooses pay-as-you-go vs subscription, and direct vs `/nano-gpt` proxy.
 
-**Sampling:** `SamplingSettings` → `temperature`, `top_p`, optional `max_tokens`, penalties — same shapes as Flutter.
+**Sampling:** `SamplingSettings` → `temperature`, `top_p`, optional `max_tokens`, penalties.
 
 ---
 
@@ -210,7 +208,7 @@ Library data works offline; chat/completions still need network to NanoGPT.
 
 ## 11. Backup and restore
 
-**Format:** `anima_backup_v1` (identical to Flutter build 83)
+**Format:** `anima_backup_v1` (Anima’s portable backup; also accepts legacy Flutter-era files of the same format)
 
 ```json
 {
@@ -264,7 +262,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/` | Home — Creation Center row, chat history, gold New FAB |
 | `/new/solo` | Solo setup — persona bar, Lore chip, character pick |
 | `/new/group` | Group setup — Lore / Note / Auto chips, cast order |
-| `/chat/:chatId` | Full chat (build 83 steering UX) |
+| `/chat/:chatId` | Full chat (steering UX) |
 | `/settings` | Settings hub (no Living Worlds) |
 | `/settings/api` | API & connection |
 | `/settings/backup` | Backup / restore |
@@ -321,13 +319,11 @@ Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engin
 ## 15. Build, launch, deploy
 
 ```powershell
-cd web_pwa
+cd "C:\Users\Jay\Git and Cursor\Git Repos\Anima-PWA"
 npm install
 npm run dev       # http://localhost:5173
 npm run preview   # production build preview (+ proxy)
 ```
-
-F5: **Anima PWA (Vite)** or **Anima PWA (Edge)** → task `anima-pwa-dev`.
 
 ---
 
@@ -345,7 +341,7 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 
 - `GenerateAvatarSheet` loads NanoGPT image catalog, confirms paid models, enforces subscription-only catalog when that setting is on, saves chosen model, sends preferred square `resolution`.
 - `AvatarHistorySheet` supports use / download export / delete (⋮ + long-press).
-- `avatarPromptBuilder` extracts appearance-focused lines (Flutter parity, ~1150 char ceiling).
+- `avatarPromptBuilder` extracts appearance-focused lines (~1150 char ceiling).
 
 ---
 
@@ -353,11 +349,11 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 
 | File | Purpose |
 |------|---------|
-| [`AGENTS.md`](AGENTS.md) | PWA agent status / roadmap |
-| [`README.md`](README.md) | PWA user guide |
+| [`AGENTS.md`](AGENTS.md) | Agent status / roadmap |
+| [`README.md`](README.md) | User guide |
 | [`docs/memory-system.md`](docs/memory-system.md) | **Canonical** Living Memory & RP engine engineering spec |
 | [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md) | Hosting + sync Worker setup |
-| Flutter `PROJECT_REFERENCE.md` / `AGENTS.md` (separate repo) | Build 83 behavior reference only — do not edit from this repo |
+| Local `..\Legacy-Anima` (+ zip outside Git Repos) | Archived Flutter sources — historical reference only; do not edit from this repo |
 
 ---
 
@@ -374,5 +370,5 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Phase 5 | **Done** — `MemoryCardSheet` + `memoryCardService`; Now/Threads/Secrets/Canon/Episodes; Summarize·Undo·Re-run·Migrate; knownBy / fold-race / legacy-banner locks (§17) |
 | Phase 6 | **Done** — `promptXrayService` (RAM ring ≤25) + Inspect prompt; `rpStyleService` + chat overrides; Workshop Canon seed; §19.4 locks |
 | Replace | Scene / Ledger / `[pin]` markdown memory (prompt path uses `memoryV2` when present; legacy fallback retained) |
-| Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |
+| Legacy import | One-way `.anima-backup` / `memorySummary` import + migration; no Flutter round-trip after `memoryV2` |
 | Roadway | Paths player-option brainstorming only; not part of memory pipeline |

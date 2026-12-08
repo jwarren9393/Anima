@@ -1,6 +1,6 @@
 # Cloudflare setup: hosting, GitHub auto-deploy, cloud sync
 
-Anima PWA uses **two** Cloudflare Workers (same shape as Ledger):
+Anima uses **two** Cloudflare Workers (same shape as Ledger):
 
 | Worker | Config | What it is | URL |
 |---|---|---|---|

@@ -1,10 +1,10 @@
-# Anima PWA — Living Memory System & RP Engine Spec
+# Anima — Living Memory System & RP Engine Spec
 
 > **Status:** Phase **6 complete** — Living Memory overhaul finished (Prompt X-Ray + RP style + optional Workshop Canon seed).  
 > **Last updated:** 2026-12-07  
 > **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
-> **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
-> **Platform stance:** Anima PWA is the sole primary product. **One-way** Flutter build 83 / `anima_backup_v1` import compatibility is required. **Two-way** round-trip export back to Flutter is explicitly dropped. Never port Living World.
+> **Master plan source:** *Anima — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
+> **Platform stance:** Anima (this repo) is the sole primary product. **One-way** legacy `.anima-backup` / `anima_backup_v1` import (plus `memorySummary` migration) is required. **Two-way** export back to the archived Flutter app is explicitly dropped. Never port Living World.
 
 ---
 
@@ -36,7 +36,7 @@
 
 ## 1. Problem statement
 
-Anima’s primary play pattern is **Creation Center → cast / lorebook / persona → long-form group roleplay** (~400+ messages, ~20–25+ Episodes). The current PWA memory stack is a Flutter-port of a single markdown **Scene + Ledger + `[pin]`** string (`memorySummary`) with an integer **index cursor** (`memoryCoveredCount`).
+Anima’s primary play pattern is **Creation Center → cast / lorebook / persona → long-form group roleplay** (~400+ messages, ~20–25+ Episodes). The pre-overhaul memory stack was a single markdown **Scene + Ledger + `[pin]`** string (`memorySummary`) with an integer **index cursor** (`memoryCoveredCount`).
 
 That design fails for long group campaigns:
 
@@ -66,7 +66,7 @@ This overhaul **fully replaces** Scene / Ledger / `[pin]` with a four-part Livin
 | Compute | Dedicated memory model + multi-pass NanoGPT calls approved; folds are **async / non-blocking** |
 | Replacement | Full replace of Scene/Ledger/`[pin]` — do not patch forever |
 | UI noise | Silent background folds; subtle divider + passive status; **no** routine toast spam |
-| Flutter | **One-way** import of `anima_backup_v1` + migrate legacy memory; **no** Flutter round-trip requirement |
+| Legacy backups | **One-way** import of `anima_backup_v1` + migrate legacy `memorySummary`; **no** Flutter round-trip requirement |
 | Out of scope | Living World; image cloud sync; inventing unrelated prompt rules outside Phase 6 cleanup |
 
 ---
@@ -193,7 +193,7 @@ episode.visibility === 'public'
 |----------|--------|
 | What is it? | Paths brainstorming: invents numbered first-person **player** next-message options (`buildMessages` / `parseOptions` / combine). |
 | Overlap with memory? | **None.** It only reads a short recent chat slice for brainstorming context. It does not read/write `memorySummary` / Canon / Episodes. |
-| `anima_roadway_cache.json`? | Listed in `DOCUMENT_FILE_NAMES` for backup/sync whitelist parity with Flutter. **PWA code never reads or writes this file** today. Keep whitelist entry for one-way Flutter backup import. Do not reinvent a roadway cache for memory. |
+| `anima_roadway_cache.json`? | Listed in `DOCUMENT_FILE_NAMES` for backup/sync whitelist (legacy import). **App code never reads or writes this file** today. Keep the whitelist entry for one-way legacy backup import. Do not reinvent a roadway cache for memory. |
 | Settings? | `roadway_guidance_note` under Collaborator settings — orthogonal to `/settings/memory`. |
 | Phase 3 action | Explicit **no-op** on Roadway except documenting this disposition. Optional future unused-cache cleanup is out of memory scope. |
 
@@ -433,8 +433,8 @@ Legacy `context_auto_summarize` / `context_summarize_every` / `context_summarize
 ### 7.3 Backup
 
 - `.anima-backup` (`anima_backup_v1`) already stores document file strings — `memoryV2` rides inside `anima_chats.json` automatically.
-- One-way Flutter restore: legacy chats without `memoryV2` still load; migration runs on demand / first fold.
-- PWA **does not** guarantee Flutter can re-open post-`memoryV2` backups in the old app.
+- One-way legacy restore: chats without `memoryV2` still load; migration runs on demand / first fold.
+- Anima **does not** guarantee the archived Flutter app can re-open post-`memoryV2` backups.
 
 ### 7.4 Cloud sync budget
 
@@ -948,7 +948,7 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 
 | Phase | Must cover |
 |-------|------------|
-| **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; Flutter backup import; non-destructive migration round-trip; backup/sync `memoryV2` compact; `entityLabels` survives reload without overrides (B14); seed Episode defaults `public` |
+| **1** | Schema validation; message-ID cursor (delete/swipe/empty); Paths branch isolation; legacy `.anima-backup` import; non-destructive migration; backup/sync `memoryV2` compact; `entityLabels` survives reload without overrides (B14); seed Episode defaults `public` |
 | **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock — **covered in `memory.phase2.test.ts`** |
 | **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression; group-beat intersection; Now protected from budget starve — **covered in `memory.phase3.test.ts`** |
 | **4** | Settings persistence + backup keys; presets; route; divider by message id — **covered in `memory.phase4.test.ts`** |

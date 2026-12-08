@@ -117,8 +117,9 @@ export function BackupRestoreScreen() {
         <div>
           <h2 className="text-xl font-medium text-anima-text">Backup / restore</h2>
           <p className="mt-1 text-sm text-anima-muted">
-            Exact Flutter build 83 <code>.anima-backup</code> schema (
-            <code>anima_backup_v1</code>). API key is never imported or exported.
+            Portable <code>.anima-backup</code> files (
+            <code>anima_backup_v1</code>), including older Anima backups. API key
+            is never imported or exported.
           </p>
         </div>
       </header>
@@ -143,9 +144,9 @@ export function BackupRestoreScreen() {
       <section className="space-y-3 rounded-2xl border border-anima-border bg-anima-surface/80 p-5">
         <h3 className="text-sm font-medium text-anima-text">Restore backup</h3>
         <p className="text-sm text-anima-muted">
-          Pick a file exported from Anima Flutter (or this PWA). Replaces chats,
-          characters, personas, lore, workshops, drafts, roadway cache, settings,
-          and images in this browser.
+          Pick a file exported from Anima (this app or an older backup). Replaces
+          chats, characters, personas, lore, workshops, drafts, roadway cache,
+          settings, and images in this browser.
         </p>
         <input
           ref={fileRef}

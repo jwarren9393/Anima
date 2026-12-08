@@ -6,7 +6,7 @@ import { SettingsSection, SettingsTile } from '../components/SettingsTile'
 import { settingsService } from '../services/settingsService'
 import { readReturnTo, settingsNavState } from '../utils/settingsNav'
 
-/** Settings hub shell — build 83 parity, no Living Worlds. */
+/** Settings hub shell — no Living Worlds. */
 export function SettingsScreen() {
   const location = useLocation()
   const returnTo = readReturnTo(location.state, '/')

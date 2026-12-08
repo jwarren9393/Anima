@@ -1,4 +1,4 @@
-/** Chat types matching Flutter ChatMessage / ChatSession (build 83). */
+/** Chat types for ChatMessage / ChatSession (anima_backup_v1 compatible). */
 
 import type { Character } from './character'
 import type { Lorebook } from './lorebook'

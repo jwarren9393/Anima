@@ -10,7 +10,7 @@ You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, l
 | **Where it runs** | Any modern browser; installable as a PWA |
 | **AI backend** | [NanoGPT](https://docs.nano-gpt.com/) (OpenAI-compatible chat completions + image generation) |
 | **Your data** | IndexedDB on this device; optional backup file and optional self-hosted cloud sync |
-| **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) |
+| **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) (product name: **Anima**) |
 | **Version** | **1.5.0** |
 | **Tests** | `npm test` (**254**) |
 
@@ -134,6 +134,7 @@ Hosting and sync setup: [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md).
 | [`AGENTS.md`](AGENTS.md) | Coding agents — current status, roadmap, code map |
 | [`PROJECT_REFERENCE.md`](PROJECT_REFERENCE.md) | Full technical encyclopedia (architecture, screens, persistence) |
 | [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md) | Cloudflare Workers + R2 sync |
+| [`docs/memory-system.md`](docs/memory-system.md) | Living Memory & RP engine (engineering) |
 
 ---
 

@@ -1,7 +1,8 @@
 /**
- * Dexie / IndexedDB schema mirroring Flutter library files
+ * Dexie / IndexedDB schema for Anima library files
  * (PROJECT_REFERENCE.md §7–8). Document JSON stays as raw strings so
- * `.anima-backup` round-trips byte-compatible with build 83.
+ * `.anima-backup` (`anima_backup_v1`) import/export stays format-compatible,
+ * including one-way restore of legacy backups.
  */
 
 export const DOCUMENT_FILE_NAMES = [

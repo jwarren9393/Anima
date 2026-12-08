@@ -1419,7 +1419,7 @@ export function ChatScreen() {
         )}
       </form>
 
-      {/* Menus / sheets — build 83 Flutter parity (no Living World) */}
+      {/* Menus / sheets (no Living World) */}
       {menu?.type === 'you' ? (
         <Sheet
           onClose={() => setMenu(null)}

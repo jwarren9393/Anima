@@ -159,7 +159,7 @@ export function HomeScreen() {
               start Solo or Group.
             </p>
             <p className="mt-2 text-xs text-anima-muted">
-              Or restore a Flutter{' '}
+              Or restore an{' '}
               <Link className="text-anima-gold underline" to="/settings/backup">
                 .anima-backup
               </Link>{' '}
