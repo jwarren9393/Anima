@@ -72,6 +72,12 @@ import {
   subscribeLiveFoldStatus,
 } from '../services/memoryFoldService'
 import { memorySchedulerService } from '../services/memorySchedulerService'
+import {
+  formatPromptXraySummary,
+  getPromptXrayForMessage,
+  recordPromptXray,
+  type PromptXrayEntry,
+} from '../services/promptXrayService'
 
 type ComposerVoice =
   | { kind: 'you' }
@@ -95,6 +101,7 @@ type MenuState =
   | { type: 'personaPick' }
   | { type: 'manageCast' }
   | { type: 'contextEstimate'; lines: string[] }
+  | { type: 'inspectPrompt'; entry: PromptXrayEntry | null; messageId: string }
 
 export function ChatScreen() {
   const { chatId = '' } = useParams()
@@ -526,7 +533,7 @@ export function ChatScreen() {
       setSession(working)
     }
 
-    const { messages: apiMessages, sampling } =
+    const { messages: apiMessages, sampling, xrayDraft } =
       await chatTurnService.buildApiMessages({
         session: working,
         participants,
@@ -599,6 +606,10 @@ export function ChatScreen() {
       messages: msgs,
       pendingDirectorMessageId: null,
       pendingDirectorAssistantId: null,
+    }
+    // Phase 6 — X-Ray ring (RAM only); keyed to the reply bubble.
+    if (placeholder?.id) {
+      recordPromptXray(xrayDraft, placeholder.id)
     }
     next = await persist(next)
     void maybeAutoSummarize(next)
@@ -943,7 +954,7 @@ export function ChatScreen() {
     setStreaming(true)
     setError('')
     try {
-      const { messages: historyApi, sampling } =
+      const { messages: historyApi, sampling, xrayDraft } =
         await chatTurnService.buildApiMessages({
           session,
           participants,
@@ -993,6 +1004,10 @@ export function ChatScreen() {
       } else {
         msgs.push(beat)
       }
+      recordPromptXray(
+        { ...xrayDraft, isGroupBeat: true },
+        beat.id,
+      )
       const next = await persist({ ...session, messages: msgs })
       if (persona) {
         void maybeAutoSummarize(next)
@@ -1045,7 +1060,7 @@ export function ChatScreen() {
     try {
       const key = await apiKeyService.getApiKey()
       if (!key) throw new Error('Add your NanoGPT API key first.')
-      const { messages: apiMessages, sampling } =
+      const { messages: apiMessages, sampling, xrayDraft } =
         await chatTurnService.buildApiMessages({
           session,
           participants,
@@ -1076,6 +1091,7 @@ export function ChatScreen() {
         swipes,
         swipeIndex: swipes.length - 1,
       }
+      recordPromptXray(xrayDraft, msg.id)
       await persist({ ...session, messages: msgs })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Rewrite failed')
@@ -1546,9 +1562,42 @@ export function ChatScreen() {
                   subtitle="Brainstorm what you could do or say next"
                   onClick={() => void runPaths()}
                 />
+                {canRegenAi || isAssistant(msg) || isGroupBeat(msg) ? (
+                  <SheetButton
+                    label="Inspect prompt"
+                    subtitle="What the AI saw for this reply (this tab only)"
+                    onClick={() => {
+                      const entry = session
+                        ? getPromptXrayForMessage(session.id, msg.id)
+                        : null
+                      setMenu({
+                        type: 'inspectPrompt',
+                        entry,
+                        messageId: msg.id,
+                      })
+                    }}
+                  />
+                ) : null}
               </>
             )
           })()}
+        </Sheet>
+      ) : null}
+
+      {menu?.type === 'inspectPrompt' ? (
+        <Sheet onClose={() => setMenu(null)} title="What the AI saw">
+          {menu.entry ? (
+            <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl border border-anima-border bg-anima-panel p-3 text-xs leading-relaxed text-anima-text">
+              {formatPromptXraySummary(menu.entry)}
+            </pre>
+          ) : (
+            <p className="text-sm leading-relaxed text-anima-muted">
+              No prompt snapshot for this message in this browser tab. X-Ray
+              keeps only the last 25 turns in memory and clears on refresh —
+              generate or regenerate a reply here to capture one.
+            </p>
+          )}
+          <SheetButton label="Close" onClick={() => setMenu(null)} />
         </Sheet>
       ) : null}
 

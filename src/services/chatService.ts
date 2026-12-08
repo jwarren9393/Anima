@@ -167,6 +167,8 @@ export class ChatService {
       autoReply?: boolean
       lorebookIds?: string[] | null
       title?: string
+      rpStyleBalance?: 'dialogue_heavy' | 'balanced' | 'descriptive' | null
+      rpStyleStrictAntiOoc?: boolean | null
     } = {},
   ): Promise<ChatSession> {
     if (orderedMembers.length === 0) {
@@ -264,6 +266,14 @@ export class ChatService {
           : session.lorebookIds,
       castJoinedAt: nextJoined,
       memoryV2,
+      rpStyleBalance:
+        options.rpStyleBalance !== undefined
+          ? options.rpStyleBalance
+          : session.rpStyleBalance,
+      rpStyleStrictAntiOoc:
+        options.rpStyleStrictAntiOoc !== undefined
+          ? options.rpStyleStrictAntiOoc
+          : session.rpStyleStrictAntiOoc,
     }
 
     if (oldBucket !== newBucket) {

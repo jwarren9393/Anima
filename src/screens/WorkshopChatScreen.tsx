@@ -43,6 +43,7 @@ import {
   worldInfoService,
 } from '../services/worldInfoService'
 import { buildPlayWorldPlan } from '../services/workshopHubService'
+import { seedMemoryFromWorkshop } from '../services/workshopMemorySeed'
 import { archiveService } from '../services/archiveService'
 import { workshopService } from '../services/workshopService'
 import {
@@ -165,6 +166,8 @@ export function WorkshopChatScreen() {
   const [showCastUpdate, setShowCastUpdate] = useState<Character[] | null>(null)
   const [showStartRoleplay, setShowStartRoleplay] = useState(false)
   const [showChatKit, setShowChatKit] = useState(false)
+  const [playConfirmOpen, setPlayConfirmOpen] = useState(false)
+  const [seedCanonOnPlay, setSeedCanonOnPlay] = useState(false)
   const [personaPick, setPersonaPick] = useState<{
     candidates: WorkshopCharacterCandidate[]
   } | null>(null)
@@ -1148,8 +1151,9 @@ export function WorkshopChatScreen() {
     setShowChatKit(false)
   }
 
-  const playThisWorld = async () => {
+  const playThisWorld = async (options: { seedCanon?: boolean } = {}) => {
     if (!workshop || exportBusy || streaming) return
+    setPlayConfirmOpen(false)
     setError('')
     setExportBusy('Starting play…')
     try {
@@ -1166,6 +1170,13 @@ export function WorkshopChatScreen() {
         )
       }
       const persona = await personaService.resolveForChat(plan.personaId)
+      const memoryV2 = options.seedCanon
+        ? seedMemoryFromWorkshop({
+            worldSummary: workshop.worldSummary ?? '',
+            cast: plan.characters,
+            personaName: persona.name,
+          })
+        : undefined
       if (plan.characters.length === 1) {
         let session = await chatService.startNewChat(plan.characters[0]!, {
           userName: persona.name,
@@ -1173,18 +1184,17 @@ export function WorkshopChatScreen() {
           lorebookIds: plan.lorebookIds ?? undefined,
           sourceWorkshopId: plan.sourceWorkshopId,
         })
-        if (plan.authorsNote.trim() || plan.autoReply) {
-          session = await chatService.saveChat({
-            ...session,
-            authorsNote: plan.authorsNote || session.authorsNote,
-            autoReply: plan.autoReply,
-            lorebookIds: plan.lorebookIds ?? session.lorebookIds,
-          })
-        }
+        session = await chatService.saveChat({
+          ...session,
+          authorsNote: plan.authorsNote || session.authorsNote,
+          autoReply: plan.autoReply,
+          lorebookIds: plan.lorebookIds ?? session.lorebookIds,
+          ...(memoryV2 ? { memoryV2 } : {}),
+        })
         navigate(`/chat/${session.id}`)
         return
       }
-      const session = await chatService.startGroupChat(plan.characters, {
+      let session = await chatService.startGroupChat(plan.characters, {
         userName: persona.name,
         personaId: plan.personaId ?? persona.id,
         authorsNote: plan.authorsNote,
@@ -1193,6 +1203,9 @@ export function WorkshopChatScreen() {
         title: plan.title ?? undefined,
         sourceWorkshopId: plan.sourceWorkshopId,
       })
+      if (memoryV2) {
+        session = await chatService.saveChat({ ...session, memoryV2 })
+      }
       navigate(`/chat/${session.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Play this world failed')
@@ -1246,7 +1259,7 @@ export function WorkshopChatScreen() {
             type="button"
             disabled={!!exportBusy || streaming}
             className="rounded-full border border-anima-gold/50 px-2.5 py-1.5 text-xs font-medium text-anima-gold disabled:opacity-40"
-            onClick={() => void playThisWorld()}
+            onClick={() => setPlayConfirmOpen(true)}
             title="Play this world"
           >
             Play
@@ -1366,7 +1379,7 @@ export function WorkshopChatScreen() {
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03] disabled:opacity-40"
               onClick={() => {
                 setMenuOpen(false)
-                void playThisWorld()
+                setPlayConfirmOpen(true)
               }}
             >
               Play this world
@@ -1687,6 +1700,60 @@ export function WorkshopChatScreen() {
             })
           }}
         />
+      ) : null}
+
+      {playConfirmOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+          onClick={() => setPlayConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-md space-y-3 rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-sm font-semibold text-anima-text">
+              Play this world
+            </h3>
+            <p className="text-xs leading-relaxed text-anima-muted">
+              Start a chat with this workshop&apos;s cast, lore, and Author&apos;s
+              Note defaults.
+            </p>
+            <label className="flex items-start gap-2 text-sm text-anima-text">
+              <input
+                type="checkbox"
+                className="mt-1 rounded border-anima-border"
+                checked={seedCanonOnPlay}
+                onChange={(e) => setSeedCanonOnPlay(e.target.checked)}
+              />
+              <span>
+                Seed Living Memory from world summary
+                <span className="mt-0.5 block text-xs text-anima-muted">
+                  Opt-in: public Canon + opening Now, with cast name chips ready
+                  on turn 1.
+                </span>
+              </span>
+            </label>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                className="flex-1 rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
+                onClick={() => setPlayConfirmOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!!exportBusy || streaming}
+                className="flex-1 rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+                onClick={() =>
+                  void playThisWorld({ seedCanon: seedCanonOnPlay })
+                }
+              >
+                Start chat
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {showChatKit ? (

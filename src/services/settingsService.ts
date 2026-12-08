@@ -10,6 +10,12 @@ import {
   parseJoinerOnboarding,
   type MemorySettings,
 } from '../models/memoryV2'
+import {
+  DEFAULT_RP_STYLE,
+  parseRpStyleBalance,
+  RP_STYLE_SETTING_KEYS,
+  type RpStyleSettings,
+} from './rpStyleService'
 import { SETTINGS_UPDATED_AT_KEY } from '../sync/snapshot'
 
 const SYNCED_PREF_KEYS = new Set<string>([
@@ -532,6 +538,27 @@ export class SettingsService {
       systemPrompt: (await read(KEYS.globalSystem)) ?? '',
       postHistoryInstructions: (await read(KEYS.globalPostHistory)) ?? '',
     }
+  }
+
+  /** Global RP style defaults (§19.2). Chat may override on ChatSession. */
+  async getRpStyleSettings(): Promise<RpStyleSettings> {
+    const balance = parseRpStyleBalance(
+      await read(RP_STYLE_SETTING_KEYS.balance),
+    )
+    const antiRaw = await read(RP_STYLE_SETTING_KEYS.strictAntiOoc)
+    const strictAntiOoc =
+      antiRaw == null
+        ? DEFAULT_RP_STYLE.strictAntiOoc
+        : antiRaw !== 'false' && antiRaw !== '0'
+    return { balance, strictAntiOoc }
+  }
+
+  async saveRpStyleSettings(settings: RpStyleSettings): Promise<void> {
+    await write(RP_STYLE_SETTING_KEYS.balance, settings.balance)
+    await write(
+      RP_STYLE_SETTING_KEYS.strictAntiOoc,
+      settings.strictAntiOoc ? 'true' : 'false',
+    )
   }
 
   async getAutoWrapDialogueOnSend(): Promise<boolean> {

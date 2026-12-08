@@ -10,6 +10,10 @@ import {
   type GlobalLorebook,
 } from '../services/worldInfoService'
 import { LorePicker } from '../screens/SoloNewChatScreen'
+import {
+  RP_STYLE_BALANCE_META,
+  type RpStyleBalance,
+} from '../services/rpStyleService'
 
 export function ManageCastSheet({
   session,
@@ -34,6 +38,13 @@ export function ManageCastSheet({
   )
   const [title, setTitle] = useState(session.title ?? '')
   const [authorsNote, setAuthorsNote] = useState(session.authorsNote ?? '')
+  const [rpBalance, setRpBalance] = useState<RpStyleBalance | ''>(
+    session.rpStyleBalance ?? '',
+  )
+  const [rpAntiOoc, setRpAntiOoc] = useState<'inherit' | 'on' | 'off'>(() => {
+    if (session.rpStyleStrictAntiOoc == null) return 'inherit'
+    return session.rpStyleStrictAntiOoc ? 'on' : 'off'
+  })
   const [books, setBooks] = useState<GlobalLorebook[]>([])
   const [showLore, setShowLore] = useState(false)
   const [showNote, setShowNote] = useState(false)
@@ -87,6 +98,9 @@ export function ManageCastSheet({
         lorebookIds: loreIds,
         authorsNote,
         title,
+        rpStyleBalance: rpBalance === '' ? null : rpBalance,
+        rpStyleStrictAntiOoc:
+          rpAntiOoc === 'inherit' ? null : rpAntiOoc === 'on',
       })
       await onSaved(next, ordered)
       onClose()
@@ -162,6 +176,45 @@ export function ManageCastSheet({
               >
                 + Temporary
               </button>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-anima-border/80 bg-anima-panel/40 p-3">
+              <div className="text-xs font-medium uppercase tracking-wide text-anima-muted">
+                RP style (this chat)
+              </div>
+              <label className="block text-xs text-anima-muted">
+                Dialogue vs narration
+              </label>
+              <select
+                className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+                value={rpBalance}
+                onChange={(e) =>
+                  setRpBalance(
+                    (e.target.value || '') as RpStyleBalance | '',
+                  )
+                }
+              >
+                <option value="">Use global default</option>
+                {RP_STYLE_BALANCE_META.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+              <label className="block text-xs text-anima-muted">
+                Strict anti-OOC
+              </label>
+              <select
+                className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+                value={rpAntiOoc}
+                onChange={(e) =>
+                  setRpAntiOoc(e.target.value as 'inherit' | 'on' | 'off')
+                }
+              >
+                <option value="inherit">Use global default</option>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
             </div>
 
             <div className="text-xs font-medium uppercase tracking-wide text-anima-muted">

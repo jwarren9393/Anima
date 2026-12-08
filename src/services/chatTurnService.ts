@@ -31,6 +31,7 @@ import {
   buildLivingMemoryPrompt,
   buildLoreMemoryHaystack,
   LIVING_MEMORY_PRECEDENCE,
+  NOW_CHECKPOINT_HEADER,
   resolveTurnSpeakerId,
   type MemoryPromptSpeakerMode,
 } from './memoryPromptService'
@@ -38,12 +39,18 @@ import { NarratorService } from './narratorService'
 import { PersonaGuideService } from './personaGuideService'
 import { PresenceService } from './presenceService'
 import { PromptBuilder, type PromptMode } from './promptBuilder'
+import type { PromptXrayDraft } from './promptXrayService'
+import {
+  resolveRpStyle,
+  type RpStyleSettings,
+} from './rpStyleService'
 import {
   settingsService,
   type SamplingSettings,
 } from './settingsService'
 import { worldInfoService } from './worldInfoService'
 import { stripLeadingSpeakerPrefix } from '../utils/speakerPrefix'
+import { estimateTokens } from '../utils/tokenEstimate'
 
 export type ApiChatMessage = { role: string; content: string }
 
@@ -86,6 +93,8 @@ export class ChatTurnService {
   async buildApiMessages(options: BuildTurnOptions): Promise<{
     messages: ApiChatMessage[]
     sampling: SamplingSettings
+    /** Phase 6 — RAM-only draft; ChatScreen records against reply message id. */
+    xrayDraft: PromptXrayDraft
   }> {
     const mode = options.mode ?? 'normal'
     const impersonating = mode === 'impersonate'
@@ -160,6 +169,12 @@ export class ChatTurnService {
 
     const others = options.participants.filter((c) => c.id !== character.id)
     const globalPrompts = await settingsService.getGlobalChatPromptSettings()
+    const globalRpStyle = await settingsService.getRpStyleSettings()
+    const rpStyle: RpStyleSettings = resolveRpStyle({
+      global: globalRpStyle,
+      chatBalance: options.session.rpStyleBalance,
+      chatStrictAntiOoc: options.session.rpStyleStrictAntiOoc,
+    })
     let system = this.promptBuilder.buildSystemPrompt({
       character,
       userName,
@@ -178,18 +193,21 @@ export class ChatTurnService {
       system = `${system}\n\n${LIVING_MEMORY_PRECEDENCE}`
     }
 
+    const authorsNoteText = this.effectiveAuthorsNote(options.session)
     const postHistory = this.promptBuilder.buildPostHistory({
       character,
       userName,
-      authorsNote: this.effectiveAuthorsNote(options.session),
+      authorsNote: authorsNoteText,
       globalPostHistory: globalPrompts.postHistoryInstructions,
       mode,
+      rpStyle,
     })
 
     const msgs: ApiChatMessage[] = [{ role: 'system', content: system }]
 
     // --- Living Memory block (§14 step 2) or legacy markdown fallback ---
     let livingMemoryInjected = false
+    let memoryXray: PromptXrayDraft['memory'] = null
     if (hasMemoryV2) {
       const speakerMode: MemoryPromptSpeakerMode = multiBeat && beatSpeakers
         ? {
@@ -217,6 +235,18 @@ export class ChatTurnService {
         presentEntityIds,
         isMidChatJoiner,
       })
+      memoryXray = {
+        nowInjected: Boolean(options.session.memoryV2!.now),
+        injectedCanonCount: living.injectedCanonIds.length,
+        injectedEpisodeCount: living.injectedEpisodeIds.length,
+        withheldFadedOrSuperseded: living.withheldFadedOrSuperseded,
+        withheldKnownBy: living.withheldKnownBy,
+        withheldEpisodeVisibility: living.withheldEpisodeVisibility,
+        withheldBudget: living.withheldBudget,
+        tokens: estimateTokens(living.block),
+        intersectionSpeakerIds:
+          speakerMode.kind === 'group' ? speakerMode.speakerIds : undefined,
+      }
       if (living.block) {
         msgs.push({ role: 'system', content: living.block })
         livingMemoryInjected = true
@@ -486,7 +516,77 @@ export class ChatTurnService {
     }
 
     const sampling = await settingsService.getSampling()
-    return { messages: msgs, sampling }
+
+    // --- Prompt X-Ray draft (§19.1) — RAM only; never persisted ---
+    const sections: PromptXrayDraft['sections'] = []
+    let totalTokens = 0
+    for (const m of msgs) {
+      const tokens = estimateTokens(m.content)
+      totalTokens += tokens
+      const name =
+        m === msgs[0]
+          ? 'system'
+          : m.role === 'system' &&
+              (m.content.includes(NOW_CHECKPOINT_HEADER) ||
+                m.content.includes('Canon (facts'))
+            ? 'living_memory'
+            : m.role === 'system' && m.content.includes('SCENE LAW')
+              ? 'scene_law'
+              : m.role === 'system' && m.content === postHistory
+                ? 'post_history'
+                : m.role
+      // Aggregate by coarse bucket for the breakdown UI.
+      const existing = sections.find((s) => s.name === name)
+      if (existing) existing.tokens += tokens
+      else sections.push({ name, tokens })
+    }
+
+    const loreTokens =
+      estimateTokens(lore.beforeChar) + estimateTokens(lore.afterChar)
+    const sceneLawTokens = sceneLaw ? estimateTokens(sceneLaw) : 0
+    const directorBlock = directorText && !impersonating ? directorText : ''
+    const directorTokens = directorBlock
+      ? estimateTokens(directorBlock)
+      : 0
+    const authorsNoteTokens = estimateTokens(authorsNoteText)
+
+    const xrayDraft: PromptXrayDraft = {
+      chatId: options.session.id,
+      speakerId: impersonating
+        ? USER_ENTITY_ID
+        : multiBeat && beatSpeakers
+          ? beatSpeakers.map((c) => c.id).join(',')
+          : character.id,
+      speakerName: impersonating
+        ? userName
+        : multiBeat && beatSpeakers
+          ? beatSpeakers.map((c) => c.name.trim()).join(', ')
+          : character.name,
+      personaId: options.persona.id ?? null,
+      personaName: userName,
+      mode,
+      isGroupBeat: multiBeat,
+      lore: {
+        triggered: lore.triggeredLabels,
+        droppedByBudget: lore.droppedByBudgetLabels ?? [],
+        tokens: loreTokens,
+      },
+      memory: memoryXray,
+      lateLaw: {
+        sceneLawPresent: Boolean(sceneLaw),
+        directorPresent: Boolean(directorText && !impersonating),
+        authorsNotePresent: Boolean(authorsNoteText.trim()),
+        moodIds: [...(options.session.activeSceneMoodIds ?? [])],
+        sceneLawTokens,
+        directorTokens,
+        authorsNoteTokens,
+      },
+      sections,
+      totalTokens,
+      historyTokenBudget: contextSettings.historyTokenBudget,
+    }
+
+    return { messages: msgs, sampling, xrayDraft }
   }
 
   /** Map scene snapshot display names → EntityIds via participants + user. */

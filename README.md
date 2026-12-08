@@ -11,8 +11,8 @@ You bring your own [NanoGPT](https://nano-gpt.com) API key. Characters, chats, l
 | **AI backend** | [NanoGPT](https://docs.nano-gpt.com/) (OpenAI-compatible chat completions + image generation) |
 | **Your data** | IndexedDB on this device; optional backup file and optional self-hosted cloud sync |
 | **Repo** | [jwarren9393/Anima-PWA](https://github.com/jwarren9393/Anima-PWA) |
-| **Version** | **1.4.0** |
-| **Tests** | `npm test` (**151**) |
+| **Version** | **1.5.0** |
+| **Tests** | `npm test` (**254**) |
 
 ---
 
@@ -29,7 +29,7 @@ Anima is built for people who want rich character roleplay without shipping thei
 
 ## Feature summary
 
-**Chat & roleplay** — Solo and group chats; streaming with Stop; swipes; edit / delete / rewind / branch; Continue, Regenerate, Rewrite; Impersonate / My line… (long-press **You**); Guide AI (long-press cast); Narrator and Director cards; presence / scene law; scene moods; Paths; group react; Author’s Note; per-chat persona and lore; Living Memory folds (quiet sync divider + Summarize now); Manage cast mid-chat (reorder, temporary NPCs, solo↔group); on send, `--` → — and `...` → … (optional auto-wrap `"dialogue"`).
+**Chat & roleplay** — Solo and group chats; streaming with Stop; swipes; edit / delete / rewind / branch; Continue, Regenerate, Rewrite; Impersonate / My line… (long-press **You**); Guide AI (long-press cast); Narrator and Director cards; presence / scene law; scene moods; Paths; group react; Author’s Note; per-chat persona and lore; Living Memory (Card UI + quiet folds); Inspect prompt (What the AI saw — this tab only); RP style defaults + per-chat overrides; Manage cast mid-chat (reorder, temporary NPCs, solo↔group); on send, `--` → — and `...` → … (optional auto-wrap `"dialogue"`).
 
 **Characters & personas** — SillyTavern-style JSON + PNG card import; categories; AI field wands (Quick expand / More detail / Deep fill); Consistency / Compact / Expand / Base on; AI card & persona builders; Generate avatar with model catalog + history; temporary NPCs; ~token badges.
 

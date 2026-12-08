@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **PWA version:** 1.4.0 · **Tests:** 237 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phase 5 done
+**Last updated:** 2026-12-07 · **PWA version:** 1.5.0 · **Tests:** 254 · **Flutter:** build **83** one-way import · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phases 0–6 complete
 
 ---
 
@@ -310,11 +310,11 @@ Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayServi
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 224 tests
+npm test          # Vitest — 254 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` + `memory.phase2.test.ts` + `memory.phase3.test.ts` + `memory.phase4.test.ts` + `memory.phase5.test.ts` (Memory Card UI).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` … `memory.phase6.test.ts` (X-Ray / RP style / workshop seed).
 
 ---
 
@@ -372,7 +372,7 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Phase 3 | **Done** — `memoryPromptService`; §14 `ChatTurnService` wiring; joiner onboarding (B5/B6); group-react presence + history union / memory intersection (B7); lore precedence + public haystack (B8); Roadway no-op disposition |
 | Phase 4 | **Done** — `MemorySettingsScreen` `/settings/memory`; Sampling cleanup; quiet sync divider + live fold pulse + error retry; preset/model non-clobber; resilient divider resolve |
 | Phase 5 | **Done** — `MemoryCardSheet` + `memoryCardService`; Now/Threads/Secrets/Canon/Episodes; Summarize·Undo·Re-run·Migrate; knownBy / fold-race / legacy-banner locks (§17) |
-| Phase 6 next | Prompt X-Ray + RP style (§19) |
+| Phase 6 | **Done** — `promptXrayService` (RAM ring ≤25) + Inspect prompt; `rpStyleService` + chat overrides; Workshop Canon seed; §19.4 locks |
 | Replace | Scene / Ledger / `[pin]` markdown memory (prompt path uses `memoryV2` when present; legacy fallback retained) |
 | Flutter | One-way backup import; no round-trip guarantee after `memoryV2` |
 | Roadway | Paths player-option brainstorming only; not part of memory pipeline |

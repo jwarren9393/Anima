@@ -1,6 +1,6 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **5 complete** (Memory Card UI). Phase 6 (Prompt X-Ray / RP style) not started.  
+> **Status:** Phase **6 complete** — Living Memory overhaul finished (Prompt X-Ray + RP style + optional Workshop Canon seed).  
 > **Last updated:** 2026-12-07  
 > **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
@@ -425,6 +425,8 @@ export type EntityAliasTable = Record<string, EntityId>
 | `memory_custom_instructions` | Extra system text |
 | `memory_lorebook_scans_memory` | Boolean |
 | `memory_joiner_onboarding` | `none` \| `public` \| `custom` |
+| `rp_style_balance` | Global default: `dialogue_heavy` \| `balanced` \| `descriptive` (Phase 6) |
+| `rp_style_strict_anti_ooc` | Global default strict anti-OOC (Phase 6); chat overrides on `ChatSession` |
 
 Legacy `context_auto_summarize` / `context_summarize_every` / `context_summarize_keep_recent` remain as read fallbacks (`getMemorySettings` maps them into `foldEvery` / `keepRecent` when memory keys are unset). Phase 4 removed auto-summarize UX from `/settings/sampling`; controls live on `/settings/memory`.
 
@@ -894,9 +896,11 @@ Optional Pass-1-like cleanup on legacy blob during Phase 2 `migrateLegacyMemory`
 
 ## 19. Phase 6 — Prompt X-Ray & RP style
 
+**Phase 6 done** — `promptXrayService`, `rpStyleService`, `workshopMemorySeed`; ChatTurn X-Ray drafts; message menu **Inspect prompt**; Global prompts RP defaults + stack summary; Manage cast chat overrides; Play-this-world Canon seed opt-in.
+
 ### 19.1 Prompt X-Ray (“What the AI saw”)
 
-**Storage (locked):** diagnostics live in a **bounded in-memory ring buffer only** — default **last 25 turns** per browser tab/session (constant e.g. `PROMPT_XRAY_RING_MAX = 25`).  
+**Storage (locked):** diagnostics live in a **bounded in-memory ring buffer only** — default **last 25 turns** per browser tab/session (`PROMPT_XRAY_RING_MAX = 25` in `promptXrayService`).  
 
 | Allowed | Forbidden |
 |---------|-----------|
@@ -918,15 +922,25 @@ UI: message menu → Inspect prompt. **Never persisted; never synced.**
 
 ### 19.2 RP style consolidation
 
-- Deduplicate competing RULE/LAW blocks across Global Prompts, AuthorsNoteComposer, Scene Moods, PromptBuilder, NarratorService.
-- Add chat-overridable style controls:
+- Deduplicate competing RULE/LAW blocks across Global Prompts, AuthorsNoteComposer, Scene Moods, PromptBuilder, NarratorService via `mergePostHistoryParts` / `dedupeCompetingStyleBlocks` (last/canonical style header wins; Scene Law untouched).
+- Chat-overridable style controls (serialized on `ChatSession`):
   - Dialogue vs Narration balance (`dialogue_heavy` | `balanced` | `descriptive`)
   - Strict anti-OOC toggle
-- Show plain-English prompt stack summary in settings.
+- Global defaults: `rp_style_balance` / `rp_style_strict_anti_ooc` on `BACKUP_PREFERENCE_KEYS`.
+- Plain-English prompt stack summary on Global chat prompts settings.
 
 ### 19.3 Optional Workshop → Canon seed (6b)
 
-When “Play this world” starts a chat, opt-in toggle seeds public Canon + opening Now from `worldSummary` / cast setup.
+When “Play this world” starts a chat, opt-in toggle seeds public Canon + opening Now from `worldSummary` / cast setup (`seedMemoryFromWorkshop`). Always `upsertEntityLabel` for `'user'` + seeded cast so Card chips render on turn 1.
+
+### 19.4 Phase 6 locks (must keep)
+
+| # | Detail | Lock |
+|---|--------|------|
+| **1** | **Prompt X-Ray ring + group-beat fidelity** | `PROMPT_XRAY_RING_MAX = 25` in process RAM only — never Dexie / `anima_chats.json` / backup / sync. Group-beat turns record accurate per-speaker / intersection injection counts and withheld-fact reasons (`withheldKnownBy`, visibility, faded/superseded, budget + `intersectionSpeakerIds`). |
+| **2** | **Serializable per-chat RP style overrides** | Chat-level `rpStyleBalance` (`dialogue_heavy` \| `balanced` \| `descriptive`) and `rpStyleStrictAntiOoc` serialize in `chatSessionToJson` / `FromJson` (avoid B14-style reload loss). Global defaults live in `BACKUP_PREFERENCE_KEYS` (`rp_style_*`). |
+| **3** | **Dedupe without breaking authority order** | When deduplicating competing `RULE` / `LAW` style blocks across `PromptBuilder`, Authors Note / moods, and global post-history, preserve Phase 3 precedence (**Live Messages & Active Narrator Scene Law > Living Memory > Static Lorebook**). Never strip Scene Law. Keep style instructions concise in post-history (`buildRpStylePostHistoryBlock`). |
+| **4** | **Workshop → Canon seed `entityLabels`** | On opt-in Play-this-world seed, call `upsertEntityLabel` for `'user'` and all seeded cast entities immediately so Memory Card chips render cleanly on turn 1. |
 
 ---
 
@@ -939,9 +953,9 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 | **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression; group-beat intersection; Now protected from budget starve — **covered in `memory.phase3.test.ts`** |
 | **4** | Settings persistence + backup keys; presets; route; divider by message id — **covered in `memory.phase4.test.ts`** |
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner — **covered in `memory.phase5.test.ts`** |
-| **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
+| **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed — **covered in `memory.phase6.test.ts`** |
 
-Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. After Phase 5: **237**. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. After Phase 5: **237**. After Phase 6: **254**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
@@ -955,7 +969,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | **3** | Prompt injection + adjacent engines + Roadway no-op disposition | **Done** (2026-12-07) |
 | **4** | `/settings/memory` + quiet indicators | **Done** (2026-12-07) |
 | **5** | Memory Card UI | **Done** (2026-12-07) |
-| **6** | Prompt X-Ray + RP style (+ optional 6b workshop seed) | Pending |
+| **6** | Prompt X-Ray + RP style (+ optional 6b workshop seed) | **Done** (2026-12-07) |
 
 ### Agent protocol (every phase)
 
@@ -993,7 +1007,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | `src/screens/MemorySettingsScreen.tsx` | 4 (done) |
 | `resolveMemorySyncDividerMessageId` / `applyMemoryBehaviorPreset` / `subscribeLiveFoldStatus` | 4 (done) |
 | `MemoryCardSheet` / `memoryCardService` | 5 (done) |
-| Prompt X-Ray + style settings | 6 |
+| `promptXrayService` / `rpStyleService` / `workshopMemorySeed` | 6 (done) |
 
 ## Appendix C — Audit quick reference (Roadway)
 

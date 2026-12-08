@@ -12,6 +12,8 @@ export type LorebookInjection = {
   afterChar: string
   matchedCount: number
   triggeredLabels: string[]
+  /** Matched but omitted by token budget — for Prompt X-Ray only. */
+  droppedByBudgetLabels: string[]
 }
 
 export const emptyLoreInjection = (): LorebookInjection => ({
@@ -19,6 +21,7 @@ export const emptyLoreInjection = (): LorebookInjection => ({
   afterChar: '',
   matchedCount: 0,
   triggeredLabels: [],
+  droppedByBudgetLabels: [],
 })
 
 type LoreCandidate = {
@@ -130,6 +133,10 @@ export class LorebookService {
     }
 
     const labels = kept.map((match) => displayLabel(match.candidate))
+    const keptOrdinals = new Set(kept.map((m) => m.candidate.ordinal))
+    const droppedByBudgetLabels = triggered
+      .filter((m) => !keptOrdinals.has(m.candidate.ordinal))
+      .map((m) => displayLabel(m.candidate))
     if (labels.length) options.onTriggered?.(labels)
 
     return {
@@ -137,6 +144,7 @@ export class LorebookService {
       afterChar: after.join('\n\n'),
       matchedCount: kept.length,
       triggeredLabels: labels,
+      droppedByBudgetLabels,
     }
   }
 

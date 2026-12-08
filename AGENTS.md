@@ -54,14 +54,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul Phase 5 complete** — Living Memory Card UI (Now / Threads / Secrets / Canon / Episodes) + Summarize·Undo·Re-run·Migrate. App product version remains **1.4.0** (Phase 6 X-Ray / RP style still pending).
+**Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 5 — `MemoryCardSheet` + `memoryCardService`; ChatScreen markdown sheet replaced; knownBy/fold-race/legacy-banner locks; tests **237**.
+**Last agent action:** Phase 6 — `promptXrayService` (RAM ring ≤25) + Inspect prompt; `rpStyleService` consolidation + chat overrides; Workshop Canon seed opt-in; tests **254**.
 
 ### Active focus
 
-**Next:** Memory **Phase 6** — Prompt X-Ray + RP style consolidation (+ optional workshop Canon seed). Spec: [`docs/memory-system.md`](docs/memory-system.md) §19.
+**Next:** Product work outside the memory track (owner-driven). Living Memory Phases 0–6 are done — see [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -73,10 +73,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns to that chat/workshop
 - **Auto-grow textareas** — chat/CC composers and shared `TextArea` / sheets expand while typing (cap then scroll)
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
-- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world, chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
+- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas as in Flutter)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
-- **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply; solo↔group bucket move
+- **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply + per-chat RP style; solo↔group bucket move
 - **Avatar generate/history** — image model catalog, paid-model confirm, subscription gate, preferred square resolution, download/export from history; tap fullscreen / long-press opens card
 - **Field wands** — tap opens Quick expand / More detail / Deep fill + custom guidance (lore, character, persona)
 - **Sticky headers** — back/title/menu bars stay visible while scrolling
@@ -86,10 +86,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
 - **Living Memory settings + quiet UI (Phase 4)** — `/settings/memory` (model browse, sampling, cadence, budgets, presets, joiner, lore-scan); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
 - **Living Memory Card UI (Phase 5)** — chat Memory drawer: Now / Open Threads / Secrets / All Canon / Episodes; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert
+- **Prompt X-Ray + RP style (Phase 6)** — message menu Inspect prompt (last 25 turns in RAM only); consolidated post-history style; global + chat dialogue/anti-OOC controls; plain-English prompt stack on Global prompts
 
 ### What does NOT work yet / skipped
 
-- **Prompt X-Ray / RP style** — Phase 6
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
@@ -109,7 +109,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 | **4** | Manage cast polish / chat copies | **Cast done** (1.2.0); copies **skipped** |
 | **5** | Avatar polish / storybook | **Avatar done** (1.2.0); storybook **skipped** |
 
-**Active eng track:** Living Memory & RP engine — Phases 0–6 in [`docs/memory-system.md`](docs/memory-system.md).
+**Eng track:** Living Memory & RP engine — Phases **0–6 complete** in [`docs/memory-system.md`](docs/memory-system.md).
 
 **Out of scope unless asked:** Living World, image cloud sync, inventing new prompt rules outside the memory/RP-engine spec.
 
@@ -123,7 +123,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 src/
   db/           Dexie schema + trash table + change hooks for auto-sync
   sync/         Cloud sync (manual pull/push; includes trash; excludes images + font size)
-  models/       chat (+ memoryV2), memorySummary (legacy), …
+  models/       chat (+ memoryV2 + rpStyle overrides), memorySummary (legacy), …
   screens/      Workshop + library editors + ArchiveScreen + MemorySettingsScreen
   services/     archiveService, worldWorkshopBuilder, characterCardCodec,
                 chatTurnService, presenceService, chatContextService (legacy memory),
@@ -132,6 +132,7 @@ src/
                 memoryFoldService (+ subscribeLiveFoldStatus), memorySchedulerService,
                 memoryPromptService (Phase 3 injection),
                 memoryCardService (Phase 5 Card helpers),
+                promptXrayService / rpStyleService / workshopMemorySeed (Phase 6),
                 roadwayService (Paths brainstorming — NOT memory), …
   components/   ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
@@ -144,5 +145,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Run **Memory Phase 6** (Prompt X-Ray + RP style) per the Phase 6 handoff prompt — no new phases in the same session.
+1. Living Memory overhaul is **complete** (Phases 0–6). Prefer owner-driven product polish next.
 2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).

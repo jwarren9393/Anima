@@ -1,7 +1,11 @@
 import type { Character } from '../models/character'
-import { ChatStyleRules } from './chatStyleRules'
 import type { LorebookInjection } from './lorebookService'
 import { PresenceService } from './presenceService'
+import {
+  buildRpStylePostHistoryBlock,
+  mergePostHistoryParts,
+  type RpStyleSettings,
+} from './rpStyleService'
 
 export type PromptMode = 'normal' | 'continueScene' | 'impersonate'
 
@@ -13,7 +17,6 @@ export const DEFAULT_SYSTEM_SEED =
 /** Port of `lib/services/prompt_builder.dart`. */
 export class PromptBuilder {
   private readonly presence = new PresenceService()
-  private readonly chatStyle = new ChatStyleRules()
 
   applyMacros(
     input: string,
@@ -49,6 +52,7 @@ export class PromptBuilder {
       afterChar: '',
       matchedCount: 0,
       triggeredLabels: [],
+      droppedByBudgetLabels: [],
     }
     const others = options.others ?? []
     const charName = options.character.name.trim() || 'Character'
@@ -188,6 +192,8 @@ export class PromptBuilder {
     authorsNote?: string
     globalPostHistory?: string
     mode?: PromptMode
+    /** Phase 6 — resolved global + chat RP style. */
+    rpStyle?: RpStyleSettings
   }): string {
     const mode = options.mode ?? 'normal'
     const charName = options.character.name.trim() || 'Character'
@@ -215,19 +221,20 @@ export class PromptBuilder {
       )
     }
 
+    // §19.2 — one consolidated style block (deduped vs global/authors copies).
+    const style =
+      options.rpStyle ??
+      ({ balance: 'balanced', strictAntiOoc: true } as RpStyleSettings)
     parts.push(
-      this.chatStyle.formatModernChatToneRule({
+      buildRpStylePostHistoryBlock({
+        style,
+        speakerName,
         charName,
         userName: safeUser,
       }),
     )
-    parts.push(
-      this.chatStyle.formatFirstPersonPerspectiveRule({
-        speakerName,
-      }),
-    )
 
-    return parts.join('\n\n')
+    return mergePostHistoryParts(parts)
   }
 
   expandGreeting(options: {

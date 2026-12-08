@@ -116,6 +116,13 @@ export type ChatSession = {
   pendingDirectorAssistantId?: string | null
   castJoinedAt?: Record<string, number>
   activeSceneMoodIds?: string[]
+  /**
+   * Per-chat RP style override (§19.2). null/undefined → inherit global.
+   * Serialized in ToJson/FromJson (avoid B14-style reload loss).
+   */
+  rpStyleBalance?: 'dialogue_heavy' | 'balanced' | 'descriptive' | null
+  /** null/undefined → inherit global strict anti-OOC. */
+  rpStyleStrictAntiOoc?: boolean | null
   characterOverrides?: Record<string, Character>
   personaOverride?: Persona | null
   chatLorebook?: Lorebook | null
@@ -304,6 +311,25 @@ export function chatSessionFromJson(json: Record<string, unknown>): ChatSession 
 
   const memoryV2 = chatMemoryStateFromJson(json.memoryV2)
 
+  const balanceRaw = String(json.rpStyleBalance ?? '').trim()
+  const rpStyleBalance =
+    balanceRaw === 'dialogue_heavy' ||
+    balanceRaw === 'balanced' ||
+    balanceRaw === 'descriptive'
+      ? balanceRaw
+      : null
+
+  let rpStyleStrictAntiOoc: boolean | null = null
+  if ('rpStyleStrictAntiOoc' in json && json.rpStyleStrictAntiOoc != null) {
+    const v = json.rpStyleStrictAntiOoc
+    rpStyleStrictAntiOoc =
+      v === true || v === 'true' || v === 1
+        ? true
+        : v === false || v === 'false' || v === 0
+          ? false
+          : null
+  }
+
   return {
     id: String(json.id ?? newSessionId()),
     characterId: String(json.characterId ?? ''),
@@ -327,6 +353,8 @@ export function chatSessionFromJson(json: Record<string, unknown>): ChatSession 
       String(json.pendingDirectorAssistantId ?? '').trim() || null,
     castJoinedAt,
     activeSceneMoodIds: moodIds,
+    rpStyleBalance,
+    rpStyleStrictAntiOoc,
   }
 }
 
@@ -365,6 +393,13 @@ export function chatSessionToJson(
   }
   if (session.castJoinedAt && Object.keys(session.castJoinedAt).length) {
     out.castJoinedAt = session.castJoinedAt
+  }
+  // §19.2 — chat RP style overrides must survive reload (avoid B14-style loss).
+  if (session.rpStyleBalance) {
+    out.rpStyleBalance = session.rpStyleBalance
+  }
+  if (session.rpStyleStrictAntiOoc != null) {
+    out.rpStyleStrictAntiOoc = session.rpStyleStrictAntiOoc
   }
   return out
 }

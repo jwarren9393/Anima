@@ -76,6 +76,9 @@ export const BACKUP_PREFERENCE_KEYS = [
   'memory_custom_instructions',
   'memory_lorebook_scans_memory',
   'memory_joiner_onboarding',
+  // RP style defaults (§19.2) — chat overrides live on ChatSession JSON
+  'rp_style_balance',
+  'rp_style_strict_anti_ooc',
 ] as const
 
 /** Old Living World keys — accepted on restore, then ignored. */
