@@ -319,7 +319,7 @@ Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engin
 ## 15. Build, launch, deploy
 
 ```powershell
-cd "C:\Users\Jay\Git and Cursor\Git Repos\Anima"
+cd Anima
 npm install
 npm run dev       # http://localhost:5173
 npm run preview   # production build preview (+ proxy)

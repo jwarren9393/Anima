@@ -13,6 +13,12 @@ dist-ssr
 dev-dist
 *.local
 
+# Secrets & local backups (never commit)
+.env
+.env.*
+!.env.example
+*.anima-backup
+
 # Wrangler / Cloudflare
 .wrangler
 .dev.vars

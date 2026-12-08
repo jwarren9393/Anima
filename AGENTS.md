@@ -27,8 +27,8 @@
 | Hosting | Cloudflare Worker `anima` (static assets) |
 | Sync | Optional Worker `anima-sync` + R2 (no API key, no images) |
 | GitHub repo | Public: https://github.com/jwarren9393/Anima |
-| Workspace folder | `C:\Users\Jay\Git and Cursor\Git Repos\Anima` |
-| Legacy Flutter archive | Local folder `..\Legacy-Anima` + zip `C:\Users\Jay\Git and Cursor\Legacy-Anima.zip` (reference only) |
+| Workspace folder | `Anima` (this repo) |
+| Legacy Flutter archive | Local folder `..\Legacy-Anima` + zip `..\Legacy-Anima.zip` (reference only) |
 
 Base chat URL: `https://nano-gpt.com/api/v1/chat/completions`  
 Auth: `Authorization: Bearer <API_KEY>`
@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Replaced front-facing README with enhanced product draft; fixed stale `Anima-PWA` → `Anima` repo/path refs and Vitest count **251** across living docs.
+**Last agent action:** Public-repo scrub — redacted local Windows paths and Cloudflare account subdomain; hardened `.gitignore` for `.env*` / `*.anima-backup`.
 
 ### Active focus
 

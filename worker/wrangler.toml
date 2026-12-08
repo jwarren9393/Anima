@@ -12,5 +12,5 @@ binding = "BUCKET"
 bucket_name = "anima-sync"
 
 [vars]
-ALLOWED_ORIGIN = "https://anima.jakwanwwarren.workers.dev,http://localhost:5173,http://localhost:4173"
+ALLOWED_ORIGIN = "https://anima.<your-account>.workers.dev,http://localhost:5173,http://localhost:4173"
 OBJECT_KEY = "anima-data.json"
