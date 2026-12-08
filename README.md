@@ -39,7 +39,7 @@ Anima is built for people who want rich character roleplay without shipping thei
 
 **API & models** — NanoGPT key, credits, subscription toggle; category + provider filters (including **All providers**); Browse models with expandable descriptions, **Copy** model id, context / speed / TTFT filters; favorites; separate image model for avatars.
 
-**Look & data** — Theme Studio (Appearance) with a live chat-accurate bubble preview (*actions* / "dialogue"), working text scale / glass·solid / avatar shape; **Archive** recycle bin (Settings → Archive); local `.anima-backup` (includes Archive, never the API key); **cloud sync** via manual Pull / Push to your own Cloudflare Worker + R2 — syncs everything (including Archive) except API key, sync credentials, images, and font size. Mid-chat / mid-workshop Settings Back returns you to that screen.
+**Look & data** — Theme Studio (Appearance) defaults to **Hearthbound** (clothbound literary dusk), with **Mirkwood Slate**, **Rivendell Vellum**, and classic **Obsidian Gold** among the presets; live chat-accurate bubble preview (*actions* / "dialogue"), soft border token, slim scrollbars, text scale / glass·solid / avatar shape; **Archive** recycle bin (Settings → Archive); local `.anima-backup` (includes Archive, never the API key); **cloud sync** via manual Pull / Push to your own Cloudflare Worker + R2 — syncs everything (including Archive) except API key, sync credentials, images, and font size. Mid-chat / mid-workshop Settings Back returns you to that screen.
 
 ---
 

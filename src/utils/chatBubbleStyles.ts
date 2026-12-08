@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 export function chatBubbleClassName(isUser: boolean): string {
   return isUser
     ? 'px-3 py-2 text-left text-sm'
-    : 'px-3 py-2 text-left text-sm ring-1 ring-anima-border/80'
+    : 'px-3 py-2 text-left text-sm ring-1 ring-anima-border/45'
 }
 
 export function chatBubbleStyle(isUser: boolean): CSSProperties {

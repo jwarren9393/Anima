@@ -1,12 +1,12 @@
-/** Obsidian Gold — default Anima look (matches Flutter Theme Studio preset). */
+/** Hearthbound — default Anima look (clothbound literary dusk). */
 export const animaTheme = {
-  bg: '#0b0b0d',
-  surface: '#141418',
-  panel: '#1a1a20',
-  border: '#2a2a32',
-  gold: '#d4af37',
-  goldSoft: '#c9a227',
-  text: '#f2efe8',
-  muted: '#9a958a',
+  bg: '#141210',
+  surface: '#1e1c18',
+  panel: '#26231e',
+  border: '#35312a',
+  gold: '#a8925a',
+  goldSoft: '#8a7548',
+  text: '#e8e0d0',
+  muted: '#9a9184',
   danger: '#c45c5c',
 } as const

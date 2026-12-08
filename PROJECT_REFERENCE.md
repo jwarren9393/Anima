@@ -77,7 +77,7 @@ eact-router-dom 7 |
 | Sync | Cloudflare Worker anima-sync + R2 bucket anima-sync |
 | Tests | Vitest 5 |
 | Icons | public/icons/anima-icon.png |
-| Default look | Obsidian Gold (src/theme/colors.ts) |
+| Default look | Hearthbound (src/theme/colors.ts; Obsidian Gold still a preset) |
 
 ---
 
@@ -277,7 +277,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings/global-prompts` | Global system + post-history prompts |
 | `/settings/collaborator` | AI collaborator notes + Enter-to-send + auto-wrap |
 | `/settings/character-builds` | Character & persona build model / sampling / prompts |
-| `/settings/appearance` | Theme Studio (presets / colors / fonts → `ui_style_json`) |
+| `/settings/appearance` | Theme Studio (default Hearthbound; border + fonts/radius on presets; slim scrollbars; colors / fonts → `ui_style_json`) |
 | `/settings/archive` | Soft-delete Archive (restore / purge / empty) |
 | `/settings/data-folder` | IndexedDB explainer → Backup |
 

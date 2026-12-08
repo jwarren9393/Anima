@@ -33,6 +33,7 @@ const COLOR_ROWS: { key: keyof UiStyleSettings['palette']; label: string }[] = [
   { key: 'header', label: 'Header / app bar' },
   { key: 'surface', label: 'Menu / surface' },
   { key: 'surfaceHigh', label: 'Surface high' },
+  { key: 'border', label: 'Border / edges' },
   { key: 'text', label: 'Main text' },
   { key: 'textMuted', label: 'Muted text' },
   { key: 'userBubble', label: 'Your bubble' },
@@ -113,10 +114,10 @@ export function AppearanceSettingsScreen() {
   }
 
   const reset = () => {
-    const next = applyPreset('obsidian_gold')
+    const next = applyPreset('hearthbound')
     setStyle(next)
     applyUiStyleToDocument(next)
-    setStatus('Reset to Obsidian Gold (tap Save to keep).')
+    setStatus('Reset to Hearthbound (tap Save to keep).')
   }
 
   if (!style) {
