@@ -26,8 +26,8 @@
 | Persistence | Dexie → IndexedDB (`anima_pwa`) |
 | Hosting | Cloudflare Worker `anima` (static assets) |
 | Sync | Optional Worker `anima-sync` + R2 (no API key, no images) |
-| GitHub repo | Public: https://github.com/jwarren9393/Anima-PWA |
-| Workspace folder | `C:\Users\Jay\Git and Cursor\Git Repos\Anima-PWA` |
+| GitHub repo | Public: https://github.com/jwarren9393/Anima |
+| Workspace folder | `C:\Users\Jay\Git and Cursor\Git Repos\Anima` |
 | Legacy Flutter archive | Local folder `..\Legacy-Anima` + zip `C:\Users\Jay\Git and Cursor\Legacy-Anima.zip` (reference only) |
 
 Base chat URL: `https://nano-gpt.com/api/v1/chat/completions`  
@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Repo cleanup — removed unused stubs/assets (`PhasePlaceholder`, Vite template SVGs, `PWA_NOTES`, empty `scripts/`), dead `colors.ts` / `chatLibrary` / unused sync `merge` module, deprecated `syncNow` + unused Vite `@` alias; documented sync as manual Pull/Push overwrite; PWA theme colors set to Hearthbound `#141210`.
+**Last agent action:** Replaced front-facing README with enhanced product draft; fixed stale `Anima-PWA` → `Anima` repo/path refs and Vitest count **251** across living docs.
 
 ### Active focus
 

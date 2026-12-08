@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **Version:** 1.5.0 · **Tests:** 254 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima-PWA · **Active eng:** Memory Phases 0–6 complete
+**Last updated:** 2026-12-07 · **Version:** 1.5.0 · **Tests:** 251 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Memory Phases 0–6 complete
 
 ---
 
@@ -47,7 +47,7 @@ Private, personal AI character roleplay chat delivered as an **offline-first Pro
 ## 2. Legacy Flutter archive & backup import
 
 ```
-Legacy Flutter (archived)              Anima (this repo — jwarren9393/Anima-PWA)
+Legacy Flutter (archived)              Anima (this repo — jwarren9393/Anima)
 ──────────────────────────             ────────────────────────────────────────
 Local: ..\Legacy-Anima                 src/services/*.ts, Dexie, Vite PWA
 + Legacy-Anima.zip                     IndexedDB documents + blobs
@@ -308,7 +308,7 @@ Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayServi
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 254 tests
+npm test          # Vitest — 251 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
@@ -319,7 +319,7 @@ Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engin
 ## 15. Build, launch, deploy
 
 ```powershell
-cd "C:\Users\Jay\Git and Cursor\Git Repos\Anima-PWA"
+cd "C:\Users\Jay\Git and Cursor\Git Repos\Anima"
 npm install
 npm run dev       # http://localhost:5173
 npm run preview   # production build preview (+ proxy)

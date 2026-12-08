@@ -23,7 +23,7 @@ Anima uses **two** Cloudflare Workers (same shape as Ledger):
 The `anima` Worker can be redeployed any time with `npx wrangler deploy`. Linking **GitHub → Workers Builds** needs the Cloudflare dashboard (one-time):
 
 1. Cloudflare dashboard → **Workers & Pages** → **anima** → **Settings** → **Builds** → **Connect**.
-2. Choose **GitHub**, authorise the Cloudflare GitHub App for `jwarren9393/Anima-PWA`.
+2. Choose **GitHub**, authorise the Cloudflare GitHub App for `jwarren9393/Anima`.
 3. Set: **Production branch** `main` · **Build command** `npm run build` · **Deploy command** `npx wrangler deploy` · **Root directory** `/`.
 4. Add build variable `NODE_VERSION` = `22`.
 5. Save, then push to `main` (or **Retry build**).

@@ -955,7 +955,7 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 | **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner — **covered in `memory.phase5.test.ts`** |
 | **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed — **covered in `memory.phase6.test.ts`** |
 
-Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. After Phase 5: **237**. After Phase 6: **254**. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. After Phase 5: **237**. After Phase 6: **254**. Current suite after later orphan cleanup: **251**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
