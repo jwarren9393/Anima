@@ -77,7 +77,7 @@ eact-router-dom 7 |
 | Sync | Cloudflare Worker anima-sync + R2 bucket anima-sync |
 | Tests | Vitest 5 |
 | Icons | public/icons/anima-icon.png |
-| Default look | Hearthbound (src/theme/colors.ts; Obsidian Gold still a preset) |
+| Default look | Hearthbound (src/models/uiStyle.ts; Obsidian Gold still a preset) |
 
 ---
 
@@ -105,7 +105,7 @@ eact-router-dom 7 |
   vite.config.ts
   src/
     db/                   Dexie schema + local-change hooks
-    sync/                 Cloud sync client (merge, envelope, engine)
+    sync/                 Cloud sync client (manual pull/push overwrite, envelope, engine)
     services/             API key, settings, NanoGPT, backup, archive, …
     screens/              Including CloudSyncScreen
     components/           Layout, AutoSyncRoot, …

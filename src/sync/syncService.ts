@@ -111,11 +111,3 @@ export function syncPush(
 ): Promise<SyncReport> {
   return runManual('push', database, makeTransport)
 }
-
-/** @deprecated — use syncPull or syncPush instead. */
-export function syncNow(
-  database?: AnimaDatabase,
-  makeTransport?: (url: string, token: string) => SyncTransport,
-): Promise<SyncReport> {
-  return syncPush(database, makeTransport)
-}

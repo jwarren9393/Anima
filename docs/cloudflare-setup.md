@@ -42,7 +42,7 @@ Optional. Anima works fully offline; sync only runs after **Settings → Cloud s
 | Non-secret preference keys (model, sampling, Theme Studio, etc.) | Sync Worker URL / token / passphrase |
 | | Avatars and chat backgrounds (images stay device-local) |
 
-Merge rules: newest **file** stamp wins that whole file; **settings** use one bag-wide stamp. Optional AES-256-GCM passphrase (same on every device).
+Sync behavior: manual **Pull** / **Push** overwrite (full snapshot replace). Pull overwrites local library/settings except device-local text scale, API key, and sync credentials. Push overwrites the cloud snapshot. Optional AES-256-GCM passphrase (same on every device).
 
 ### 3.1 One-time provisioning
 ```powershell
@@ -62,9 +62,9 @@ curl.exe https://anima-sync.<account>.workers.dev/ping
 First → `{"ok":true,...}`; second → `401`.
 
 ### 3.2 Adding a device
-**Settings → Cloud sync** → paste Sync Worker URL + token (+ passphrase if used) → **Test connection** → turn sync on. First device uploads; later devices merge (newest edit wins).
+**Settings → Cloud sync** → paste Sync Worker URL + token (+ passphrase if used) → **Test connection**. Use **Push** to upload this device’s snapshot, or **Pull** to replace local data with the cloud snapshot (overwrite — not a three-way merge).
 
 ### 3.3 Limits
 - One R2 object; uploads over **10 MB** are rejected.
-- Auto-sync on open, foreground, online, and ~20 s after edits.
+- Sync is manual Pull / Push only (no background auto-merge).
 - Wipe cloud copy: `npx wrangler r2 object delete anima-sync/anima-data.json --remote`.

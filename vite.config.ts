@@ -3,10 +3,6 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
   plugins: [
@@ -19,8 +15,8 @@ export default defineConfig({
         name: 'Anima',
         short_name: 'Anima',
         description: 'Private AI character chat — offline-first PWA',
-        theme_color: '#0b0b0d',
-        background_color: '#0b0b0d',
+        theme_color: '#141210',
+        background_color: '#141210',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -47,11 +43,6 @@ export default defineConfig({
       },
     }),
   ],
-  resolve: {
-    alias: {
-      '@': path.resolve(rootDir, './src'),
-    },
-  },
   server: {
     port: 5173,
     strictPort: true,

@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Replaced UI chrome Unicode emojis with monochrome Lucide stroke icons (`currentColor`); themed Home Creation Center Continue card; kept message/card/lore content emojis untouched.
+**Last agent action:** Repo cleanup — removed unused stubs/assets (`PhasePlaceholder`, Vite template SVGs, `PWA_NOTES`, empty `scripts/`), dead `colors.ts` / `chatLibrary` / unused sync `merge` module, deprecated `syncNow` + unused Vite `@` alias; documented sync as manual Pull/Push overwrite; PWA theme colors set to Hearthbound `#141210`.
 
 ### Active focus
 
@@ -69,7 +69,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - Library chat / characters / personas / lore / Creation Center / settings
 - Local `.anima-backup` create/restore (no API key; includes Archive) — also imports legacy Flutter-era backups
 - **Archive** — soft-delete recycle bin (restore / delete forever / empty); Settings → Archive
-- **Cloud sync** — manual Pull / Push to your Cloudflare Worker + R2; syncs everything except API key, images, and font size
+- **Cloud sync** — manual Pull / Push overwrite to your Cloudflare Worker + R2; syncs everything except API key, images, and font size (no three-way merge)
 - Theme Studio Appearance (default **Hearthbound**; also Mirkwood Slate / Rivendell Vellum / Obsidian Gold + legacy presets; live bubble preview + RP *action* / "dialogue"; border token; slim scrollbars; text scale, glass/solid, background mode, corner radius, avatar shape/size; presets can set fonts/radius); Data folder explainer; AI builders / wands / avatars (avatars local-only)
 - **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns to that chat/workshop
 - **Auto-grow textareas** — chat/CC composers and shared `TextArea` / sheets expand while typing (cap then scroll)
@@ -122,8 +122,8 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ```
 src/
-  db/           Dexie schema + trash table + change hooks for auto-sync
-  sync/         Cloud sync (manual pull/push; includes trash; excludes images + font size)
+  db/           Dexie schema + trash table + change hooks (local-edit signals; sync itself is manual)
+  sync/         Cloud sync (manual Pull/Push overwrite; includes trash; excludes images + font size)
   models/       chat (+ memoryV2 + rpStyle overrides), memorySummary (legacy), …
   screens/      Workshop + library editors + ArchiveScreen + MemorySettingsScreen
   services/     archiveService, worldWorkshopBuilder, characterCardCodec,
