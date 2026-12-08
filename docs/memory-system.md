@@ -1,6 +1,6 @@
 # Anima PWA — Living Memory System & RP Engine Spec
 
-> **Status:** Phase **4 complete** (`/settings/memory` hub + quiet chat indicators). Phases 5–6 not started.  
+> **Status:** Phase **5 complete** (Memory Card UI). Phase 6 (Prompt X-Ray / RP style) not started.  
 > **Last updated:** 2026-12-07  
 > **Authority:** This file is the canonical engineering contract for memory work. Agents must also read [`AGENTS.md`](../AGENTS.md) and [`PROJECT_REFERENCE.md`](../PROJECT_REFERENCE.md) before changing `src/`.  
 > **Master plan source:** *Anima PWA — Memory System Overhaul & RP Engine Master Plan* (owner kickoff).  
@@ -838,14 +838,14 @@ If `memoryV2` absent / empty and `memorySummary` present → keep Phase-0-era fi
 
 ## 17. Memory Card UI
 
-**Phase 5** — replace raw markdown Memory sheet.
+**Phase 5 done** — `MemoryCardSheet` + `memoryCardService` replace the raw markdown Memory sheet in `ChatScreen`.
 
 ### Header actions
 
-- Summarize Now
-- Undo Last Fold (disabled without snapshot)
-- Re-run Last Fold
-- Migrate Legacy Memory banner (only if legacy summary present and no/empty `memoryV2`)
+- Summarize Now → `memorySchedulerService.summarizeNow`
+- Undo Last Fold (disabled without `lastFoldSnapshot`) → `memoryFoldService.undoLastFold`
+- Re-run Last Fold → `memoryFoldService.rerunLastFold`
+- Migrate Legacy Memory banner (only if legacy summary present and no/empty `memoryV2`) → `memoryFoldService.migrateLegacyMemory`
 
 ### Sections
 
@@ -855,7 +855,16 @@ If `memoryV2` absent / empty and `memorySummary` present → keep Phase-0-era fi
 4. **All Canon** — cast filter chips; type badge; inline edit; boost; status; `+ Add Fact`  
 5. **Episodes Timeline** — title, synopsis, entity/visibility chips, jump to message span  
 
-Routine toggles: optimistic inline state — **no** snackbars.
+Routine toggles: optimistic inline state — **no** snackbars / toast spam (Phase 4 quiet indicators stay).
+
+### Phase 5 UI/state locks (must keep)
+
+| # | Edge case | Lock |
+|---|-----------|------|
+| **1** | **No empty `knownBy` via chip removal** | In Secrets / All Canon editors, never remove the last remaining `EntityId` from a private fact’s `knownBy` (`canRemoveKnownByEntity` / `removeKnownByEntity` → `last_known_by`). Require promote to `'public'`, add another entity first, or fade/resolve the fact. |
+| **2** | **Manual edit `entityLabels` & state init** | `+ Add Fact`, Now edits, and cast/NPC chip additions call `ensureMemoryStateForManualEdit` / `ensureSeedMemoryState` when `memoryV2` is absent, then `upsertEntityLabel` for every touched id (closes §6.1 / B14 for manual Card edits). |
+| **3** | **In-flight background fold race** | When `getLiveFoldStatus(chatId) != null` (or scheduler `isFolding`), disable mutating Card controls and show a quiet inline note (“Fold in progress — card edits pause…”). On fold commit, reload latest session via `subscribeLiveFoldStatus` so manual edits cannot be overwritten by a stale in-flight fold. |
+| **4** | **Unmigrated legacy chat fallback** | Opening the Memory drawer on a chat with `memorySummary` and absent/empty `memoryV2` shows the **Migrate Legacy Memory** banner prominently plus a **read-only** view of the legacy summary until migrated. Living Memory sections appear only after migration (or on chats that already have `memoryV2`). |
 
 ---
 
@@ -929,10 +938,10 @@ When “Play this world” starts a chat, opt-in toggle seeds public Canon + ope
 | **2** | JSON failure leaves cursor unchanged; patch ops; internal-thought isolation; Narrator time-skip decay; alias→id; Undo/Re-run; concurrent fold lock — **covered in `memory.phase2.test.ts`** |
 | **3** | Alice/Bob private Canon+Episode never leak to Charlie; public Episodes still inject for absent-but-eligible speakers; `faded`/`superseded` excluded from prompts while kept in state; lore vs canon precedence; token budgets; joiner onboarding; absent group-react exclusion; live-window bugs B1–B8 regression; group-beat intersection; Now protected from budget starve — **covered in `memory.phase3.test.ts`** |
 | **4** | Settings persistence + backup keys; presets; route; divider by message id — **covered in `memory.phase4.test.ts`** |
-| **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner |
+| **5** | Card filters, knownBy chips, status/importance, Undo/Re-run wiring, migrate banner — **covered in `memory.phase5.test.ts`** |
 | **6** | X-Ray accuracy; ring buffer caps at 25 and never hits Dexie/sync; dedupe snapshots; style presets; optional workshop seed |
 
-Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. Each phase must keep prior green (`npm test` && `npm run build`).
+Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After Phase 2: **187**. After Phase 3: **213**. After Phase 4: **224**. After Phase 5: **237**. Each phase must keep prior green (`npm test` && `npm run build`).
 
 ---
 
@@ -945,7 +954,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | **2** | Extract + patch curate + scheduler + rollback | **Done** (2026-12-07) |
 | **3** | Prompt injection + adjacent engines + Roadway no-op disposition | **Done** (2026-12-07) |
 | **4** | `/settings/memory` + quiet indicators | **Done** (2026-12-07) |
-| **5** | Memory Card UI | Pending |
+| **5** | Memory Card UI | **Done** (2026-12-07) |
 | **6** | Prompt X-Ray + RP style (+ optional 6b workshop seed) | Pending |
 
 ### Agent protocol (every phase)
@@ -983,7 +992,7 @@ Baseline at Phase 0 start: **151** Vitest tests. After Phase 1: **170**. After P
 | `src/services/memoryPromptService.ts` | 3 (done) |
 | `src/screens/MemorySettingsScreen.tsx` | 4 (done) |
 | `resolveMemorySyncDividerMessageId` / `applyMemoryBehaviorPreset` / `subscribeLiveFoldStatus` | 4 (done) |
-| Memory drawer components | 5 |
+| `MemoryCardSheet` / `memoryCardService` | 5 (done) |
 | Prompt X-Ray + style settings | 6 |
 
 ## Appendix C — Audit quick reference (Roadway)

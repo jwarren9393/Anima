@@ -54,14 +54,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul Phase 4 complete** — `/settings/memory` hub, Sampling cleanup, quiet chat sync divider + live fold pulse + error retry. App product version remains **1.4.0** (no Memory Card UI yet — Phase 5).
+**Phase:** **Memory overhaul Phase 5 complete** — Living Memory Card UI (Now / Threads / Secrets / Canon / Episodes) + Summarize·Undo·Re-run·Migrate. App product version remains **1.4.0** (Phase 6 X-Ray / RP style still pending).
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Phase 4 — `MemorySettingsScreen`; Sampling “Memory engine →”; ChatScreen quiet indicators; divider/preset/live-status locks; tests **224**.
+**Last agent action:** Phase 5 — `MemoryCardSheet` + `memoryCardService`; ChatScreen markdown sheet replaced; knownBy/fold-race/legacy-banner locks; tests **237**.
 
 ### Active focus
 
-**Next:** Memory **Phase 5** — Memory Card UI (Now / Canon / Episodes / Summarize·Undo·Re-run). Spec: [`docs/memory-system.md`](docs/memory-system.md) §17.
+**Next:** Memory **Phase 6** — Prompt X-Ray + RP style consolidation (+ optional workshop Canon seed). Spec: [`docs/memory-system.md`](docs/memory-system.md) §19.
 
 ### What works today
 
@@ -85,10 +85,11 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
 - **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
 - **Living Memory settings + quiet UI (Phase 4)** — `/settings/memory` (model browse, sampling, cadence, budgets, presets, joiner, lore-scan); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
+- **Living Memory Card UI (Phase 5)** — chat Memory drawer: Now / Open Threads / Secrets / All Canon / Episodes; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert
 
 ### What does NOT work yet / skipped
 
-- **Memory Card / Prompt X-Ray / RP style** — Phases 5–6
+- **Prompt X-Ray / RP style** — Phase 6
 - Chat copies — **skipped** (owner does not use)
 - Storybook chat backgrounds — **skipped** (owner)
 - Cloud sync of avatars / backgrounds (intentionally skipped — images stay device-local)
@@ -130,8 +131,9 @@ src/
                 memoryExtractService, memoryCurateService,
                 memoryFoldService (+ subscribeLiveFoldStatus), memorySchedulerService,
                 memoryPromptService (Phase 3 injection),
+                memoryCardService (Phase 5 Card helpers),
                 roadwayService (Paths brainstorming — NOT memory), …
-  components/   ManageCastSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
+  components/   ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
@@ -142,5 +144,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Run **Memory Phase 5** (Memory Card UI) per the Phase 5 handoff prompt — no Phase 6 work in the same session.
+1. Run **Memory Phase 6** (Prompt X-Ray + RP style) per the Phase 6 handoff prompt — no new phases in the same session.
 2. Continue product work in **this** folder only (Flutter Anima is separate / import-only).

@@ -60,6 +60,7 @@ import { stripLeadingSpeakerPrefix } from '../utils/speakerPrefix'
 import { workshopService } from '../services/workshopService'
 import { estimateTokens } from '../utils/tokenEstimate'
 import { ManageCastSheet } from '../components/ManageCastSheet'
+import { MemoryCardSheet } from '../components/MemoryCardSheet'
 import {
   branchMemoryV2,
   markDirtyIfCovered,
@@ -114,7 +115,6 @@ export function ChatScreen() {
   const [guideDraft, setGuideDraft] = useState('')
   const [editDraft, setEditDraft] = useState('')
   const [noteDraft, setNoteDraft] = useState('')
-  const [memoryDraft, setMemoryDraft] = useState('')
   const [personaList, setPersonaList] = useState<Persona[]>([])
   const [allCharacters, setAllCharacters] = useState<Character[]>([])
   const [loading, setLoading] = useState(true)
@@ -1165,7 +1165,11 @@ export function ChatScreen() {
         }}
       >
         {session.messages.map((message, index) => (
-          <div key={message.id} className="space-y-3">
+          <div
+            key={message.id}
+            id={`chat-msg-${message.id}`}
+            className="space-y-3"
+          >
             <MessageBubble
               message={message}
               index={index}
@@ -1749,7 +1753,6 @@ export function ChatScreen() {
                 void summarizeNow()
                 return
               }
-              setMemoryDraft(session.memorySummary ?? '')
               setMenu({ type: 'memory' })
             }}
           />
@@ -1840,27 +1843,21 @@ export function ChatScreen() {
         </Sheet>
       ) : null}
 
-      {menu?.type === 'memory' ? (
-        <Sheet onClose={() => setMenu(null)} title="Memory summary">
-          <p className="mb-2 text-xs text-anima-muted">
-            Scene + Ledger text. Auto-summarize updates this in the background
-            when enabled. Pin lines with [pin] so summarize keeps them.
-          </p>
-          <AutoGrowTextarea
-            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed"
-            value={memoryDraft}
-            onChange={(e) => setMemoryDraft(e.target.value)}
-            minRows={8}
-            maxRows={24}
-          />
-          <SheetButton
-            label="Save"
-            onClick={() => {
-              void persist({ ...session, memorySummary: memoryDraft })
-              setMenu(null)
-            }}
-          />
-        </Sheet>
+      {menu?.type === 'memory' && persona ? (
+        <MemoryCardSheet
+          session={session}
+          cast={participants}
+          persona={persona}
+          onSessionChange={setSession}
+          onClose={() => setMenu(null)}
+          onJumpToMessage={(messageId) => {
+            stickToBottomRef.current = false
+            window.requestAnimationFrame(() => {
+              const el = document.getElementById(`chat-msg-${messageId}`)
+              el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            })
+          }}
+        />
       ) : null}
 
       {menu?.type === 'personaPick' ? (
