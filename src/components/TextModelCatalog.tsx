@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Star } from 'lucide-react'
 import {
   capabilityLabels,
   modelPricingLine,
@@ -6,6 +7,7 @@ import {
   type NanoGptModelInfo,
   type NanoGptModelRuntimeStats,
 } from '../types/nanogpt'
+import { UiIcon } from './UiIcon'
 import { nanoGptService } from '../services/nanogptService'
 import { copyText } from '../utils/clipboard'
 import {
@@ -436,7 +438,11 @@ export function TextModelBrowseSheet({
                     title={starred ? 'Unstar' : 'Star'}
                     onClick={() => void onToggleFavorite(m)}
                   >
-                    {starred ? '★' : '☆'}
+                    <UiIcon
+                      icon={Star}
+                      size={16}
+                      className={starred ? 'fill-anima-gold text-anima-gold' : ''}
+                    />
                   </button>
                 </div>
               </li>

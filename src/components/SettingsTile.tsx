@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { SettingsNavState } from '../utils/settingsNav'
+import { UiIcon } from './UiIcon'
 
 export function SettingsSection({
   title,
@@ -32,7 +34,7 @@ export function SettingsTile({
   state,
 }: {
   to?: string
-  icon: string
+  icon: ReactNode
   title: string
   subtitle?: string
   onClick?: () => void
@@ -40,7 +42,7 @@ export function SettingsTile({
 }) {
   const body = (
     <>
-      <span className="text-lg text-anima-gold" aria-hidden>
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center text-anima-gold">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -49,9 +51,11 @@ export function SettingsTile({
           <span className="mt-0.5 block text-xs text-anima-muted">{subtitle}</span>
         ) : null}
       </span>
-      <span className="text-anima-gold/80" aria-hidden>
-        ›
-      </span>
+      <UiIcon
+        icon={ChevronRight}
+        size={16}
+        className="shrink-0 text-anima-gold/80"
+      />
     </>
   )
 

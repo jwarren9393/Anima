@@ -1,8 +1,26 @@
 import { useLocation } from 'react-router-dom'
+import {
+  BookOpen,
+  Brain,
+  Cloud,
+  FileText,
+  FolderOpen,
+  Globe,
+  Landmark,
+  Link2,
+  Paintbrush,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Upload,
+  User,
+  Users,
+} from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { useEffect, useState } from 'react'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { SettingsSection, SettingsTile } from '../components/SettingsTile'
+import { UiIcon } from '../components/UiIcon'
 import { settingsService } from '../services/settingsService'
 import { readReturnTo, settingsNavState } from '../utils/settingsNav'
 
@@ -30,7 +48,7 @@ export function SettingsScreen() {
         <SettingsTile
           to="/settings/api"
           state={navState}
-          icon="🔗"
+          icon={<UiIcon icon={Link2} />}
           title="API & connection"
           subtitle={`Model: ${model}`}
         />
@@ -40,25 +58,25 @@ export function SettingsScreen() {
         <SettingsTile
           to="/settings/personas"
           state={navState}
-          icon="👤"
+          icon={<UiIcon icon={User} />}
           title="Personas"
         />
         <SettingsTile
           to="/settings/characters"
           state={navState}
-          icon="👥"
+          icon={<UiIcon icon={Users} />}
           title="Characters"
         />
         <SettingsTile
           to="/settings/lore"
           state={navState}
-          icon="📖"
+          icon={<UiIcon icon={BookOpen} />}
           title="World Info & lore"
         />
         <SettingsTile
           to="/settings/creation-center"
           state={navState}
-          icon="🌐"
+          icon={<UiIcon icon={Globe} />}
           title="Creation Center"
         />
       </SettingsSection>
@@ -67,33 +85,33 @@ export function SettingsScreen() {
         <SettingsTile
           to="/settings/sampling"
           state={navState}
-          icon="🎚"
+          icon={<UiIcon icon={SlidersHorizontal} />}
           title="Generation parameters"
         />
         <SettingsTile
           to="/settings/global-prompts"
           state={navState}
-          icon="📄"
+          icon={<UiIcon icon={FileText} />}
           title="Global chat prompts"
         />
         <SettingsTile
           to="/settings/collaborator"
           state={navState}
-          icon="✨"
+          icon={<UiIcon icon={Sparkles} />}
           title="AI collaborator"
           subtitle="Field wands, Creation Center chat, Paths, Narrator"
         />
         <SettingsTile
           to="/settings/character-builds"
           state={navState}
-          icon="🏛"
+          icon={<UiIcon icon={Landmark} />}
           title="Character & persona builds"
           subtitle="Model, sampling, and prompts for full card JSON"
         />
         <SettingsTile
           to="/settings/memory"
           state={navState}
-          icon="🧠"
+          icon={<UiIcon icon={Brain} />}
           title="Memory engine"
           subtitle="Living Memory model, cadence, budgets, joiners"
         />
@@ -103,34 +121,34 @@ export function SettingsScreen() {
         <SettingsTile
           to="/settings/data-folder"
           state={navState}
-          icon="📁"
+          icon={<UiIcon icon={FolderOpen} />}
           title="Data folder"
           subtitle="IndexedDB in this browser (no folder picker)"
         />
         <SettingsTile
           to="/settings/archive"
           state={navState}
-          icon="🗑"
+          icon={<UiIcon icon={Trash2} />}
           title="Archive"
           subtitle="Restore or permanently delete soft-deleted items"
         />
         <SettingsTile
           to="/settings/appearance"
           state={navState}
-          icon="🎨"
+          icon={<UiIcon icon={Paintbrush} />}
           title="Appearance"
         />
         <SettingsTile
           to="/settings/backup"
           state={navState}
-          icon="⬆"
+          icon={<UiIcon icon={Upload} />}
           title="Backup & restore"
           subtitle="Local .anima-backup file"
         />
         <SettingsTile
           to="/settings/cloud-sync"
           state={navState}
-          icon="☁"
+          icon={<UiIcon icon={Cloud} />}
           title="Cloud sync"
           subtitle="Optional — your Cloudflare Worker + R2"
         />

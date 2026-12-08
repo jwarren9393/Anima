@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MoreVertical } from 'lucide-react'
 import { AnimaAvatar } from './AnimaAvatar'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { UiIcon } from './UiIcon'
 import { nanoGptService } from '../services/nanogptService'
 import { avatarService } from '../services/avatarService'
 import { settingsService } from '../services/settingsService'
@@ -320,7 +322,8 @@ export function AvatarHistorySheet({
             Avatar history
           </h2>
           <p className="mt-1 text-xs text-anima-muted">
-            Tap to use. Open ⋮ for export or delete (long-press also works).
+            Tap to use. Open the menu for export or delete (long-press also
+            works).
           </p>
           {status ? (
             <p className="mt-1 text-xs text-anima-gold">{status}</p>
@@ -364,7 +367,7 @@ export function AvatarHistorySheet({
                     setMenuFor(name)
                   }}
                 >
-                  ⋮
+                  <UiIcon icon={MoreVertical} size={14} className="text-white" />
                 </button>
               </div>
             ))

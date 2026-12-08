@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import { UiIcon } from '../components/UiIcon'
 import { allGreetings, type Character } from '../models/character'
 import { PLAIN_USER_PERSONA, type Persona } from '../models/persona'
 import { characterService } from '../services/characterService'
@@ -122,7 +124,7 @@ export function GroupChatSetupScreen() {
           className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           aria-label="Back"
         >
-          ←
+          <UiIcon icon={ArrowLeft} size={18} />
         </Link>
         <h1 className="text-xl font-semibold text-anima-text">Group chat</h1>
       </header>

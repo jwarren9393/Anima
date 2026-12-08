@@ -4,7 +4,9 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+import { Star } from 'lucide-react'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { UiIcon } from './UiIcon'
 import type { Character } from '../models/character'
 import type { ChatSession } from '../models/chat'
 import {
@@ -769,7 +771,13 @@ function ThreadsSection({
                   aria-label="Toggle importance star"
                   onClick={() => onStar(f.id)}
                 >
-                  {f.userBoosted ? '★' : '☆'}
+                  <UiIcon
+                    icon={Star}
+                    size={14}
+                    className={
+                      f.userBoosted ? 'fill-anima-gold text-anima-gold' : ''
+                    }
+                  />
                 </button>
                 <select
                   className="ml-auto rounded border border-anima-border bg-anima-bg px-1 text-[11px] disabled:opacity-40"
@@ -1172,7 +1180,13 @@ function CanonFactRow({
           disabled={locked}
           onClick={() => onBoost(fact.id)}
         >
-          {fact.userBoosted ? '★' : '☆'}
+          <UiIcon
+            icon={Star}
+            size={14}
+            className={
+              fact.userBoosted ? 'fill-anima-gold text-anima-gold' : ''
+            }
+          />
         </button>
         <select
           className="rounded border border-anima-border bg-anima-bg px-1 text-[11px] disabled:opacity-40"

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { RpRichText } from '../components/RpRichText'
+import { UiIcon } from '../components/UiIcon'
 import {
   THEME_PRESETS,
   applyPreset,
@@ -235,7 +237,7 @@ export function AppearanceSettingsScreen() {
                 </span>
               </span>
               {style.presetId === p.id ? (
-                <span className="text-anima-gold">✓</span>
+                <UiIcon icon={Check} size={16} className="text-anima-gold" />
               ) : null}
             </button>
           ))}

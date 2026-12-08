@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
+import { LoaderCircle, Sparkles } from 'lucide-react'
 import {
   FIELD_WAND_EXPANSIONS,
   type FieldWandChoice,
   type FieldWandExpansion,
 } from '../models/fieldWandOptions'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { UiIcon } from './UiIcon'
 
 /** Sparkle button that opens the AI wand menu for a field. */
 export function FieldWandButton({
@@ -27,7 +29,11 @@ export function FieldWandButton({
       className="rounded-lg p-1.5 text-anima-gold hover:bg-anima-gold/10 disabled:opacity-40"
       aria-label={title}
     >
-      {busy ? '…' : '✨'}
+      {busy ? (
+        <UiIcon icon={LoaderCircle} size={16} className="animate-spin" />
+      ) : (
+        <UiIcon icon={Sparkles} size={16} />
+      )}
     </button>
   )
 }

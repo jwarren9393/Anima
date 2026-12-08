@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, MoreVertical } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { TokenBadge } from '../components/TokenBadge'
+import { UiIcon } from '../components/UiIcon'
 import { type Character } from '../models/character'
 import {
   ALL_CATEGORIES_FILTER,
@@ -244,7 +246,10 @@ export function CharactersScreen() {
               : 'rounded-full border border-anima-gold/40 px-3 py-1.5 text-xs text-anima-gold'
           }
         >
-          ✓ All
+          <span className="inline-flex items-center gap-1">
+            {!fullOnly ? <UiIcon icon={Check} size={12} className="text-black" /> : null}
+            All
+          </span>
         </button>
         <button
           type="button"
@@ -309,8 +314,9 @@ export function CharactersScreen() {
                 title="Categories"
                 className="px-3 text-anima-muted hover:text-anima-gold"
                 onClick={() => void assignCategories(c)}
+                aria-label="Categories"
               >
-                ⋮
+                <UiIcon icon={MoreVertical} size={16} />
               </button>
             </li>
           ))}

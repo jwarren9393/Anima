@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiBusyBanner } from '../components/AiBusyBanner'
+import { UiIcon } from '../components/UiIcon'
 import { FieldWithWand } from '../components/FieldWandButton'
 import {
   expansionBusyLabel,
@@ -142,8 +144,12 @@ export function LorebookEditScreen() {
   if (!draft) {
     return (
       <div className="space-y-3">
-        <Link to="/settings/lore" className="text-anima-gold">
-          ← Lorebooks
+        <Link
+          to="/settings/lore"
+          className="inline-flex items-center gap-1.5 text-anima-gold"
+        >
+          <UiIcon icon={ArrowLeft} size={16} />
+          Lorebooks
         </Link>
         <p className="text-sm text-anima-danger">{error}</p>
       </div>
@@ -162,7 +168,7 @@ export function LorebookEditScreen() {
           className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           aria-label="Back"
         >
-          ←
+          <UiIcon icon={ArrowLeft} size={18} />
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold text-anima-text">
@@ -417,9 +423,10 @@ function EntryEditor({
       <button
         type="button"
         onClick={onBack}
-        className="text-sm text-anima-gold hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm text-anima-gold hover:underline"
       >
-        ← Back to entries
+        <UiIcon icon={ArrowLeft} size={14} />
+        Back to entries
       </button>
       {aiBusy ? <AiBusyBanner status={aiBusy} /> : null}
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}

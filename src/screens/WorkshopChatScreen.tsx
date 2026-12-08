@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, MoreVertical, Play } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
+import { UiIcon } from '../components/UiIcon'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
 import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
 import { applySmartComposerPunctuation } from '../utils/textPunctuation'
@@ -1166,7 +1168,7 @@ export function WorkshopChatScreen() {
       })
       if (!plan.characters.length) {
         throw new Error(
-          'No characters linked yet. Use Create AI characters (⋮), then Play this world.',
+          'No characters linked yet. Use Create AI characters (menu), then Play this world.',
         )
       }
       const persona = await personaService.resolveForChat(plan.personaId)
@@ -1220,8 +1222,12 @@ export function WorkshopChatScreen() {
   if (!workshop) {
     return (
       <div className="space-y-3 px-4">
-        <Link to="/settings/creation-center" className="text-anima-gold">
-          ← Creation Center
+        <Link
+          to="/settings/creation-center"
+          className="inline-flex items-center gap-1.5 text-anima-gold"
+        >
+          <UiIcon icon={ArrowLeft} size={16} />
+          Creation Center
         </Link>
         <p className="text-sm text-anima-danger">{error}</p>
       </div>
@@ -1241,7 +1247,7 @@ export function WorkshopChatScreen() {
             className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
             aria-label="Back"
           >
-            ←
+            <UiIcon icon={ArrowLeft} size={18} />
           </Link>
           <button
             type="button"
@@ -1270,7 +1276,7 @@ export function WorkshopChatScreen() {
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Menu"
           >
-            ⋮
+            <UiIcon icon={MoreVertical} size={18} />
           </button>
         </header>
 
@@ -1434,7 +1440,8 @@ export function WorkshopChatScreen() {
         {workshop.messages.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-anima-border p-4 text-sm text-anima-muted">
             Start brainstorming — setting, cast, tone, hooks. When you are ready,
-            use ⋮ → Create lorebook / Create AI characters, then Play this world.
+            use the menu → Create lorebook / Create AI characters, then Play this
+            world.
             Chat replies never save library data by themselves.
           </p>
         ) : null}
@@ -1479,8 +1486,9 @@ export function WorkshopChatScreen() {
               className="rounded-full border border-anima-gold/50 px-3 py-2 text-sm text-anima-gold"
               onClick={() => void continueReply()}
               title="Continue"
+              aria-label="Continue"
             >
-              ▶
+              <UiIcon icon={Play} size={14} />
             </button>
           ) : null}
           <AutoGrowTextarea

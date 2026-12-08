@@ -1,5 +1,7 @@
+import { ArrowLeft } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { readReturnTo } from '../utils/settingsNav'
+import { UiIcon } from './UiIcon'
 
 /** Back control that honors mid-chat / mid-workshop `returnTo` location state. */
 export function SettingsBackLink({
@@ -20,7 +22,7 @@ export function SettingsBackLink({
       aria-label="Back"
       onClick={() => navigate(returnTo)}
     >
-      ←
+      <UiIcon icon={ArrowLeft} size={18} />
     </button>
   )
 }

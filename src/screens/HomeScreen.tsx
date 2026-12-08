@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus, Settings, Users } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import { UiIcon } from '../components/UiIcon'
 import { AuthorsNoteComposer } from '../services/authorsNoteComposer'
 import { characterService } from '../services/characterService'
 import { archiveService } from '../services/archiveService'
@@ -99,7 +101,7 @@ export function HomeScreen() {
             aria-label="Settings"
             title="Settings"
           >
-            ⚙
+            <UiIcon icon={Settings} size={20} />
           </Link>
         </header>
       </StickyPageHeader>
@@ -127,7 +129,7 @@ export function HomeScreen() {
                   onClick={() =>
                     navigate(`/settings/creation-center/${w.id}`)
                   }
-                  className="h-24 min-w-[220px] shrink-0 rounded-2xl border border-anima-border bg-gradient-to-br from-[#1a1a28] to-[#12121a] p-3 text-left"
+                  className="h-24 min-w-[220px] shrink-0 rounded-2xl border border-anima-border bg-gradient-to-br from-anima-panel to-anima-bg p-3 text-left"
                 >
                   {isContinue ? (
                     <div className="mb-1 text-xs font-medium text-anima-gold">
@@ -191,8 +193,8 @@ export function HomeScreen() {
                     }}
                   >
                     {group ? (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-anima-panel text-anima-muted ring-1 ring-anima-border">
-                        👥
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--anima-avatar-radius,22%)] bg-anima-gold/10 text-anima-gold ring-1 ring-anima-border/60">
+                        <UiIcon icon={Users} size={18} />
                       </div>
                     ) : (
                       <AnimaAvatar
@@ -225,7 +227,7 @@ export function HomeScreen() {
         onClick={() => setNewOpen(true)}
         className="fixed bottom-6 right-6 z-20 flex items-center gap-2 rounded-2xl bg-anima-gold px-5 py-3 text-sm font-semibold text-black shadow-lg shadow-anima-gold/20 hover:bg-anima-gold-soft"
       >
-        <span aria-hidden>+</span> New
+        <UiIcon icon={Plus} size={16} className="text-black" /> New
       </button>
 
       {newOpen ? (

@@ -6,10 +6,22 @@ import {
   useState,
   type FormEvent,
 } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  MoreVertical,
+  Play,
+  Plus,
+  SendHorizontal,
+  Theater,
+  X,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
 import { RpRichText } from '../components/RpRichText'
+import { UiIcon } from '../components/UiIcon'
 import {
   chatBubbleClassName,
   chatBubbleStyle,
@@ -1140,7 +1152,7 @@ export function ChatScreen() {
           onClick={() => navigate('/')}
           aria-label="Close"
         >
-          ✕
+          <UiIcon icon={X} size={18} />
         </button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-anima-text">
@@ -1160,7 +1172,7 @@ export function ChatScreen() {
           onClick={() => setMenu({ type: 'overflow' })}
           aria-label="Menu"
         >
-          ⋮
+          <UiIcon icon={MoreVertical} size={18} />
           {memoryFoldError ? (
             <span
               className="absolute right-1 top-1 h-2 w-2 rounded-full bg-anima-danger"
@@ -1338,35 +1350,44 @@ export function ChatScreen() {
           className="rounded-full p-2 text-anima-gold"
           onClick={() => setMenu({ type: 'tools' })}
           title="Tools"
+          aria-label="Tools"
         >
-          +
+          <UiIcon icon={Plus} size={18} />
         </button>
         <button
           type="button"
           className="rounded-full p-2 text-anima-gold"
           onClick={() => setMenu({ type: 'moods' })}
           title="Scene moods"
+          aria-label="Scene moods"
         >
-          🎭
+          <UiIcon icon={Theater} size={18} />
         </button>
         <button
           type="button"
           className={
             directorOn
-              ? 'rounded-full bg-anima-gold px-2 py-1 text-xs font-medium text-black'
-              : 'rounded-full border border-anima-gold/40 px-2 py-1 text-xs text-anima-gold'
+              ? 'inline-flex items-center gap-1.5 rounded-full bg-anima-gold px-2.5 py-1 text-xs font-medium text-black'
+              : 'inline-flex items-center gap-1.5 rounded-full border border-anima-gold/40 px-2.5 py-1 text-xs text-anima-gold'
           }
           onClick={() => setDirectorOn((v) => !v)}
         >
+          <UiIcon
+            icon={Clapperboard}
+            size={14}
+            className={directorOn ? 'text-black' : 'text-anima-gold'}
+          />
           Director
         </button>
         <button
           type="button"
-          className="rounded-full bg-anima-gold px-2 py-1 text-xs font-medium text-black"
+          className="inline-flex items-center justify-center rounded-full bg-anima-gold p-2 text-black"
           onClick={() => void continueScene()}
           disabled={streaming}
+          title="Continue scene"
+          aria-label="Continue scene"
         >
-          ▶
+          <UiIcon icon={Play} size={14} className="text-black" />
         </button>
       </div>
 
@@ -1412,9 +1433,10 @@ export function ChatScreen() {
         ) : (
           <button
             type="submit"
-            className="rounded-full bg-anima-gold px-3 py-3 text-sm font-medium text-black"
+            className="inline-flex items-center justify-center rounded-full bg-anima-gold px-3 py-3 text-black"
+            aria-label="Send"
           >
-            ➤
+            <UiIcon icon={SendHorizontal} size={18} className="text-black" />
           </button>
         )}
       </form>
@@ -2229,14 +2251,22 @@ function MessageBubble({
         {(isAssistant(message) || (user && swipes.length > 1)) &&
         (isLast || swipes.length > 1) ? (
           <div className="mt-1 flex items-center gap-2 text-xs text-anima-gold">
-            <button type="button" onClick={() => onSwipe(-1)}>
-              ◀
+            <button
+              type="button"
+              aria-label="Previous swipe"
+              onClick={() => onSwipe(-1)}
+            >
+              <UiIcon icon={ChevronLeft} size={14} />
             </button>
             <span>
               {swipeIndex + 1}/{Math.max(swipes.length, 1)}
             </span>
-            <button type="button" onClick={() => onSwipe(1)}>
-              ▶
+            <button
+              type="button"
+              aria-label="Next swipe"
+              onClick={() => onSwipe(1)}
+            >
+              <UiIcon icon={ChevronRight} size={14} />
             </button>
           </div>
         ) : null}

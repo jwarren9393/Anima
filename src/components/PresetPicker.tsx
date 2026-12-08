@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Menu } from 'lucide-react'
+import { UiIcon } from './UiIcon'
 
 /** Flutter PresetButton — gold text link that opens a preset sheet. */
 export function PresetButton({
@@ -14,7 +16,7 @@ export function PresetButton({
       onClick={onClick}
       className="mb-2 flex items-center gap-2 text-sm font-medium text-anima-gold hover:underline"
     >
-      <span aria-hidden>☰</span>
+      <UiIcon icon={Menu} size={16} />
       {label}
     </button>
   )

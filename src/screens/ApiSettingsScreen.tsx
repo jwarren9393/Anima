@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, Star } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { UiIcon } from '../components/UiIcon'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   TextModelBrowseSheet,
@@ -370,7 +372,7 @@ export function ApiSettingsScreen() {
           className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           aria-label="Back"
         >
-          ←
+          <UiIcon icon={ArrowLeft} size={18} />
         </button>
         <div>
           <h2 className="text-xl font-medium text-anima-text">
@@ -603,7 +605,15 @@ export function ApiSettingsScreen() {
                   : 'Save as favorite'
               }
             >
-              {favoriteIds.has(model.trim()) ? '★' : '☆'}
+              <UiIcon
+                icon={Star}
+                size={18}
+                className={
+                  favoriteIds.has(model.trim())
+                    ? 'fill-anima-gold text-anima-gold'
+                    : ''
+                }
+              />
             </button>
           </div>
           <span className="mt-1 block text-[11px]">

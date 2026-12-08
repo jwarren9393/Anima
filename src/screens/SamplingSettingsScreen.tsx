@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
+import { UiIcon } from '../components/UiIcon'
 import {
   PresetButton,
   PresetRow,
@@ -235,12 +237,15 @@ export function SamplingSettingsScreen() {
       <Link
         to="/settings/memory"
         state={navState}
-        className="flex w-full items-center justify-between rounded-xl border border-anima-gold/40 px-4 py-3 text-sm text-anima-gold hover:bg-anima-gold/5"
+        className="flex w-full items-center justify-between gap-3 rounded-xl border border-anima-gold/40 px-4 py-3 text-sm text-anima-gold hover:bg-anima-gold/5"
       >
-        <span>Memory engine →</span>
-        <span className="text-xs text-anima-muted">
-          Fold model, cadence, budgets
+        <span className="min-w-0">
+          <span className="block">Memory engine</span>
+          <span className="block text-xs text-anima-muted">
+            Fold model, cadence, budgets
+          </span>
         </span>
+        <UiIcon icon={ChevronRight} size={16} className="shrink-0" />
       </Link>
 
       {presetOpen ? (

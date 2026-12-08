@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, MoreVertical, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
+import { UiIcon } from '../components/UiIcon'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AiBusyBanner } from '../components/AiBusyBanner'
 import { AnimaAvatar } from '../components/AnimaAvatar'
@@ -303,8 +305,12 @@ export function PersonaEditScreen() {
   if (!draft) {
     return (
       <div className="space-y-3">
-        <Link to="/settings/personas" className="text-anima-gold">
-          ← Personas
+        <Link
+          to="/settings/personas"
+          className="inline-flex items-center gap-1.5 text-anima-gold"
+        >
+          <UiIcon icon={ArrowLeft} size={16} />
+          Personas
         </Link>
         <p className="text-sm text-anima-danger">{error}</p>
       </div>
@@ -322,7 +328,7 @@ export function PersonaEditScreen() {
             className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
             aria-label="Back"
           >
-            ←
+            <UiIcon icon={ArrowLeft} size={18} />
           </Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-xl font-semibold text-anima-text">
@@ -341,7 +347,7 @@ export function PersonaEditScreen() {
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Persona tools"
           >
-            ⋮
+            <UiIcon icon={MoreVertical} size={18} />
           </button>
           <button
             type="button"
@@ -426,9 +432,10 @@ export function PersonaEditScreen() {
           type="button"
           disabled={busy || !builderBrief.trim()}
           onClick={() => void runBuilder('replace')}
-          className="w-full rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black disabled:opacity-50"
         >
-          ✨ Replace persona fields from description
+          <UiIcon icon={Sparkles} size={16} className="text-black" />
+          Replace persona fields from description
         </button>
         <button
           type="button"
@@ -460,10 +467,11 @@ export function PersonaEditScreen() {
           </button>
           <button
             type="button"
-            className="rounded-full border border-anima-gold/40 px-3 py-1.5 text-xs text-anima-gold"
+            className="inline-flex items-center gap-1.5 rounded-full border border-anima-gold/40 px-3 py-1.5 text-xs text-anima-gold"
             onClick={() => setShowGenerate(true)}
           >
-            ✨ Generate avatar
+            <UiIcon icon={Sparkles} size={14} />
+            Generate avatar
           </button>
           <button
             type="button"

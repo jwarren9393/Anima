@@ -479,7 +479,7 @@ export function lorebookJsonMissingMessage(raw: string): string {
   if (!text.includes('{')) {
     return (
       'The AI replied with text instead of lorebook JSON. ' +
-      'Try Create lorebook again (use the ⋮ menu button, not chat).'
+      'Try Create lorebook again (use the menu button, not chat).'
     )
   }
   return 'Could not find valid lorebook JSON in the AI reply. Try Create lorebook again.'

@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { entryDisplayLabel, type Lorebook } from '../models/lorebook'
 import type { Character } from '../models/character'
 import type { WorkshopCharacterCandidate } from '../services/worldWorkshopBuilder'
+import { UiIcon } from '../components/UiIcon'
 
 export function ModalShell({
   title,
@@ -22,8 +24,9 @@ export function ModalShell({
               type="button"
               className="rounded-full px-2 py-1 text-sm text-anima-muted hover:text-anima-text"
               onClick={onClose}
+              aria-label="Close"
             >
-              ✕
+              <UiIcon icon={X} size={16} />
             </button>
           ) : null}
         </div>

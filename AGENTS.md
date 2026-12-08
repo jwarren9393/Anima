@@ -21,7 +21,7 @@
 | Item | Value |
 |------|--------|
 | Product | Anima (standalone PWA) |
-| Stack | React / Vite / Tailwind / Dexie / vite-plugin-pwa / Vitest |
+| Stack | React / Vite / Tailwind / Dexie / lucide-react / vite-plugin-pwa / Vitest |
 | AI backend | [NanoGPT API](https://docs.nano-gpt.com/) |
 | Persistence | Dexie → IndexedDB (`anima_pwa`) |
 | Hosting | Cloudflare Worker `anima` (static assets) |
@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Theme Studio literary pass — default **Hearthbound** (+ Mirkwood Slate, Rivendell Vellum); palette `border` token; slim scrollbars; presets may set fonts/corner radius; Obsidian Gold kept selectable; saved `ui_style_json` left alone until Reset/preset pick.
+**Last agent action:** Replaced UI chrome Unicode emojis with monochrome Lucide stroke icons (`currentColor`); themed Home Creation Center Continue card; kept message/card/lore content emojis untouched.
 
 ### Active focus
 
@@ -135,7 +135,7 @@ src/
                 memoryCardService (Phase 5 Card helpers),
                 promptXrayService / rpStyleService / workshopMemorySeed (Phase 6),
                 roadwayService (Paths brainstorming — NOT memory), …
-  components/   ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
+  components/   UiIcon (Lucide stroke), ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
