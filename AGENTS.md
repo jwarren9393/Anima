@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
 
 **Last updated:** 2026-12-07  
-**Last agent action:** Public-repo scrub — redacted local Windows paths and Cloudflare account subdomain; hardened `.gitignore` for `.env*` / `*.anima-backup`.
+**Last agent action:** Sync CORS helper — `npm run deploy:sync` reads gitignored `worker/allowed-origins.local` so the live app origin stays off GitHub; redeployed anima-sync with production origin.
 
 ### Active focus
 

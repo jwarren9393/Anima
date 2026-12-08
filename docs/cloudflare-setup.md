@@ -47,12 +47,18 @@ Sync behavior: manual **Pull** / **Push** overwrite (full snapshot replace). Pul
 ### 3.1 One-time provisioning
 ```powershell
 npx wrangler r2 bucket create anima-sync
-npx wrangler deploy -c worker/wrangler.toml
+copy worker\allowed-origins.local.example worker\allowed-origins.local
+# Edit worker/allowed-origins.local — replace <your-account> with your real
+# app URL (the address where Anima opens, e.g. https://anima.YOURNAME.workers.dev)
+npm run deploy:sync
 npx wrangler secret put SYNC_TOKEN -c worker/wrangler.toml
 ```
 Paste a long random token when asked. Keep your own copy — Cloudflare will not show it again.
 
-`worker/wrangler.toml` holds non-secret config: R2 binding, `OBJECT_KEY`, `ALLOWED_ORIGIN` (comma-separated browser origins). After the first app deploy, the live app origin is already listed; add a custom domain later if you use one, then redeploy the sync Worker.
+**What “ALLOWED_ORIGIN / CORS” means (plain English):**  
+Browsers only let your *live Anima website* talk to the sync Worker if the Worker recognizes that website’s address. That allow-list is `ALLOWED_ORIGIN`. Your personal live URL stays in **`worker/allowed-origins.local`** on your PC (gitignored — not on GitHub). `npm run deploy:sync` reads that file and uploads it to Cloudflare. If you add a custom domain later, add that URL to the same local file and run `npm run deploy:sync` again.
+
+`worker/wrangler.toml` holds shared non-secret config (R2 binding, `OBJECT_KEY`).
 
 Quick check:
 ```powershell

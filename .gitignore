@@ -23,6 +23,7 @@ dev-dist
 .wrangler
 .dev.vars
 .cfignore
+worker/allowed-origins.local
 
 # Editor directories and files
 .vscode/*

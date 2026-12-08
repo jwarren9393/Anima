@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "lint": "oxlint",
     "deploy": "npm run build && wrangler deploy",
-    "deploy:sync": "wrangler deploy -c worker/wrangler.toml"
+    "deploy:sync": "node worker/deploy-sync.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
