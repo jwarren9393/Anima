@@ -55,7 +55,10 @@ import {
 import { PLAIN_USER_PERSONA, type Persona } from '../models/persona'
 import { SCENE_MOOD_PRESETS } from '../models/sceneMoodPresets'
 import { autoWrapDialogue } from '../utils/composerMarkup'
+import { readComposerDraft, writeComposerDraft } from '../utils/composerDraft'
 import { applySmartComposerPunctuation } from '../utils/textPunctuation'
+import { sumMessagesTokens } from '../services/contextEstimateService'
+import { getCachedModelContextLength } from '../services/nanogptService'
 import { apiKeyService } from '../services/apiKeyService'
 import { chatTurnService } from '../services/chatTurnService'
 import { ChatContextService } from '../services/chatContextService'
@@ -125,7 +128,8 @@ export function ChatScreen() {
   const [session, setSession] = useState<ChatSession | null>(null)
   const [participants, setParticipants] = useState<Character[]>([])
   const [persona, setPersona] = useState<Persona | null>(null)
-  const [draft, setDraft] = useState('')
+  const chatDraftKey = chatId ? `anima:chat_composer:${chatId}` : ''
+  const [draft, setDraft] = useState(() => readComposerDraft(chatDraftKey))
   const [voice, setVoice] = useState<ComposerVoice>({ kind: 'you' })
   const [streaming, setStreaming] = useState(false)
   const [directorOn, setDirectorOn] = useState(false)
@@ -200,6 +204,14 @@ export function ChatScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    setDraft(readComposerDraft(chatDraftKey))
+  }, [chatDraftKey])
+
+  useEffect(() => {
+    writeComposerDraft(chatDraftKey, draft)
+  }, [chatDraftKey, draft])
 
   // Open / reload / return to chat → land on the latest messages.
   useEffect(() => {
@@ -505,24 +517,51 @@ export function ChatScreen() {
   const showContextEstimate = async () => {
     if (!session || !persona) return
     const speaking = participants[0]
-    const historyText = session.messages
-      .slice(-20)
-      .map((m) => messageDisplayText(m))
-      .join('\n')
+    const ctxSettings = await settingsService.getContextSettings()
+    const modelId = await settingsService.getModel()
+    const modelCtx = getCachedModelContextLength(modelId)
+    const maxContextTokens = ctxSettings.historyTokenBudget
     const cardText = speaking
       ? [speaking.description, speaking.personality, speaking.scenario].join(
           '\n',
         )
       : ''
+    const cardTokens = estimateTokens(cardText)
+    const personaTokens = estimateTokens(persona.description ?? '')
+    const memoryTokens = estimateTokens(session.memorySummary ?? '')
+    const noteTokens = estimateTokens(session.authorsNote ?? '')
+    const fixedTokens = cardTokens + personaTokens + memoryTokens + noteTokens
+    const historyBudget = Math.max(0, maxContextTokens - fixedTokens)
+    const totalChatTokens = sumMessagesTokens(session.messages)
+    let sentHistoryTokens = 0
+    let sentHistoryCount = 0
+    for (let i = session.messages.length - 1; i >= 0; i--) {
+      const t = estimateTokens(messageDisplayText(session.messages[i]!))
+      if (sentHistoryCount > 0 && sentHistoryTokens + t > historyBudget) break
+      sentHistoryTokens += t
+      sentHistoryCount++
+    }
+    const draftTokens = draft.trim() ? estimateTokens(draft.trim()) : 0
+    const estimatedNextReplyTokens =
+      fixedTokens + sentHistoryTokens + draftTokens
+
     const lines = [
-      `History (last ~20): ~${estimateTokens(historyText)} tokens`,
-      `Speaker card: ~${estimateTokens(cardText)} tokens`,
-      `Persona: ~${estimateTokens(persona.description ?? '')} tokens`,
-      `Memory: ~${estimateTokens(session.memorySummary ?? '')} tokens`,
-      `Author's Note: ~${estimateTokens(session.authorsNote ?? '')} tokens`,
-      `Messages in chat: ${session.messages.length}`,
-      '(Rough estimate — full breakdown lands with Generation parameters UI.)',
+      `Estimated to send on next reply: ~${estimatedNextReplyTokens.toLocaleString()} tokens (budget ${maxContextTokens.toLocaleString()})`,
+      `Total tokens for entire chat: ~${totalChatTokens.toLocaleString()} tokens (${session.messages.length} messages)`,
+      `History included next reply: ~${sentHistoryTokens.toLocaleString()} tokens (${sentHistoryCount} of ${session.messages.length} messages)`,
+      `Speaker card: ~${cardTokens.toLocaleString()} tokens`,
+      `Persona: ~${personaTokens.toLocaleString()} tokens`,
+      `Memory: ~${memoryTokens.toLocaleString()} tokens`,
+      `Author's Note: ~${noteTokens.toLocaleString()} tokens`,
     ]
+    if (draftTokens > 0) {
+      lines.push(`Current draft in composer: ~${draftTokens.toLocaleString()} tokens`)
+    }
+    lines.push(
+      modelCtx
+        ? `Selected model (${modelId}): ${modelCtx.toLocaleString()} token context`
+        : `Selected model: ${modelId}`,
+    )
     setMenu({ type: 'contextEstimate', lines })
   }
 

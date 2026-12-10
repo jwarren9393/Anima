@@ -150,6 +150,9 @@ export function SamplingSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      {status ? (
+        <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+      ) : null}
       </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
@@ -159,7 +162,7 @@ export function SamplingSettingsScreen() {
       </p>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
+
 
       <PresetButton
         label="Load a generation preset"

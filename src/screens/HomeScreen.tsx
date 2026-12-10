@@ -170,6 +170,7 @@ export function HomeScreen() {
             </h2>
             <Link
               to="/settings/creation-center"
+              state={{ returnTo: '/' }}
               className="text-sm text-anima-gold hover:underline"
             >
               All worlds
@@ -183,7 +184,9 @@ export function HomeScreen() {
                   key={w.id}
                   type="button"
                   onClick={() =>
-                    navigate(`/settings/creation-center/${w.id}`)
+                    navigate(`/settings/creation-center/${w.id}`, {
+                      state: { returnTo: '/' },
+                    })
                   }
                   className="h-24 min-w-[220px] shrink-0 rounded-2xl border border-anima-border bg-gradient-to-br from-anima-panel to-anima-bg p-3 text-left"
                 >

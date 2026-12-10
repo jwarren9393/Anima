@@ -92,6 +92,7 @@ export function SoloNewChatScreen() {
       <header className="flex items-center gap-2">
         <Link
           to="/"
+          replace
           className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           aria-label="Back"
         >

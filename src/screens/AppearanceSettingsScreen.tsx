@@ -150,6 +150,9 @@ export function AppearanceSettingsScreen() {
             {saving ? 'Saving…' : 'Save'}
           </button>
         </header>
+      {status ? (
+        <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+      ) : null}
       </StickyPageHeader>
 
       <p className="text-xs text-anima-muted">
@@ -157,7 +160,7 @@ export function AppearanceSettingsScreen() {
         avatars. Changes preview live; tap Save to keep them.
       </p>
 
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
+
 
       <div className="overflow-hidden rounded-2xl border border-anima-border">
         <div className="border-b border-anima-border bg-anima-surface/80 px-4 py-2 text-xs font-semibold text-anima-muted">

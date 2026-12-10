@@ -7,18 +7,20 @@ import {
   Play,
   Settings,
 } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
+import { SettingsBackLink } from '../components/SettingsBackLink'
 import {
   SharedModalSheet,
   StaticModalTextarea,
 } from '../components/SharedModalSheet'
 import { UiIcon } from '../components/UiIcon'
-import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
 import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
 import { applySmartComposerPunctuation } from '../utils/textPunctuation'
 import { copyText } from '../utils/clipboard'
+import { readComposerDraft, writeComposerDraft } from '../utils/composerDraft'
+import { pushReturnNav } from '../utils/settingsNav'
 import { collapseUnchangedLines, diffLines } from '../utils/textDiff'
 import type { Character } from '../models/character'
 import {
@@ -39,6 +41,10 @@ import {
   buildWorkshopStreamContext,
   generateWorkshopWorldSummary,
 } from '../services/creationCenterAi'
+import {
+  estimateWorkshopContext,
+  type WorkshopContextEstimate,
+} from '../services/contextEstimateService'
 import {
   compareCharacterFields,
   comparePersonaFields,
@@ -183,14 +189,19 @@ function rollbackEmptyAssistant(workshop: WorldWorkshop): WorldWorkshop {
 export function WorkshopChatScreen() {
   const { workshopId } = useParams<{ workshopId: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const bottomRef = useRef<HTMLDivElement>(null)
   const stickRef = useRef(true)
+  const draftKey = workshopId ? `anima:workshop_composer:${workshopId}` : ''
   const [workshop, setWorkshop] = useState<WorldWorkshop | null>(null)
-  const [composer, setComposer] = useState('')
+  const [composer, setComposer] = useState(() => readComposerDraft(draftKey))
   const [error, setError] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
   const [showGuidance, setShowGuidance] = useState(false)
+  const [showContextEstimate, setShowContextEstimate] = useState(false)
+  const [contextEstimate, setContextEstimate] =
+    useState<WorkshopContextEstimate | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [messageMenu, setMessageMenu] = useState<{
     index: number
@@ -264,6 +275,27 @@ export function WorkshopChatScreen() {
   useEffect(() => {
     void reload()
   }, [reload])
+
+  useEffect(() => {
+    setComposer(readComposerDraft(draftKey))
+  }, [draftKey])
+
+  useEffect(() => {
+    writeComposerDraft(draftKey, composer)
+  }, [draftKey, composer])
+
+  useEffect(() => {
+    if (!workshop || streaming) return
+    let cancelled = false
+    void estimateWorkshopContext(workshop, composer)
+      .then((est) => {
+        if (!cancelled) setContextEstimate(est)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [workshop, composer, streaming])
 
   useEffect(() => {
     if (stickRef.current) {
@@ -1406,13 +1438,7 @@ export function WorkshopChatScreen() {
     <div className="flex h-full min-h-0 flex-col px-4">
       <div className="shrink-0 border-b border-anima-border bg-anima-bg pb-2 pt-3">
         <header className="flex items-center gap-2">
-          <Link
-            to="/settings/creation-center"
-            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
-            aria-label="Back"
-          >
-            <UiIcon icon={ArrowLeft} size={18} />
-          </Link>
+          <SettingsBackLink fallback="/settings/creation-center" />
           <button
             type="button"
             className="min-w-0 flex-1 text-left"
@@ -1436,9 +1462,10 @@ export function WorkshopChatScreen() {
           </button>
           <Link
             to="/settings/creation-center/ai"
-            state={{
-              returnTo: `/settings/creation-center/${workshop.id}`,
-            }}
+            state={pushReturnNav(
+              location.state,
+              `/settings/creation-center/${workshop.id}`,
+            )}
             className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
             aria-label="Creation Center AI settings"
             title="Creation Center AI"
@@ -1459,7 +1486,10 @@ export function WorkshopChatScreen() {
           <div className="mt-2 max-h-[50vh] overflow-y-auto rounded-xl border border-anima-border bg-anima-surface">
             <Link
               to="/settings/api"
-              state={{ returnTo: `/settings/creation-center/${workshop.id}` }}
+              state={pushReturnNav(
+                location.state,
+                `/settings/creation-center/${workshop.id}`,
+              )}
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
               onClick={() => setMenuOpen(false)}
             >
@@ -1467,9 +1497,10 @@ export function WorkshopChatScreen() {
             </Link>
             <Link
               to="/settings/creation-center/ai"
-              state={{
-                returnTo: `/settings/creation-center/${workshop.id}`,
-              }}
+              state={pushReturnNav(
+                location.state,
+                `/settings/creation-center/${workshop.id}`,
+              )}
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
               onClick={() => setMenuOpen(false)}
             >
@@ -1477,12 +1508,25 @@ export function WorkshopChatScreen() {
             </Link>
             <Link
               to="/settings"
-              state={{ returnTo: `/settings/creation-center/${workshop.id}` }}
+              state={pushReturnNav(
+                location.state,
+                `/settings/creation-center/${workshop.id}`,
+              )}
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
               onClick={() => setMenuOpen(false)}
             >
               Settings
             </Link>
+            <button
+              type="button"
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => {
+                setMenuOpen(false)
+                setShowContextEstimate(true)
+              }}
+            >
+              Context estimate
+            </button>
             <button
               type="button"
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
@@ -1695,11 +1739,30 @@ export function WorkshopChatScreen() {
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-anima-border bg-anima-bg py-2">
-        {streaming ? (
-          <p className="text-xs text-anima-muted">
-            Generating… tap Stop to keep the partial reply
-          </p>
-        ) : null}
+        <div className="flex items-center justify-between gap-2 px-1">
+          {streaming ? (
+            <p className="text-xs text-anima-muted">
+              Generating… tap Stop to keep the partial reply
+            </p>
+          ) : (
+            <span />
+          )}
+          {contextEstimate ? (
+            <button
+              type="button"
+              onClick={() => setShowContextEstimate(true)}
+              className="ml-auto text-[11px] text-anima-muted hover:text-anima-gold"
+              title="Tap for context estimate breakdown"
+            >
+              ~{contextEstimate.estimatedNextReplyTokens.toLocaleString()} /{' '}
+              {(
+                contextEstimate.modelContextLength ??
+                contextEstimate.historyBudget
+              ).toLocaleString()}{' '}
+              {contextEstimate.modelContextLength ? 'tok' : 'budget'}
+            </button>
+          ) : null}
+        </div>
         <div className="flex items-end gap-2">
           <button
             type="button"
@@ -1923,6 +1986,24 @@ export function WorkshopChatScreen() {
             }
             className="bg-anima-bg"
           />
+        </SharedModalSheet>
+      ) : null}
+
+      {showContextEstimate ? (
+        <SharedModalSheet
+          title="Context estimate"
+          onClose={() => setShowContextEstimate(false)}
+          size="md"
+        >
+          {contextEstimate ? (
+            <ul className="space-y-2 px-1 py-1 text-sm text-anima-text">
+              {contextEstimate.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-anima-muted">Calculating…</p>
+          )}
         </SharedModalSheet>
       ) : null}
 
@@ -2162,6 +2243,8 @@ function SummarySheet({
       subtitle="Folded context for collaborator turns (when inject is on in Creation Center AI). Keep it short."
       onClose={busy ? undefined : onClose}
       size="lg"
+      fillHeight
+      flexBody
       closeOnBackdrop={!busy}
       showCloseButton={!busy}
       footer={
@@ -2195,11 +2278,18 @@ function SummarySheet({
         </div>
       }
     >
-      {note ? <p className="mb-2 text-xs text-anima-muted">{note}</p> : null}
-      <FieldBlock>
-        <FieldLabel>Summary</FieldLabel>
-        <TextArea value={value} onChange={setValue} rows={10} minHeight={200} />
-      </FieldBlock>
+      {note ? (
+        <p className="mb-2 shrink-0 text-xs text-anima-muted">{note}</p>
+      ) : null}
+      <label className="mb-1.5 shrink-0 text-xs font-medium uppercase tracking-wide text-anima-muted">
+        Summary
+      </label>
+      <StaticModalTextarea
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="World summary…"
+        className="bg-anima-bg"
+      />
     </SharedModalSheet>
   )
 }
@@ -2378,6 +2468,8 @@ function GuidanceSheet({
       subtitle="Extra instructions for this workshop only — steers the Creation Center collaborator (not field wands)."
       onClose={onClose}
       size="lg"
+      fillHeight
+      flexBody
       footer={
         <div className="flex justify-end gap-2">
           <button
@@ -2397,16 +2489,15 @@ function GuidanceSheet({
         </div>
       }
     >
-      <FieldBlock>
-        <FieldLabel>Guidance note</FieldLabel>
-        <TextArea
-          value={value}
-          onChange={setValue}
-          rows={8}
-          minHeight={160}
-          placeholder="e.g. Keep it dark fantasy; no romance; focus on politics and trade…"
-        />
-      </FieldBlock>
+      <label className="mb-1.5 shrink-0 text-xs font-medium uppercase tracking-wide text-anima-muted">
+        Guidance note
+      </label>
+      <StaticModalTextarea
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="e.g. Keep it dark fantasy; no romance; focus on politics and trade…"
+        className="bg-anima-bg"
+      />
     </SharedModalSheet>
   )
 }

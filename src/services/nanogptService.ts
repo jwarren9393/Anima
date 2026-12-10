@@ -56,6 +56,52 @@ function parseSseContentPiece(data: string): string | null {
   }
 }
 
+const MODEL_CTX_CACHE_KEY = 'anima:model_context_lengths'
+let memoryModelCtxCache: Record<string, number> | null = null
+
+function readModelCtxCache(): Record<string, number> {
+  if (memoryModelCtxCache) return memoryModelCtxCache
+  if (typeof localStorage === 'undefined') {
+    memoryModelCtxCache = {}
+    return memoryModelCtxCache
+  }
+  try {
+    const raw = localStorage.getItem(MODEL_CTX_CACHE_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null
+    if (parsed && typeof parsed === 'object') {
+      memoryModelCtxCache = parsed as Record<string, number>
+      return memoryModelCtxCache
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  memoryModelCtxCache = {}
+  return memoryModelCtxCache
+}
+
+function writeModelCtxCache(models: NanoGptModelInfo[]): void {
+  const next: Record<string, number> = { ...readModelCtxCache() }
+  for (const m of models) {
+    if (m.contextLength && m.contextLength > 0) {
+      next[m.id] = m.contextLength
+    }
+  }
+  memoryModelCtxCache = next
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(MODEL_CTX_CACHE_KEY, JSON.stringify(next))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getCachedModelContextLength(modelId: string): number | null {
+  const id = modelId.trim()
+  if (!id) return null
+  const val = readModelCtxCache()[id]
+  return typeof val === 'number' && val > 0 ? val : null
+}
+
 export class NanoGptService {
   private abortController: AbortController | null = null
   private cancelRequested = false
@@ -400,6 +446,7 @@ export class NanoGptService {
         models.push(parsed)
       }
       this.runtimeCache.clear()
+      writeModelCtxCache(models)
       models.sort((a, b) => {
         const aAuto = a.ownedBy === AUTO_PROVIDER_LABEL ? 0 : 1
         const bAuto = b.ownedBy === AUTO_PROVIDER_LABEL ? 0 : 1

@@ -82,6 +82,9 @@ export function GlobalChatPromptsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      {status ? (
+        <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+      ) : null}
       </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
@@ -91,7 +94,7 @@ export function GlobalChatPromptsScreen() {
         {'{{char}}'}.
       </p>
 
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
+
 
       <h2 className="text-sm font-semibold text-anima-text">
         Prompt stack (plain English)

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
+import { SharedModalSheet } from '../components/SharedModalSheet'
 import {
   PresetButton,
   PresetRow,
@@ -19,17 +20,30 @@ import {
   type CreationCenterAiSettings,
   type CreationCenterReplyLength,
 } from '../services/settingsService'
+import {
+  buildCreationCenterSettingsContextLines,
+  estimateWorkshopContext,
+} from '../services/contextEstimateService'
+import { workshopService } from '../services/workshopService'
+import { readComposerDraft } from '../utils/composerDraft'
+import { pushReturnNav } from '../utils/settingsNav'
 
 export function CreationCenterAiSettingsScreen() {
+  const location = useLocation()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
+  const [justSaved, setJustSaved] = useState(false)
   const [error, setError] = useState('')
   const [settings, setSettings] = useState<CreationCenterAiSettings>(
     DEFAULT_CREATION_CENTER_AI,
   )
   const [replyOpen, setReplyOpen] = useState(false)
   const [contextOpen, setContextOpen] = useState(false)
+  const [estimateSheet, setEstimateSheet] = useState<{
+    title: string
+    lines: string[]
+  } | null>(null)
 
   useEffect(() => {
     void (async () => {
@@ -91,9 +105,30 @@ export function CreationCenterAiSettingsScreen() {
         modelId: settings.modelId.trim(),
       })
       setStatus('Creation Center AI settings saved.')
+      setJustSaved(true)
+      window.setTimeout(() => setJustSaved(false), 2200)
     } finally {
       setSaving(false)
     }
+  }
+
+  const openContextEstimate = async () => {
+    const lastId = await workshopService.getLastOpenedId()
+    const ws = lastId ? await workshopService.getById(lastId) : null
+    if (ws) {
+      const draft = readComposerDraft(`anima:workshop_composer:${ws.id}`)
+      const est = await estimateWorkshopContext(ws, draft)
+      setEstimateSheet({
+        title: `Context estimate · ${ws.title}`,
+        lines: est.lines,
+      })
+      return
+    }
+    const fallback = await buildCreationCenterSettingsContextLines()
+    setEstimateSheet({
+      title: 'Context estimate',
+      lines: fallback.lines,
+    })
   }
 
   if (loading) {
@@ -118,9 +153,12 @@ export function CreationCenterAiSettingsScreen() {
             onClick={() => void save()}
             className="shrink-0 rounded-full bg-anima-gold px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? 'Saving…' : justSaved ? 'Saved ✓' : 'Save'}
           </button>
         </header>
+        {status ? (
+          <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+        ) : null}
       </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
@@ -130,7 +168,6 @@ export function CreationCenterAiSettingsScreen() {
       </p>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
 
       <h2 className="text-sm font-semibold text-anima-text">Model</h2>
       <SettingsToggle
@@ -151,7 +188,7 @@ export function CreationCenterAiSettingsScreen() {
         <Link
           to="/settings/api"
           className="text-anima-gold underline"
-          state={{ returnTo: '/settings/creation-center/ai' }}
+          state={pushReturnNav(location.state, '/settings/creation-center/ai')}
         >
           Settings → API &amp; connection
         </Link>
@@ -239,31 +276,56 @@ export function CreationCenterAiSettingsScreen() {
       </p>
 
       <h2 className="text-sm font-semibold text-anima-text">
+        Context estimate
+      </h2>
+      <button
+        type="button"
+        onClick={() => void openContextEstimate()}
+        className="block w-full rounded-xl border border-anima-border px-3 py-2.5 text-left text-sm text-anima-gold hover:bg-white/[0.03]"
+      >
+        View Creation Center context estimate →
+      </button>
+
+      <h2 className="text-sm font-semibold text-anima-text">
         Related worldbuilding
       </h2>
       <div className="space-y-2">
         <Link
           to="/settings/character-builds"
-          state={{ returnTo: '/settings/creation-center/ai' }}
+          state={pushReturnNav(location.state, '/settings/creation-center/ai')}
           className="block rounded-xl border border-anima-border px-3 py-2.5 text-sm text-anima-gold hover:bg-white/[0.03]"
         >
           Character &amp; persona builds →
         </Link>
         <Link
           to="/settings/lore"
-          state={{ returnTo: '/settings/creation-center/ai' }}
+          state={pushReturnNav(location.state, '/settings/creation-center/ai')}
           className="block rounded-xl border border-anima-border px-3 py-2.5 text-sm text-anima-gold hover:bg-white/[0.03]"
         >
           World Info &amp; lore →
         </Link>
         <Link
           to="/settings/creation-center"
-          state={{ returnTo: '/settings/creation-center/ai' }}
+          state={pushReturnNav(location.state, '/settings/creation-center/ai')}
           className="block rounded-xl border border-anima-border px-3 py-2.5 text-sm text-anima-gold hover:bg-white/[0.03]"
         >
           Workshop list →
         </Link>
       </div>
+
+      {estimateSheet ? (
+        <SharedModalSheet
+          title={estimateSheet.title}
+          onClose={() => setEstimateSheet(null)}
+          size="md"
+        >
+          <ul className="space-y-2 px-1 py-1 text-sm text-anima-text">
+            {estimateSheet.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </SharedModalSheet>
+      ) : null}
 
       {replyOpen ? (
         <PresetSheet

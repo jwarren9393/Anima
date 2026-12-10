@@ -94,6 +94,9 @@ export function CharacterBuildSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      {status ? (
+        <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+      ) : null}
       </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
@@ -104,7 +107,7 @@ export function CharacterBuildSettingsScreen() {
       </p>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
+
 
       <h2 className="text-sm font-semibold text-anima-text">Model</h2>
       <p className="text-xs text-anima-muted">

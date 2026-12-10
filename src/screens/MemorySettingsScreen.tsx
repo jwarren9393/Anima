@@ -186,6 +186,9 @@ export function MemorySettingsScreen() {
             {saving ? 'Saving…' : 'Save'}
           </button>
         </header>
+        {status ? (
+          <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+        ) : null}
       </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
@@ -194,7 +197,6 @@ export function MemorySettingsScreen() {
       </p>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
 
       {/* 1. Memory Model */}
       <section className={cardClass}>

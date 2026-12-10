@@ -77,9 +77,12 @@ export function CollaboratorSettingsScreen() {
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
+      {status ? (
+        <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+      ) : null}
       </StickyPageHeader>
 
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
+
 
       <h2 className="text-sm font-semibold text-anima-text">
         Wand guidance note

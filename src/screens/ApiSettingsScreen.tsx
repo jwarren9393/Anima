@@ -3,6 +3,7 @@ import { ArrowLeft, Star } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { UiIcon } from '../components/UiIcon'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { popBackNav } from '../utils/settingsNav'
 import {
   TextModelBrowseSheet,
   TextModelSummaryCard,
@@ -42,12 +43,8 @@ const fieldClass =
 export function ApiSettingsScreen() {
   const navigate = useNavigate()
   const location = useLocation()
-  /** When opened from chat ⋮, Back returns to that chat (Flutter mid-chat model swap). */
-  const returnTo =
-    typeof (location.state as { returnTo?: unknown } | null)?.returnTo ===
-    'string'
-      ? String((location.state as { returnTo: string }).returnTo)
-      : '/settings'
+  /** When opened from chat ⋮ or nested settings, Back returns up the stack without duplicating history. */
+  const backNav = popBackNav(location.state, '/settings')
 
   const [loading, setLoading] = useState(true)
   const [apiKey, setApiKey] = useState('')
@@ -368,7 +365,9 @@ export function ApiSettingsScreen() {
       <header className="flex items-start gap-2">
         <button
           type="button"
-          onClick={() => navigate(returnTo)}
+          onClick={() =>
+            navigate(backNav.to, { replace: true, state: backNav.state })
+          }
           className="mt-0.5 rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           aria-label="Back"
         >

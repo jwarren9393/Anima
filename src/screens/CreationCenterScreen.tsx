@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Settings } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { UiIcon } from '../components/UiIcon'
 import { archiveService } from '../services/archiveService'
+import { pushReturnNav } from '../utils/settingsNav'
 import {
   workshopService,
   type WorldWorkshopSummary,
@@ -21,6 +22,7 @@ function formatStamp(iso?: string): string {
 
 export function CreationCenterScreen() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [workshops, setWorkshops] = useState<WorldWorkshopSummary[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -43,7 +45,9 @@ export function CreationCenterScreen() {
         return
       }
       const ws = await workshopService.create(title)
-      navigate(`/settings/creation-center/${ws.id}`)
+      navigate(`/settings/creation-center/${ws.id}`, {
+        state: pushReturnNav(location.state, '/settings/creation-center'),
+      })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create workshop')
       setBusy(false)
@@ -71,7 +75,7 @@ export function CreationCenterScreen() {
         </h1>
         <Link
           to="/settings/creation-center/ai"
-          state={{ returnTo: '/settings/creation-center' }}
+          state={pushReturnNav(location.state, '/settings/creation-center')}
           className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
           aria-label="Creation Center AI settings"
           title="Creation Center AI"
@@ -108,7 +112,12 @@ export function CreationCenterScreen() {
                 type="button"
                 className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 py-3 text-left hover:bg-white/[0.03]"
                 onClick={() =>
-                  navigate(`/settings/creation-center/${w.id}`)
+                  navigate(`/settings/creation-center/${w.id}`, {
+                    state: pushReturnNav(
+                      location.state,
+                      '/settings/creation-center',
+                    ),
+                  })
                 }
               >
                 <div className="flex items-center gap-2">

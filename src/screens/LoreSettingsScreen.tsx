@@ -75,10 +75,13 @@ export function LoreSettingsScreen() {
           World Info &amp; lore
         </h1>
       </header>
+      {status ? (
+        <p className="mt-1.5 text-xs text-anima-gold">{status}</p>
+      ) : null}
       </StickyPageHeader>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
-      {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
+
 
       <h2 className="text-sm font-semibold text-anima-text">Global lorebooks</h2>
       <p className="text-xs text-anima-muted">

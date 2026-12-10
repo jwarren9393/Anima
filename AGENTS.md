@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.6 polish complete**. App product version **1.5.6**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Added Home-only PWA update banner (`vite-plugin-pwa` in `prompt` mode + `pwaUpdateService`) so new Cloudflare builds show a tap-to-restart notification only on Home instead of interrupting mid-chat.
+**Last agent action:** Fixed Creation Center World Summary / Guidance modal cutoff (`fillHeight` + `flexBody` + `StaticModalTextarea`), added persistent composer drafts across navigation (`composerDraft`), added sticky-header `Saved` confirmations across Settings screens, added Context Estimate + live token total badge in Creation Center (plus expanded Chat Context Estimate with next-reply & total-chat tokens), and fixed nested Back navigation (`returnStack` + `replace: true` via `settingsNav`).
 
 ### Active focus
 
@@ -72,7 +72,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Archive** — soft-delete recycle bin (restore / delete forever / empty); Settings → Archive
 - **Cloud sync** — manual Pull / Push overwrite to your Cloudflare Worker + R2; syncs everything except API key, images, and font size (no three-way merge)
 - Theme Studio Appearance (default **Hearthbound**; also Mirkwood Slate / Rivendell Vellum / Obsidian Gold + legacy presets; live bubble preview + RP *action* / "dialogue"; border token; slim scrollbars; text scale, glass/solid, background mode, corner radius, avatar shape/size; presets can set fonts/radius); Data folder explainer; AI builders / wands / avatars (avatars local-only)
-- **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns to that chat/workshop
+- **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns cleanly up the navigation stack (`returnStack` + `replace: true`) without duplicating browser history; Home → Workshop / All worlds returns directly to Home
 - **Shared modal/sheet contract** — portaled sheets lock background scroll, mark `#root` inert, track `visualViewport` so panels/actions stay above the Android soft keyboard; `overscroll-behavior: contain`
 - **Edit Message (chat + workshop)** — static flex scrollable textarea (no auto-grow thrash); Save/Cancel stay pinned in the sheet footer
 - **Auto-grow textareas** — composers and shared `TextArea` still grow while typing (cap then scroll); height only updates when size actually changes
