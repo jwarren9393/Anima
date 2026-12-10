@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Settings, Users } from 'lucide-react'
+import { Plus, RefreshCw, Settings, Users, X } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
@@ -7,6 +7,12 @@ import { SharedModalSheet } from '../components/SharedModalSheet'
 import { UiIcon } from '../components/UiIcon'
 import { AuthorsNoteComposer } from '../services/authorsNoteComposer'
 import { characterService } from '../services/characterService'
+import {
+  applyPwaUpdate,
+  checkForPwaUpdate,
+  dismissPwaUpdate,
+  subscribePwaUpdate,
+} from '../services/pwaUpdateService'
 import { archiveService } from '../services/archiveService'
 import { ChatService, chatService } from '../services/chatService'
 import {
@@ -50,6 +56,8 @@ export function HomeScreen() {
   const [lastWorkshopId, setLastWorkshopId] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [updateReady, setUpdateReady] = useState(false)
+  const [restartingUpdate, setRestartingUpdate] = useState(false)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -69,6 +77,11 @@ export function HomeScreen() {
   useEffect(() => {
     void reload()
   }, [reload])
+
+  useEffect(() => {
+    void checkForPwaUpdate()
+    return subscribePwaUpdate(setUpdateReady)
+  }, [])
 
   const charMap = useMemo(
     () => new Map(characters.map((c) => [c.id, c])),
@@ -106,6 +119,48 @@ export function HomeScreen() {
           </Link>
         </header>
       </StickyPageHeader>
+
+      {updateReady ? (
+        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-anima-gold/45 bg-anima-gold/10 px-3 py-2.5">
+          <button
+            type="button"
+            disabled={restartingUpdate}
+            onClick={() => {
+              setRestartingUpdate(true)
+              void applyPwaUpdate()
+            }}
+            className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:opacity-60"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-anima-gold/20 text-anima-gold">
+              <UiIcon icon={RefreshCw} size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium text-anima-text">
+                {restartingUpdate ? 'Restarting Anima…' : 'New version available'}
+              </div>
+              <div className="text-xs text-anima-muted">
+                {restartingUpdate
+                  ? 'Applying the latest update'
+                  : 'Tap to restart and apply update'}
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-anima-gold px-3 py-1 text-xs font-semibold text-black">
+              {restartingUpdate ? 'Updating…' : 'Restart'}
+            </span>
+          </button>
+          {!restartingUpdate ? (
+            <button
+              type="button"
+              aria-label="Dismiss update notification"
+              title="Dismiss"
+              onClick={dismissPwaUpdate}
+              className="shrink-0 rounded-full p-1.5 text-anima-muted hover:bg-white/5 hover:text-anima-text"
+            >
+              <UiIcon icon={X} size={14} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {workshopTiles.length > 0 ? (
         <section className="mb-5">

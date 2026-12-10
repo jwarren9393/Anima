@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-09 · **Version:** 1.5.6 · **Tests:** 284 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Living Memory UI & Settings UX overhaul + 1.5.6 polish
+**Last updated:** 2026-12-09 · **Version:** 1.5.6 · **Tests:** 286 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Living Memory UI & Settings UX overhaul + 1.5.6 polish
 
 ---
 
@@ -333,7 +333,7 @@ npm run preview   # production build preview (+ proxy)
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX; **1.5.3** dedicated Creation Center AI settings; **1.5.4** Living Memory Card & Memory Settings UX overhaul; **1.5.5** Memory Card safe delete/undo, Creation Center AI mobile scroll & worldbuilder steer, and Baseline vs Evolving Canon framing; **1.5.6** Creation Center long-press message options, swipes, and Fix last diff review. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX; **1.5.3** dedicated Creation Center AI settings; **1.5.4** Living Memory Card & Memory Settings UX overhaul; **1.5.5** Memory Card safe delete/undo, Creation Center AI mobile scroll & worldbuilder steer, and Baseline vs Evolving Canon framing; **1.5.6** Creation Center long-press message options, swipes, Fix last diff review, non-autofocus Edit Message sheet, and Home-only PWA update-ready restart banner (`vite-plugin-pwa` `prompt` mode + `pwaUpdateService`). Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 

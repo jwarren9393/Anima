@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.6 polish complete**. App product version **1.5.6**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Separated Creation Center single-tap message editing from long-press message options (Edit, Copy, Regenerate, Previous/Next/New swipe, Rewind to here, Delete), added inline swipe navigation (`< 1/N >`) on assistant replies, and updated Fix last to save as a new swipe with a collapsed-diff Keep/Revert review sheet.
+**Last agent action:** Added Home-only PWA update banner (`vite-plugin-pwa` in `prompt` mode + `pwaUpdateService`) so new Cloudflare builds show a tap-to-restart notification only on Home instead of interrupting mid-chat.
 
 ### Active focus
 
@@ -67,6 +67,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 ### What works today
 
 - Library chat / characters / personas / lore / Creation Center / settings
+- **PWA updates** — `vite-plugin-pwa` in `prompt` mode (`pwaUpdateService`); new builds show a tap-to-restart banner on Home only so active chats are never interrupted
 - Local `.anima-backup` create/restore (no API key; includes Archive) — also imports legacy Flutter-era backups
 - **Archive** — soft-delete recycle bin (restore / delete forever / empty); Settings → Archive
 - **Cloud sync** — manual Pull / Push overwrite to your Cloudflare Worker + R2; syncs everything except API key, images, and font size (no three-way merge)
