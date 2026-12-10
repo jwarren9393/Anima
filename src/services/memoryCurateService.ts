@@ -218,11 +218,111 @@ export class MemoryPatchValidationError extends Error {
   }
 }
 
+export type PatchNormalizeDefaults = {
+  /** Fold speakers — fill omitted append_episode.presentEntityIds. */
+  defaultPresentEntityIds?: string[]
+  defaultStartMessageId?: string
+  defaultEndMessageId?: string
+}
+
 function requireObject(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new MemoryPatchValidationError(`${label} must be an object`)
   }
   return value as Record<string, unknown>
+}
+
+/**
+ * Tolerate common LLM shape quirks before strict validation:
+ * - flattened append_episode / update_now / add_fact fields (no nested object)
+ * - missing presentEntityIds → fold speakers
+ * - missing start/end message ids → fold bounds
+ */
+export function normalizeRawPatchOpShape(
+  raw: unknown,
+  defaults: PatchNormalizeDefaults = {},
+): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const obj = { ...(raw as Record<string, unknown>) }
+  const op = String(obj.op ?? '').trim()
+
+  if (op === 'append_episode') {
+    let episode: Record<string, unknown>
+    if (obj.episode && typeof obj.episode === 'object' && !Array.isArray(obj.episode)) {
+      episode = { ...(obj.episode as Record<string, unknown>) }
+    } else {
+      episode = {
+        id: obj.id,
+        startMessageId: obj.startMessageId,
+        endMessageId: obj.endMessageId,
+        title: obj.title,
+        synopsis: obj.synopsis,
+        entities: obj.entities,
+        presentEntityIds: obj.presentEntityIds,
+        visibility: obj.visibility,
+        knownByOverride: obj.knownByOverride,
+        sceneMeta: obj.sceneMeta,
+        createdAt: obj.createdAt,
+      }
+    }
+    if (
+      !('presentEntityIds' in episode) ||
+      !Array.isArray(episode.presentEntityIds)
+    ) {
+      episode.presentEntityIds = [
+        ...(defaults.defaultPresentEntityIds ?? []),
+      ]
+    }
+    if (!String(episode.startMessageId ?? '').trim() && defaults.defaultStartMessageId) {
+      episode.startMessageId = defaults.defaultStartMessageId
+    }
+    if (!String(episode.endMessageId ?? '').trim() && defaults.defaultEndMessageId) {
+      episode.endMessageId = defaults.defaultEndMessageId
+    }
+    if (!('visibility' in episode) || episode.visibility == null || episode.visibility === '') {
+      episode.visibility = 'public'
+    }
+    return { op: 'append_episode', episode }
+  }
+
+  if (op === 'update_now') {
+    let now: Record<string, unknown>
+    if (obj.now && typeof obj.now === 'object' && !Array.isArray(obj.now)) {
+      now = { ...(obj.now as Record<string, unknown>) }
+    } else {
+      now = {
+        asOfMessageId: obj.asOfMessageId,
+        location: obj.location,
+        timeLabel: obj.timeLabel,
+        presentEntityIds: obj.presentEntityIds,
+        sceneSummary: obj.sceneSummary,
+        updatedAt: obj.updatedAt,
+      }
+    }
+    if (!String(now.asOfMessageId ?? '').trim() && defaults.defaultEndMessageId) {
+      now.asOfMessageId = defaults.defaultEndMessageId
+    }
+    if (
+      !('presentEntityIds' in now) ||
+      !Array.isArray(now.presentEntityIds)
+    ) {
+      now.presentEntityIds = [...(defaults.defaultPresentEntityIds ?? [])]
+    }
+    return { op: 'update_now', now }
+  }
+
+  if (op === 'add_fact') {
+    if (!obj.fact || typeof obj.fact !== 'object' || Array.isArray(obj.fact)) {
+      const {
+        op: _op,
+        fact: _fact,
+        ...rest
+      } = obj
+      return { op: 'add_fact', fact: rest }
+    }
+  }
+
+  return obj
 }
 
 /** Validate a single raw op (pre-alias). Throws on reject. */
@@ -419,12 +519,42 @@ export function validateRawPatchOp(raw: unknown): MemoryPatchOp {
   }
 }
 
-export function parsePass2Ops(raw: string): MemoryPatchOp[] {
-  const obj = parseStrictJsonObject(raw)
+export function parsePass2Ops(
+  raw: string,
+  defaults: PatchNormalizeDefaults = {},
+): MemoryPatchOp[] {
+  const obj = parseStrictJsonObject(raw, 'Pass 2')
   if (!('ops' in obj) || !Array.isArray(obj.ops)) {
     throw new MemoryPatchValidationError('Pass 2 JSON missing ops array')
   }
-  return obj.ops.map((op) => validateRawPatchOp(op))
+  return obj.ops.map((op) =>
+    validateRawPatchOp(normalizeRawPatchOpShape(op, defaults)),
+  )
+}
+
+/** Resolve default present speakers for Pass 2 normalization. */
+export function defaultPresentEntityIdsForFold(options: {
+  extract: Pass1ExtractResult
+  memory: ChatMemoryState
+  cast: Character[]
+  personaName: string
+}): string[] {
+  const alias = buildEntityAliasTable({
+    cast: options.cast,
+    personaName: options.personaName,
+    entityLabels: options.memory.entityLabels,
+  })
+  const names = options.extract.suggestedNow?.presentNames ?? []
+  if (names.length) {
+    return names.map((name) => {
+      const key = name.trim().toLowerCase().replace(/\s+/g, ' ')
+      return alias[key] ?? name
+    })
+  }
+  if (options.memory.now?.presentEntityIds?.length) {
+    return [...options.memory.now.presentEntityIds]
+  }
+  return [USER_ENTITY_ID, ...options.cast.map((c) => c.id)]
 }
 
 export type ApplyPatchesResult = {
@@ -940,8 +1070,41 @@ export class MemoryCurateService {
           sampling: args.sampling,
         }))
 
+    const defaults: PatchNormalizeDefaults = {
+      defaultPresentEntityIds: defaultPresentEntityIdsForFold({
+        extract: options.extract,
+        memory: options.memory,
+        cast: options.cast,
+        personaName: options.persona.name,
+      }),
+      defaultStartMessageId: options.startMessageId,
+      defaultEndMessageId: options.endMessageId,
+    }
+
     const raw = await complete({ model, messages, sampling })
-    return parsePass2Ops(raw)
+    try {
+      return parsePass2Ops(raw, defaults)
+    } catch (firstError) {
+      // One silent repair retry — feed the validation error back to the model.
+      const errMsg =
+        firstError instanceof Error
+          ? firstError.message
+          : 'Pass 2 response failed validation'
+      const repairMessages = [
+        ...messages,
+        { role: 'assistant', content: raw },
+        {
+          role: 'user',
+          content: `Your previous JSON failed validation: ${errMsg}\nReturn corrected STRICT JSON only: { "ops": [ ... ] }. No prose.`,
+        },
+      ]
+      const repaired = await complete({
+        model,
+        messages: repairMessages,
+        sampling,
+      })
+      return parsePass2Ops(repaired, defaults)
+    }
   }
 }
 

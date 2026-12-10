@@ -21,7 +21,6 @@ import {
   applyTimeJumpDecay,
   buildEntityAliasTable,
   ensureSeedMemoryState,
-  MemoryPatchValidationError,
   restoreFromSnapshot,
   snapshotForRollback,
   memoryCurateService,
@@ -33,6 +32,7 @@ import {
   type MemoryFoldReason,
   type Pass1ExtractResult,
 } from './memoryExtractService'
+import { describeFoldError } from './memoryFoldErrorCopy'
 import { migrateLegacyMemoryHeuristic } from './memoryMigrationService'
 import { nanoGptService } from './nanogptService'
 import { settingsService } from './settingsService'
@@ -329,7 +329,6 @@ export class MemoryFoldService {
           autoFadeAfterFolds: settings.autoFadeAfterFolds,
         })
       } catch (e) {
-        if (e instanceof MemoryPatchValidationError) throw e
         throw e
       }
 
@@ -377,16 +376,17 @@ export class MemoryFoldService {
       setLiveFoldStatus(chatId, null)
       return { ok: true, session: nextSession }
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Memory fold failed'
-      const retryable = !(e instanceof MemoryPatchValidationError)
+      const raw = e instanceof Error ? e.message : 'Memory fold failed'
+      const copy = describeFoldError(raw)
       // Do NOT advance cursor. Persist quiet error only (not running).
       const errState: ChatMemoryState = {
         ...memory,
         lastRun: {
           state: 'error',
           at: new Date().toISOString(),
-          message,
-          retryable,
+          message: copy.message,
+          retryable: copy.retryable,
+          detail: copy.detail,
         },
       }
       const nextSession: ChatSession = { ...session, memoryV2: errState }
@@ -394,12 +394,27 @@ export class MemoryFoldService {
       if (ctx.persist !== false) {
         try {
           const saved = await chatService.saveChat(nextSession)
-          return { ok: false, session: saved, error: message, retryable }
+          return {
+            ok: false,
+            session: saved,
+            error: copy.message,
+            retryable: copy.retryable,
+          }
         } catch {
-          return { ok: false, session: nextSession, error: message, retryable }
+          return {
+            ok: false,
+            session: nextSession,
+            error: copy.message,
+            retryable: copy.retryable,
+          }
         }
       }
-      return { ok: false, session: nextSession, error: message, retryable }
+      return {
+        ok: false,
+        session: nextSession,
+        error: copy.message,
+        retryable: copy.retryable,
+      }
     }
   }
 
@@ -412,6 +427,7 @@ export class MemoryFoldService {
     const load = options.loadSession ?? ((id) => chatService.findChatById(id))
     const session = await load(options.chatId)
     if (!session) {
+      const copy = describeFoldError('Chat not found')
       return {
         ok: false,
         session: {
@@ -421,8 +437,8 @@ export class MemoryFoldService {
           updatedAt: new Date().toISOString(),
           messages: [],
         },
-        error: 'Chat not found',
-        retryable: false,
+        error: copy.message,
+        retryable: copy.retryable,
       }
     }
     return this.foldChat({

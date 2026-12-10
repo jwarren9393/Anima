@@ -96,6 +96,7 @@ export function MemoryCardSheet({
   const [folding, setFolding] = useState(() => isCardMutationLocked(session.id))
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [inlineNote, setInlineNote] = useState('')
+  const [showLastErrorDetail, setShowLastErrorDetail] = useState(false)
   const [castFilter, setCastFilter] = useState<CastFilterId>('all')
   const [showResolvedFaded, setShowResolvedFaded] = useState(false)
   const [addingFact, setAddingFact] = useState(false)
@@ -346,6 +347,42 @@ export function MemoryCardSheet({
         ) : null}
         {inlineNote ? (
           <p className="mb-3 text-xs text-anima-muted">{inlineNote}</p>
+        ) : null}
+
+        {memory?.lastRun?.state === 'error' ? (
+          <div className="mb-4 rounded-xl border border-anima-danger/30 bg-anima-danger/5 p-3">
+            <p className="text-xs font-medium text-anima-text">Last fold error</p>
+            <p className="mt-1 text-xs text-anima-muted">
+              {memory.lastRun.message}
+            </p>
+            {memory.lastRun.detail &&
+            memory.lastRun.detail !== memory.lastRun.message ? (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  className="text-[11px] text-anima-gold underline"
+                  onClick={() => setShowLastErrorDetail((v) => !v)}
+                >
+                  {showLastErrorDetail ? 'Hide details' : 'Show details'}
+                </button>
+                {showLastErrorDetail ? (
+                  <pre className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg bg-black/20 p-2 text-[10px] text-anima-muted">
+                    {memory.lastRun.detail}
+                  </pre>
+                ) : null}
+              </div>
+            ) : null}
+            {memory.lastRun.retryable ? (
+              <button
+                type="button"
+                className={`${primaryBtn} mt-2`}
+                disabled={locked}
+                onClick={() => void onSummarize()}
+              >
+                Retry fold
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         {migrateNeeded ? (

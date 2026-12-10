@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-09 · **Version:** 1.5.1 · **Tests:** 254 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Owner fixes Phase 1 (shared modals) done; Phases 2–3 pending
+**Last updated:** 2026-12-09 · **Version:** 1.5.2 · **Tests:** 261 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Owner fixes Phases 1–2 done; Phase 3 (CC settings) pending
 
 ---
 
@@ -311,11 +311,11 @@ Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayServi
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 254 tests
+npm test          # Vitest — 261 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` … `memory.phase6.test.ts` (X-Ray / RP style / workshop seed).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `memory.foldResilience.test.ts` + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` … `memory.phase6.test.ts` (X-Ray / RP style / workshop seed).
 
 ---
 
@@ -332,7 +332,7 @@ npm run preview   # production build preview (+ proxy)
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract. Owner fixes Phase 2 (memory fold resilience) and Phase 3 (Creation Center AI settings) are pending go-ahead. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX. Owner fixes Phase 3 (Creation Center AI settings) pending go-ahead. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 
@@ -367,7 +367,7 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Spec | [`docs/memory-system.md`](docs/memory-system.md) |
 | Phase 0 | **Done** — audit, Roadway decoupled, full contracts + edge polish (`entityLabels`/B14, Episode visibility, superseded exclusion, X-Ray ring ≤25 in RAM only) |
 | Phase 1 | **Done** — `src/models/memoryV2.ts`, `memoryCursor`, `memoryMigrationService`; additive `ChatSession.memoryV2`; Paths deep-clone + cursor repair; heuristic Scene/Ledger → seed; backup/sync keys |
-| Phase 2 | **Done** — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent wiring; Narrator-jump boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only |
+| Phase 2 | **Done** — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent wiring; Narrator-jump boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only. **1.5.2 resilience:** `normalizeRawPatchOpShape` + Pass 1/2 silent repair retry; `memoryFoldErrorCopy`; lastRun `detail`; manual Retry feedback |
 | Phase 3 | **Done** — `memoryPromptService`; §14 `ChatTurnService` wiring; joiner onboarding (B5/B6); group-react presence + history union / memory intersection (B7); lore precedence + public haystack (B8); Roadway no-op disposition |
 | Phase 4 | **Done** — `MemorySettingsScreen` `/settings/memory`; Sampling cleanup; quiet sync divider + live fold pulse + error retry; preset/model non-clobber; resilient divider resolve |
 | Phase 5 | **Done** — `MemoryCardSheet` + `memoryCardService`; Now/Threads/Secrets/Canon/Episodes; Summarize·Undo·Re-run·Migrate; knownBy / fold-race / legacy-banner locks (§17) |

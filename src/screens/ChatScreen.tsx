@@ -143,6 +143,11 @@ export function ChatScreen() {
   const [loading, setLoading] = useState(true)
   /** RAM-only fold activity — never driven by persisted lastRun.state==='running'. */
   const [memoryFolding, setMemoryFolding] = useState(false)
+  /** Manual Retry feedback — quiet folds stay silent; Retry shows clear status. */
+  const [foldRetryFeedback, setFoldRetryFeedback] = useState<
+    null | 'retrying' | 'updated' | 'still_failed'
+  >(null)
+  const foldRetryTimerRef = useRef<number | null>(null)
   const importChatRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
@@ -317,29 +322,49 @@ export function ChatScreen() {
     }
   }
 
-  const summarizeNow = async () => {
+  const summarizeNow = async (opts?: { fromRetry?: boolean }) => {
     if (!session || !persona) return
     setMenu(null)
     setError('')
+    const fromRetry = opts?.fromRetry === true
+    if (fromRetry) {
+      if (foldRetryTimerRef.current != null) {
+        window.clearTimeout(foldRetryTimerRef.current)
+        foldRetryTimerRef.current = null
+      }
+      setFoldRetryFeedback('retrying')
+    }
 
     if (session.memoryV2 || (session.memorySummary ?? '').trim()) {
-      // Silent background fold — no streaming lock / toast spam.
-      void memorySchedulerService
-        .summarizeNow({
+      // Quiet folds stay silent; manual Retry shows Retrying… / Updated / Still failed.
+      try {
+        const result = await memorySchedulerService.summarizeNow({
           chatId: session.id,
           cast: participants,
           persona,
           session,
         })
-        .then(async (result) => {
-          if (result.ok && result.skipped && result.reason === 'nothing_to_fold') {
-            setError('Nothing new to summarize yet — keep chatting first.')
-          } else if (result.ok && !result.skipped) {
-            const fresh = await chatService.findChatById(session.id)
-            if (fresh) setSession(fresh)
+        if (result.ok && result.skipped && result.reason === 'nothing_to_fold') {
+          if (fromRetry) setFoldRetryFeedback(null)
+          setError('Nothing new to summarize yet — keep chatting first.')
+        } else if (result.ok && !result.skipped) {
+          setSession(result.session)
+          if (fromRetry) {
+            setFoldRetryFeedback('updated')
+            foldRetryTimerRef.current = window.setTimeout(() => {
+              setFoldRetryFeedback(null)
+              foldRetryTimerRef.current = null
+            }, 2500)
           }
-          // Failures stay quiet (retry badge later in Phase 4/5).
-        })
+        } else if (!result.ok) {
+          setSession(result.session)
+          if (fromRetry) setFoldRetryFeedback('still_failed')
+        } else if (fromRetry) {
+          setFoldRetryFeedback(null)
+        }
+      } catch {
+        if (fromRetry) setFoldRetryFeedback('still_failed')
+      }
       return
     }
 
@@ -1236,17 +1261,32 @@ export function ChatScreen() {
         ))}
       </div>
 
-      {memoryFoldError && !error ? (
+      {foldRetryFeedback === 'retrying' && !error ? (
+        <div className="mx-3 mb-2 rounded-xl border border-anima-gold/30 bg-anima-gold/5 px-3 py-2 text-xs text-anima-gold">
+          Retrying…
+        </div>
+      ) : null}
+      {foldRetryFeedback === 'updated' && !error ? (
+        <div className="mx-3 mb-2 rounded-xl border border-anima-gold/30 bg-anima-gold/5 px-3 py-2 text-xs text-anima-gold">
+          Updated
+        </div>
+      ) : null}
+      {(foldRetryFeedback === 'still_failed' || memoryFoldError) &&
+      foldRetryFeedback !== 'retrying' &&
+      foldRetryFeedback !== 'updated' &&
+      !error ? (
         <div className="mx-3 mb-2 flex items-center justify-between gap-2 rounded-xl border border-anima-danger/30 bg-anima-danger/5 px-3 py-2 text-xs text-anima-muted">
           <span className="min-w-0 truncate">
-            Memory fold failed
-            {memoryFoldError.message ? `: ${memoryFoldError.message}` : ''}
+            {foldRetryFeedback === 'still_failed'
+              ? 'Still failed'
+              : 'Memory fold failed'}
+            {memoryFoldError?.message ? `: ${memoryFoldError.message}` : ''}
           </span>
-          {memoryFoldError.retryable ? (
+          {memoryFoldError?.retryable !== false ? (
             <button
               type="button"
               className="shrink-0 text-anima-gold underline"
-              onClick={() => void summarizeNow()}
+              onClick={() => void summarizeNow({ fromRetry: true })}
             >
               Retry
             </button>
@@ -1806,10 +1846,12 @@ export function ChatScreen() {
           />
           <SheetButton
             label={
-              memoryFolding
+              memoryFolding || foldRetryFeedback === 'retrying'
                 ? 'Memory · folding…'
                 : memoryFoldError
-                  ? 'Memory · retry fold'
+                  ? memoryFoldError.retryable
+                    ? 'Memory · retry fold'
+                    : 'Memory · open card'
                   : session.memoryV2
                     ? 'Memory'
                     : session.memorySummary?.trim()
@@ -1817,7 +1859,7 @@ export function ChatScreen() {
                       : 'Memory summary'
             }
             subtitle={
-              memoryFolding
+              memoryFolding || foldRetryFeedback === 'retrying'
                 ? 'Living Memory is updating quietly'
                 : memoryFoldError
                   ? memoryFoldError.message
@@ -1825,7 +1867,7 @@ export function ChatScreen() {
             }
             onClick={() => {
               if (memoryFoldError?.retryable) {
-                void summarizeNow()
+                void summarizeNow({ fromRetry: true })
                 return
               }
               setMenu({ type: 'memory' })

@@ -47,7 +47,7 @@ Instead of stuffing a giant, fragile summary blob into your prompt and hoping fo
 
 - **No secret leaks:** Every fact tracks who witnessed or learned it. Internal character thoughts don't bleed into another character's knowledge just because they're sharing a room. Private side scenes stay private, and characters who join a story halfway through don't magically know secrets from before they arrived.
 - **Living story beats static lore:** If a character loses a sword or burns down a tavern during your playthrough, Living Memory takes priority over static Lorebook entries that still describe it as intact.
-- **Silent & non-blocking:** Background folds run asynchronously on a dedicated memory model (configured in Settings → Memory) with no popup spam—just a subtle `— Memory synced up to here —` divider in the chat. Narrator scene changes and time skips automatically trigger a fold to close out the previous chapter.
+- **Silent & non-blocking:** Background folds run asynchronously on a dedicated memory model (configured in Settings → Memory) with no popup spam—just a subtle `— Memory synced up to here —` divider in the chat. Narrator scene changes and time skips automatically trigger a fold to close out the previous chapter. If a fold fails, the chat banner uses plain English (technical detail lives under Last fold error on the Memory Card); tapping **Retry** shows Retrying… then Updated or Still failed.
 - **Full transparency & manual control:** Open the Memory Card drawer anytime to inspect or edit the Now card, Open Threads & Promises, Secrets (including who knows what), All Canon, and the Episodes Timeline. You can trigger Summarize Now, Undo Last Fold, or Re-run Last Fold with a click.
 - **Prompt X-Ray ("What the AI Saw"):** Open any recent AI reply's menu and hit Inspect prompt to see the exact token breakdown, which lorebook entries fired, and which Canon facts or Episodes were injected (or withheld, and why). Diagnostics live strictly in memory for your current tab and are never saved to disk or synced.
 
@@ -118,7 +118,7 @@ Open your local or deployed Anima URL in Chrome, Edge, or Safari and click Insta
 | Routing & Icons | React Router 7, Lucide React |
 | Offline & Storage | Vite PWA (Workbox), Dexie 4 (IndexedDB) |
 | Hosting & Sync (Optional) | Cloudflare Workers + R2 |
-| Testing | Vitest 5 (`npm test` — 254 tests) |
+| Testing | Vitest 5 (`npm test` — 261 tests) |
 
 ### CLI Commands
 

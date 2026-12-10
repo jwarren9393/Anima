@@ -85,7 +85,15 @@ export type MemoryFoldSnapshot = {
 export type MemoryRunStatus =
   | { state: 'idle' }
   | { state: 'running'; startedAt: string; reason: string }
-  | { state: 'error'; at: string; message: string; retryable: boolean }
+  | {
+      state: 'error'
+      at: string
+      /** Plain-English banner copy. */
+      message: string
+      retryable: boolean
+      /** Raw engine/API string for Memory Card debugging. */
+      detail?: string
+    }
 
 export type ChatMemoryState = {
   version: 2
@@ -546,11 +554,13 @@ function parseLastRun(raw: unknown): MemoryRunStatus | undefined {
     }
   }
   if (state === 'error') {
+    const detail = asString(obj.detail).trim()
     return {
       state: 'error',
       at: asString(obj.at),
       message: asString(obj.message),
       retryable: obj.retryable === true,
+      ...(detail ? { detail } : {}),
     }
   }
   return undefined

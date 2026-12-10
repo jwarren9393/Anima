@@ -55,14 +55,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Mobile sheet/modal contract (Phase 1 of owner fixes track)** done. Living Memory Phases 0–6 remain complete. App product version **1.5.1**.
+**Phase:** **Owner fixes Phases 1–2 done** (mobile sheets + Living Memory fold resilience). App product version **1.5.2**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Phase 1 — shared portaled `SharedModalSheet` (scroll lock, `#root` inert, `visualViewport` keyboard box), static Edit Message textareas, softened `AutoGrowTextarea`, core popups migrated.
+**Last agent action:** Phase 2 — forgiving Pass 2 normalize + one silent repair retry; plain-English fold errors + Memory Card detail; manual Retry shows Retrying… / Updated / Still failed; Pass 1/2 labels + overflow menu fix.
 
 ### Active focus
 
-**Next (owner go-ahead):** Phase 2 — Living Memory fold resilience + clearer Retry UX. Then Phase 3 — dedicated Creation Center AI settings. Living Memory Phases 0–6 remain done — see [`docs/memory-system.md`](docs/memory-system.md).
+**Next (owner go-ahead):** Phase 3 — dedicated Creation Center AI settings. Living Memory eng Phases 0–6 remain done — see [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -86,9 +86,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **API catalog** — category/context/provider/browse filters remembered; All providers under a category; browse **Show more** on descriptions + **Copy** model id
 - **Living Memory v2 data layer** — `memoryV2` on chats (Canon / Episodes / Now / `entityLabels`), message-ID cursors, Paths clone, heuristic legacy migration (legacy Scene/Ledger string retained)
 - **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
+- **Living Memory fold resilience (1.5.2)** — normalize flattened `append_episode` / missing `presentEntityIds`; one silent model repair retry on JSON/schema fail; schema failures retryable; plain-English chat banner + raw `detail` on Memory Card; manual Retry → Retrying… / Updated / Still failed
 - **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
 - **Living Memory settings + quiet UI (Phase 4)** — `/settings/memory` (model browse, sampling, cadence, budgets, presets, joiner, lore-scan); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
-- **Living Memory Card UI (Phase 5)** — chat Memory drawer: Now / Open Threads / Secrets / All Canon / Episodes; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert
+- **Living Memory Card UI (Phase 5)** — chat Memory drawer: Now / Open Threads / Secrets / All Canon / Episodes; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert; expandable Last fold error
 - **Prompt X-Ray + RP style (Phase 6)** — message menu Inspect prompt (last 25 turns in RAM only); consolidated post-history style; global + chat dialogue/anti-OOC controls; plain-English prompt stack on Global prompts
 
 ### What does NOT work yet / skipped
@@ -132,7 +133,8 @@ src/
                 chatTurnService, presenceService, chatContextService (legacy memory),
                 memoryCursor (incl. sync divider resolve), memoryMigrationService,
                 memoryExtractService, memoryCurateService,
-                memoryFoldService (+ subscribeLiveFoldStatus), memorySchedulerService,
+                memoryFoldService (+ subscribeLiveFoldStatus), memoryFoldErrorCopy,
+                memorySchedulerService,
                 memoryPromptService (Phase 3 injection),
                 memoryCardService (Phase 5 Card helpers),
                 promptXrayService / rpStyleService / workshopMemorySeed (Phase 6),
@@ -149,5 +151,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Phase 1 (mobile sheets / static edit inputs) is **done**. Wait for owner go-ahead on Phase 2 (memory fold resilience + Retry UX), then Phase 3 (Creation Center AI settings).
+1. Phases 1–2 of the owner fixes track are **done**. Wait for owner go-ahead on Phase 3 (Creation Center AI settings).
 2. Continue product work in **this** folder only (legacy Flutter is archived as `Legacy-Anima`).

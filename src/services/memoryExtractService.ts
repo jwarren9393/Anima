@@ -148,7 +148,12 @@ export function stripJsonFences(raw: string): string {
   return text.trim()
 }
 
-export function parseStrictJsonObject(raw: string): Record<string, unknown> {
+export type MemoryJsonStage = 'Pass 1' | 'Pass 2'
+
+export function parseStrictJsonObject(
+  raw: string,
+  stage: MemoryJsonStage = 'Pass 1',
+): Record<string, unknown> {
   const cleaned = stripJsonFences(raw)
   let parsed: unknown
   try {
@@ -158,12 +163,16 @@ export function parseStrictJsonObject(raw: string): Record<string, unknown> {
     const start = cleaned.indexOf('{')
     const end = cleaned.lastIndexOf('}')
     if (start < 0 || end <= start) {
-      throw new Error('Pass 1 response is not valid JSON')
+      throw new Error(`${stage} response is not valid JSON`)
     }
-    parsed = JSON.parse(cleaned.slice(start, end + 1))
+    try {
+      parsed = JSON.parse(cleaned.slice(start, end + 1))
+    } catch {
+      throw new Error(`${stage} response is not valid JSON`)
+    }
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Pass 1 response is not a JSON object')
+    throw new Error(`${stage} response is not a JSON object`)
   }
   return parsed as Record<string, unknown>
 }
@@ -174,7 +183,7 @@ function asStringArray(value: unknown): string[] {
 }
 
 export function parsePass1Result(raw: string): Pass1ExtractResult {
-  const obj = parseStrictJsonObject(raw)
+  const obj = parseStrictJsonObject(raw, 'Pass 1')
   if (!('claims' in obj) || !Array.isArray(obj.claims)) {
     throw new Error('Pass 1 JSON missing claims array')
   }
@@ -589,8 +598,31 @@ export class MemoryExtractService {
         }))
 
     const raw = await complete({ model, messages, sampling })
-    const extract = parsePass1Result(raw)
-    return { extract, range, chunkLines }
+    try {
+      const extract = parsePass1Result(raw)
+      return { extract, range, chunkLines }
+    } catch (firstError) {
+      // One silent repair retry — feed the validation error back to the model.
+      const errMsg =
+        firstError instanceof Error
+          ? firstError.message
+          : 'Pass 1 response failed validation'
+      const repairMessages = [
+        ...messages,
+        { role: 'assistant', content: raw },
+        {
+          role: 'user',
+          content: `Your previous reply failed validation: ${errMsg}\nReturn corrected STRICT JSON only with a "claims" array. No prose.`,
+        },
+      ]
+      const repaired = await complete({
+        model,
+        messages: repairMessages,
+        sampling,
+      })
+      const extract = parsePass1Result(repaired)
+      return { extract, range, chunkLines }
+    }
   }
 }
 
