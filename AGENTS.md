@@ -55,7 +55,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.5 polish complete**. App product version **1.5.5**. Living Memory eng Phases 0–6 remain complete.
+**Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.6 polish complete**. App product version **1.5.6**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
 **Last agent action:** Separated Creation Center single-tap message editing from long-press message options (Edit, Copy, Regenerate, Previous/Next/New swipe, Rewind to here, Delete), added inline swipe navigation (`< 1/N >`) on assistant replies, and updated Fix last to save as a new swipe with a collapsed-diff Keep/Revert review sheet.
