@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
 import { TextArea } from '../components/FormFields'
 import {
-  PresetButton,
-  PresetRow,
-  PresetSheet,
   SettingsField,
   SettingsToggle,
 } from '../components/PresetPicker'
 import { SharedModalSheet } from '../components/SharedModalSheet'
 import { TextModelBrowseSheet } from '../components/TextModelCatalog'
+import { UiIcon } from '../components/UiIcon'
 import {
-  applyMemoryBehaviorPreset,
+  applyMemoryProfilePreset,
   DEFAULT_MEMORY_SETTINGS,
-  MEMORY_BEHAVIOR_PRESET_META,
-  type MemoryBehaviorPresetId,
+  detectActiveMemoryProfile,
+  MEMORY_PROFILE_PRESETS,
+  type MemoryProfilePresetId,
   type MemorySettings,
 } from '../models/memoryV2'
 import {
@@ -28,13 +28,16 @@ import type { NanoGptModelInfo } from '../types/nanogpt'
 const selectClass =
   'w-full rounded-xl border border-anima-gold/35 bg-anima-bg px-3 py-2.5 text-sm text-anima-text outline-none focus:border-anima-gold'
 
+const cardClass =
+  'rounded-2xl border border-anima-border/80 bg-anima-panel/35 p-4 space-y-3'
+
 export function MemorySettingsScreen() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [settings, setSettings] = useState<MemorySettings>(DEFAULT_MEMORY_SETTINGS)
-  const [presetOpen, setPresetOpen] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const [browseOpen, setBrowseOpen] = useState(false)
   const [models, setModels] = useState<NanoGptModelInfo[]>([])
@@ -47,8 +50,9 @@ export function MemorySettingsScreen() {
     [favorites],
   )
 
-  const activePresetMeta = MEMORY_BEHAVIOR_PRESET_META.find(
-    (p) => p.id === settings.behaviorPreset,
+  const activeProfile = useMemo(
+    () => detectActiveMemoryProfile(settings),
+    [settings],
   )
 
   useEffect(() => {
@@ -82,18 +86,20 @@ export function MemorySettingsScreen() {
     }
   }
 
-  const applyPreset = (presetId: MemoryBehaviorPresetId) => {
-    setSettings((prev) => applyMemoryBehaviorPreset(prev, presetId))
-    setPresetOpen(false)
+  const selectProfile = (profileId: MemoryProfilePresetId) => {
+    setSettings((prev) => applyMemoryProfilePreset(prev, profileId))
     const name =
-      MEMORY_BEHAVIOR_PRESET_META.find((p) => p.id === presetId)?.name ??
-      presetId
-    setStatus(`Loaded “${name}” (model unchanged). Tap Save to keep it.`)
+      MEMORY_PROFILE_PRESETS.find((p) => p.id === profileId)?.name ?? profileId
+    setStatus(
+      `Loaded “${name}” profile (your memory model stayed the same). Tap Save to keep it.`,
+    )
   }
 
   const resetDefaults = () => {
     setSettings({ ...DEFAULT_MEMORY_SETTINGS })
-    setStatus('Defaults restored (including memory model). Tap Save to keep.')
+    setStatus(
+      'Restored all defaults (including clearing the custom memory model). Tap Save to keep.',
+    )
   }
 
   const save = async () => {
@@ -120,15 +126,15 @@ export function MemorySettingsScreen() {
         episodeTokenBudget,
       ].every(Number.isFinite)
     ) {
-      setError('Check that all numeric fields are valid numbers.')
+      setError('Please check that all numeric settings contain valid numbers.')
       return
     }
     if (foldEvery < 4 || foldEvery > 200) {
-      setError('Fold every must be between 4 and 200 messages.')
+      setError('Update interval must be between 4 and 200 messages.')
       return
     }
     if (keepRecent < 2 || keepRecent > 80) {
-      setError('Keep recent must be between 2 and 80 messages.')
+      setError('Recent verbatim messages must be between 2 and 80.')
       return
     }
 
@@ -153,7 +159,7 @@ export function MemorySettingsScreen() {
       }
       await settingsService.saveMemorySettings(next)
       setSettings(next)
-      setStatus('Memory engine settings saved.')
+      setStatus('Living Memory settings saved.')
     } finally {
       setSaving(false)
     }
@@ -183,172 +189,275 @@ export function MemorySettingsScreen() {
       </StickyPageHeader>
 
       <p className="text-xs leading-relaxed text-anima-muted">
-        Dedicated Living Memory fold model, cadence, budgets, and joiner
-        behavior. Folds run quietly in the background — chat stays responsive.
+        Choose which AI model tracks your story’s memory and how much detail it
+        keeps. Memory updates run quietly in the background while you chat.
       </p>
 
       {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
       {status ? <p className="text-sm text-anima-gold">{status}</p> : null}
 
-      <h2 className="text-sm font-semibold text-anima-text">Memory model</h2>
-      <p className="text-xs text-anima-muted">
-        Separate from your main chat model. Leave blank to fall back to the chat
-        model for folds.
-      </p>
-      <SettingsField
-        label="Memory model id"
-        value={settings.memoryModelId ?? ''}
-        onChange={(v) => patch({ memoryModelId: v.trim() ? v.trim() : null })}
-        placeholder="e.g. openai/gpt-4o-mini"
-      />
-      <button
-        type="button"
-        onClick={() => void openBrowse()}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-anima-gold/50 py-2.5 text-sm text-anima-gold"
-      >
-        Browse Models
-      </button>
-      {modelsError ? (
-        <p className="text-xs text-anima-danger">{modelsError}</p>
-      ) : null}
-
-      <h2 className="text-sm font-semibold text-anima-text">
-        Fold sampling
-      </h2>
-      <SettingsField
-        label="Temperature (0–2)"
-        value={String(settings.temperature)}
-        onChange={(v) => patch({ temperature: Number(v) })}
-      />
-      <SettingsField
-        label="Max tokens"
-        value={String(settings.maxTokens)}
-        onChange={(v) => patch({ maxTokens: Number(v) })}
-      />
-      <SettingsField
-        label="Top P (0–1)"
-        value={String(settings.topP)}
-        onChange={(v) => patch({ topP: Number(v) })}
-      />
-
-      <h2 className="text-sm font-semibold text-anima-text">Cadence</h2>
-      <SettingsField
-        label="Fold every N messages"
-        value={String(settings.foldEvery)}
-        onChange={(v) => patch({ foldEvery: Number(v) })}
-        help="Uncovered messages (excluding the live keep-recent tail) before an auto fold."
-      />
-      <SettingsField
-        label="Keep recent raw messages"
-        value={String(settings.keepRecent)}
-        onChange={(v) => patch({ keepRecent: Number(v) })}
-        help="Live window left unfolded so the model still sees exact recent prose."
-      />
-      <SettingsToggle
-        label="Auto-fold on Narrator scene / time jump"
-        subtitle="Closes the prior stretch when Narrator moves the camera or skips time."
-        checked={settings.autoFoldOnNarratorSceneOrTimeJump}
-        onChange={(v) => patch({ autoFoldOnNarratorSceneOrTimeJump: v })}
-      />
-      <SettingsField
-        label="Auto-fade after N folds"
-        value={String(settings.autoFadeAfterFolds)}
-        onChange={(v) => patch({ autoFadeAfterFolds: Number(v) })}
-        help="Low-importance open facts unmentioned for this many folds become faded."
-      />
-
-      <h2 className="text-sm font-semibold text-anima-text">
-        Prompt token budgets
-      </h2>
-      <SettingsField
-        label="Canon token budget"
-        value={String(settings.canonTokenBudget)}
-        onChange={(v) => patch({ canonTokenBudget: Number(v) })}
-      />
-      <SettingsField
-        label="Episode token budget"
-        value={String(settings.episodeTokenBudget)}
-        onChange={(v) => patch({ episodeTokenBudget: Number(v) })}
-      />
-
-      <h2 className="text-sm font-semibold text-anima-text">Behavior</h2>
-      <PresetButton
-        label="Behavior preset"
-        onClick={() => setPresetOpen(true)}
-      />
-      {activePresetMeta ? (
-        <p className="text-xs text-anima-muted">
-          Active: {activePresetMeta.name} — {activePresetMeta.description}
-        </p>
-      ) : null}
-      <p className="text-xs text-anima-muted">
-        Changing a preset updates guidance defaults only. Your memory model id
-        stays put unless you Reset to defaults.
-      </p>
-
-      <label className="block space-y-1.5">
-        <span className="block text-xs font-medium text-anima-muted">
-          Joiner onboarding
-        </span>
-        <select
-          className={selectClass}
-          value={settings.joinerOnboarding}
-          onChange={(e) =>
-            patch({
-              joinerOnboarding: e.target.value as MemorySettings['joinerOnboarding'],
-            })
-          }
+      {/* 1. Memory Model */}
+      <section className={cardClass}>
+        <div>
+          <h2 className="text-sm font-semibold text-anima-text">
+            Memory model
+          </h2>
+          <p className="mt-0.5 text-xs text-anima-muted">
+            Optional separate model used only for summarizing and organizing
+            story memory. Leave blank to use your main chat model.
+          </p>
+        </div>
+        <SettingsField
+          label="Selected model ID"
+          value={settings.memoryModelId ?? ''}
+          onChange={(v) => patch({ memoryModelId: v.trim() ? v.trim() : null })}
+          placeholder="Leave blank to use main chat model"
+        />
+        <button
+          type="button"
+          onClick={() => void openBrowse()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-anima-gold/50 py-2.5 text-sm font-medium text-anima-gold hover:bg-anima-gold/10"
         >
-          <option value="none">None — presence filter only</option>
-          <option value="public">Public — public Canon / Episodes + notice</option>
-          <option value="custom">Custom — same as public in v1</option>
-        </select>
-      </label>
+          Browse Models
+        </button>
+        {modelsError ? (
+          <p className="text-xs text-anima-danger">{modelsError}</p>
+        ) : null}
+      </section>
 
-      <SettingsToggle
-        label="Lorebook scans memory"
-        subtitle="Append Now + public Canon into the lore keyword haystack (never private facts)."
-        checked={settings.lorebookScansMemory}
-        onChange={(v) => patch({ lorebookScansMemory: v })}
-      />
+      {/* 2. One-tap Memory Profile presets */}
+      <section className={cardClass}>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-anima-text">
+              Memory profile
+            </h2>
+            <p className="mt-0.5 text-xs text-anima-muted">
+              One-tap presets tune update speed, memory size, and how long
+              minor details stay around—without changing your chosen model.
+            </p>
+          </div>
+          {activeProfile === 'custom' ? (
+            <span className="shrink-0 rounded-full border border-anima-border px-2 py-0.5 text-[11px] text-anima-muted">
+              Custom
+            </span>
+          ) : null}
+        </div>
 
-      <h2 className="text-sm font-semibold text-anima-text">
-        Custom instructions
-      </h2>
-      <p className="text-xs text-anima-muted">
-        Extra system text for Pass 1 / Pass 2 folds.
-      </p>
-      <TextArea
-        value={settings.customInstructions}
-        onChange={(v) => patch({ customInstructions: v })}
-        rows={6}
-        minHeight={120}
-      />
+        <div className="space-y-2">
+          {MEMORY_PROFILE_PRESETS.map((profile) => {
+            const isSelected = activeProfile === profile.id
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => selectProfile(profile.id)}
+                className={[
+                  'w-full rounded-xl border p-3 text-left transition-colors',
+                  isSelected
+                    ? 'border-anima-gold/70 bg-anima-gold/10'
+                    : 'border-anima-border bg-anima-bg/60 hover:border-anima-border/90',
+                ].join(' ')}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-anima-text">
+                      {profile.name}
+                    </span>
+                    {profile.badge ? (
+                      <span className="rounded-full bg-anima-gold/20 px-2 py-0.5 text-[10px] font-medium text-anima-gold">
+                        {profile.badge}
+                      </span>
+                    ) : null}
+                  </div>
+                  {isSelected ? (
+                    <span className="rounded-full bg-anima-gold px-2 py-0.5 text-[10px] font-semibold text-black">
+                      Active
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-anima-muted">
+                  {profile.description}
+                </p>
+                <p className="mt-1.5 text-[11px] text-anima-text/80">
+                  {profile.summary}
+                </p>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 3. High-level Story Behavior */}
+      <section className={cardClass}>
+        <h2 className="text-sm font-semibold text-anima-text">
+          Story behavior
+        </h2>
+
+        <SettingsToggle
+          label="Auto-summarize on Narrator scene or time jumps"
+          subtitle="Automatically wraps up the current chapter whenever the Narrator moves characters to a new location or skips forward in time."
+          checked={settings.autoFoldOnNarratorSceneOrTimeJump}
+          onChange={(v) => patch({ autoFoldOnNarratorSceneOrTimeJump: v })}
+        />
+
+        <label className="block space-y-1.5 pt-1">
+          <span className="block text-sm text-anima-text">
+            What new characters know when joining mid-story
+          </span>
+          <span className="block text-xs text-anima-muted">
+            Decide whether characters added partway through a chat can recall
+            earlier public events. Private secrets stay hidden either way.
+          </span>
+          <select
+            aria-label="What new characters know when joining mid-story"
+            className={selectClass}
+            value={settings.joinerOnboarding}
+            onChange={(e) =>
+              patch({
+                joinerOnboarding: e.target
+                  .value as MemorySettings['joinerOnboarding'],
+              })
+            }
+          >
+            <option value="public">
+              Public story so far — share general events & scenes (secrets stay private)
+            </option>
+            <option value="none">
+              Fresh start — only know what happens after they arrive
+            </option>
+            <option value="custom">
+              Same as public story so far (default fallback)
+            </option>
+          </select>
+        </label>
+
+        <SettingsToggle
+          label="Let World Info / Lorebooks trigger from saved memory"
+          subtitle="Allows your Lorebook keywords to match against the current scene and public memories (never private secrets)."
+          checked={settings.lorebookScansMemory}
+          onChange={(v) => patch({ lorebookScansMemory: v })}
+        />
+      </section>
+
+      {/* 4. Collapsible Advanced Engine Tuning */}
+      <section className="rounded-2xl border border-anima-border/80 bg-anima-panel/25">
+        <button
+          type="button"
+          aria-expanded={advancedOpen}
+          onClick={() => setAdvancedOpen((v) => !v)}
+          className="flex w-full items-center justify-between gap-3 p-4 text-left"
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-anima-text">
+              Advanced engine tuning
+            </div>
+            <div className="mt-0.5 text-xs text-anima-muted">
+              Fine-tune update timing, memory space limits, AI sampling, and
+              custom instructions.
+            </div>
+          </div>
+          <span className="shrink-0 text-anima-muted">
+            <UiIcon icon={advancedOpen ? ChevronDown : ChevronRight} size={18} />
+          </span>
+        </button>
+
+        {advancedOpen ? (
+          <div className="space-y-5 border-t border-anima-border/70 p-4">
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-anima-muted">
+                Update timing & retention
+              </h3>
+              <SettingsField
+                label="Update memory every (messages)"
+                value={String(settings.foldEvery)}
+                onChange={(v) => patch({ foldEvery: Number(v) })}
+                help="How many new messages accumulate before Anima runs an automatic memory update (4–200)."
+              />
+              <SettingsField
+                label="Keep recent messages verbatim"
+                value={String(settings.keepRecent)}
+                onChange={(v) => patch({ keepRecent: Number(v) })}
+                help="Number of the newest messages kept word-for-word in chat so recent banter never loses nuance (2–80)."
+              />
+              <SettingsField
+                label="Fade forgotten minor facts after (updates)"
+                value={String(settings.autoFadeAfterFolds)}
+                onChange={(v) => patch({ autoFadeAfterFolds: Number(v) })}
+                help="Low-priority facts that haven’t come up for this many memory updates are gently retired."
+              />
+            </div>
+
+            <div className="space-y-3 border-t border-anima-border/50 pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-anima-muted">
+                Memory space limits
+              </h3>
+              <SettingsField
+                label="Facts & secrets budget (tokens)"
+                value={String(settings.canonTokenBudget)}
+                onChange={(v) => patch({ canonTokenBudget: Number(v) })}
+                help="Maximum space reserved for saved facts, promises, and secrets in each prompt."
+              />
+              <SettingsField
+                label="Episode summaries budget (tokens)"
+                value={String(settings.episodeTokenBudget)}
+                onChange={(v) => patch({ episodeTokenBudget: Number(v) })}
+                help="Maximum space reserved for past chapter summaries in each prompt."
+              />
+            </div>
+
+            <div className="space-y-3 border-t border-anima-border/50 pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-anima-muted">
+                Memory AI sampling
+              </h3>
+              <SettingsField
+                label="Creativity / randomness (Temperature, 0–2)"
+                value={String(settings.temperature)}
+                onChange={(v) => patch({ temperature: Number(v) })}
+                help="Lower values keep memory summaries accurate and consistent (0.3 recommended)."
+              />
+              <SettingsField
+                label="Word variety (Top P, 0–1)"
+                value={String(settings.topP)}
+                onChange={(v) => patch({ topP: Number(v) })}
+                help="Limits word choices to the most likely options (0.95 recommended)."
+              />
+              <SettingsField
+                label="Max output length (tokens)"
+                value={String(settings.maxTokens)}
+                onChange={(v) => patch({ maxTokens: Number(v) })}
+                help="Maximum length allowed for a single background memory update."
+              />
+            </div>
+
+            <div className="space-y-2 border-t border-anima-border/50 pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-anima-muted">
+                Custom instructions
+              </h3>
+              <p className="text-xs text-anima-muted">
+                Optional extra guidance included whenever Anima reads new
+                messages and updates saved story memory.
+              </p>
+              <TextArea
+                value={settings.customInstructions}
+                onChange={(v) => patch({ customInstructions: v })}
+                rows={5}
+                minHeight={110}
+                placeholder="e.g. Always track exact dates, injuries, and currency…"
+              />
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       <button
         type="button"
-        className="w-full rounded-xl border border-anima-gold/40 py-2.5 text-sm text-anima-gold"
+        className="w-full rounded-xl border border-anima-gold/40 py-2.5 text-sm text-anima-gold hover:bg-anima-gold/10"
         onClick={resetDefaults}
       >
-        Reset to defaults
+        Reset all memory settings to defaults
       </button>
-
-      {presetOpen ? (
-        <PresetSheet
-          title="Memory behavior presets"
-          subtitle="Does not change your memory model id"
-          onClose={() => setPresetOpen(false)}
-        >
-          {MEMORY_BEHAVIOR_PRESET_META.map((p) => (
-            <PresetRow
-              key={p.id}
-              name={p.name}
-              description={p.description}
-              onClick={() => applyPreset(p.id)}
-            />
-          ))}
-        </PresetSheet>
-      ) : null}
 
       {browseOpen ? (
         loadingModels && !models.length ? (

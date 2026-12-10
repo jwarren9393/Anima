@@ -283,6 +283,117 @@ export function applyMemoryBehaviorPreset(
   }
 }
 
+export type MemoryProfilePresetId =
+  | 'light_fast'
+  | 'balanced_story'
+  | 'deep_chronicle'
+
+export type MemoryProfilePresetMeta = {
+  id: MemoryProfilePresetId
+  name: string
+  badge?: string
+  description: string
+  summary: string
+  /** Applied on tap — must never include memoryModelId. */
+  settings: Pick<
+    MemorySettings,
+    | 'behaviorPreset'
+    | 'foldEvery'
+    | 'keepRecent'
+    | 'autoFadeAfterFolds'
+    | 'canonTokenBudget'
+    | 'episodeTokenBudget'
+    | 'maxTokens'
+  >
+}
+
+export const MEMORY_PROFILE_PRESETS: MemoryProfilePresetMeta[] = [
+  {
+    id: 'light_fast',
+    name: 'Light & Fast',
+    description:
+      'Updates more often with leaner memory limits. Focuses on locations, items, and main goals while letting minor details fade sooner.',
+    summary: 'Updates every 14 messages · Keeps last 8 verbatim · Compact budgets',
+    settings: {
+      behaviorPreset: 'light_adventure',
+      foldEvery: 14,
+      keepRecent: 8,
+      autoFadeAfterFolds: 5,
+      canonTokenBudget: 600,
+      episodeTokenBudget: 400,
+      maxTokens: 1536,
+    },
+  },
+  {
+    id: 'balanced_story',
+    name: 'Balanced Story',
+    badge: 'Recommended',
+    description:
+      'Well-rounded memory for most stories. Keeps plot threads, relationships, and world facts clear without crowding your context.',
+    summary: 'Updates every 20 messages · Keeps last 10 verbatim · Standard budgets',
+    settings: {
+      behaviorPreset: 'balanced_chronicle',
+      foldEvery: 20,
+      keepRecent: 10,
+      autoFadeAfterFolds: 8,
+      canonTokenBudget: 900,
+      episodeTokenBudget: 600,
+      maxTokens: 2048,
+    },
+  },
+  {
+    id: 'deep_chronicle',
+    name: 'Deep Chronicle',
+    description:
+      'Built for long campaigns and secret-heavy intrigue. Keeps promises, secrets, and past chapters longer with larger memory budgets.',
+    summary: 'Updates every 24 messages · Keeps last 12 verbatim · Extended budgets',
+    settings: {
+      behaviorPreset: 'strict_intrigue',
+      foldEvery: 24,
+      keepRecent: 12,
+      autoFadeAfterFolds: 12,
+      canonTokenBudget: 1300,
+      episodeTokenBudget: 900,
+      maxTokens: 3072,
+    },
+  },
+]
+
+/** Apply a one-tap Memory Profile without overwriting the selected memory model. */
+export function applyMemoryProfilePreset(
+  current: MemorySettings,
+  profileId: MemoryProfilePresetId,
+): MemorySettings {
+  const profile = MEMORY_PROFILE_PRESETS.find((p) => p.id === profileId)
+  if (!profile) return current
+  return {
+    ...current,
+    ...profile.settings,
+    memoryModelId: current.memoryModelId,
+  }
+}
+
+/** Detect which Memory Profile matches current settings, or 'custom' if tuned manually. */
+export function detectActiveMemoryProfile(
+  settings: MemorySettings,
+): MemoryProfilePresetId | 'custom' {
+  for (const profile of MEMORY_PROFILE_PRESETS) {
+    const s = profile.settings
+    if (
+      settings.behaviorPreset === s.behaviorPreset &&
+      settings.foldEvery === s.foldEvery &&
+      settings.keepRecent === s.keepRecent &&
+      settings.autoFadeAfterFolds === s.autoFadeAfterFolds &&
+      settings.canonTokenBudget === s.canonTokenBudget &&
+      settings.episodeTokenBudget === s.episodeTokenBudget &&
+      settings.maxTokens === s.maxTokens
+    ) {
+      return profile.id
+    }
+  }
+  return 'custom'
+}
+
 /** Alias table for Pass 2 resolution: lower(name|nickname) → EntityId */
 export type EntityAliasTable = Record<string, EntityId>
 

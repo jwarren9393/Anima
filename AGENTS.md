@@ -27,7 +27,7 @@
 | Hosting | Cloudflare Worker `anima` (static assets) |
 | Sync | Optional Worker `anima-sync` + R2 (no API key, no images) |
 | GitHub repo | Public: https://github.com/jwarren9393/Anima |
-| Workspace folder | `Anima` (this repo) |
+| Workspace folder | `Anima` (this repo; active coding workstation: Antigravity) |
 | Legacy Flutter archive | Local folder `..\Legacy-Anima` + zip `..\Legacy-Anima.zip` (reference only) |
 
 Base chat URL: `https://nano-gpt.com/api/v1/chat/completions`  
@@ -55,10 +55,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Owner fixes Phases 1–3 complete** (mobile sheets + Living Memory fold resilience + Creation Center AI settings). App product version **1.5.3**. Living Memory eng Phases 0–6 remain complete.
+**Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul complete**. App product version **1.5.4**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Phase 3 — dedicated Creation Center AI settings (`/settings/creation-center/ai`): CC model/sampling/reply-length/context/inject-summary; workshop guidance editor; Generate World Summary; collaborator copy fix.
+**Last agent action:** Living Memory UX overhaul — tabbed `MemoryCardSheet` (`Now`, `Threads`, `Facts & Secrets`, `Episodes`) with live badge counts, sticky search/filters/sort, plain-English priority labels, per-chat scroll/view persistence (`memoryCardUiState`), and plain-English `MemorySettingsScreen` with one-tap Memory Profile presets and collapsible Advanced engine tuning.
 
 ### Active focus
 
@@ -89,8 +89,8 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
 - **Living Memory fold resilience (1.5.2)** — normalize flattened `append_episode` / missing `presentEntityIds`; one silent model repair retry on JSON/schema fail; schema failures retryable; plain-English chat banner + raw `detail` on Memory Card; manual Retry → Retrying… / Updated / Still failed
 - **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
-- **Living Memory settings + quiet UI (Phase 4)** — `/settings/memory` (model browse, sampling, cadence, budgets, presets, joiner, lore-scan); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
-- **Living Memory Card UI (Phase 5)** — chat Memory drawer: Now / Open Threads / Secrets / All Canon / Episodes; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert; expandable Last fold error
+- **Living Memory settings + quiet UI (Phase 4 + UX overhaul)** — `/settings/memory` (Memory model + Browse Models at top, one-tap Memory Profile presets `Light & Fast` / `Balanced Story` / `Deep Chronicle` without clobbering the chosen model, plain-English Story behavior controls, and a collapsible Advanced engine tuning drawer for cadence/budgets/sampling/custom instructions); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
+- **Living Memory Card UI (Phase 5 + UX overhaul)** — chat Memory drawer: tabbed `Now` / `Threads` / `Facts & Secrets` / `Episodes` with live badge counts, sticky cross-tab search + quick filters (`Active only`, `Show faded & resolved`, `Secrets only`, `By character`), explicit sorting (`Newest first`, `Chronological`, `Importance`, `By character`), labeled priority selectors (`Priority: 5 · Core` … `1 · Trivial` + guide), per-chat `sessionStorage` view/scroll persistence + `Back to top` button; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert; expandable Last fold error
 - **Prompt X-Ray + RP style (Phase 6)** — message menu Inspect prompt (last 25 turns in RAM only); consolidated post-history style; global + chat dialogue/anti-OOC controls; plain-English prompt stack on Global prompts
 
 ### What does NOT work yet / skipped
@@ -137,7 +137,8 @@ src/
                 memoryFoldService (+ subscribeLiveFoldStatus), memoryFoldErrorCopy,
                 memorySchedulerService,
                 memoryPromptService (Phase 3 injection),
-                memoryCardService (Phase 5 Card helpers),
+                memoryCardService (Phase 5 Card helpers + search/filter/sort),
+                memoryCardUiState (per-chat tab/filter/scroll persistence),
                 promptXrayService / rpStyleService / workshopMemorySeed (Phase 6),
                 roadwayService (Paths brainstorming — NOT memory), …
   components/   SharedModalSheet (+ StaticModalTextarea), UiIcon, ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …

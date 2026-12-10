@@ -48,7 +48,8 @@ Instead of stuffing a giant, fragile summary blob into your prompt and hoping fo
 - **No secret leaks:** Every fact tracks who witnessed or learned it. Internal character thoughts don't bleed into another character's knowledge just because they're sharing a room. Private side scenes stay private, and characters who join a story halfway through don't magically know secrets from before they arrived.
 - **Living story beats static lore:** If a character loses a sword or burns down a tavern during your playthrough, Living Memory takes priority over static Lorebook entries that still describe it as intact.
 - **Silent & non-blocking:** Background folds run asynchronously on a dedicated memory model (configured in Settings → Memory) with no popup spam—just a subtle `— Memory synced up to here —` divider in the chat. Narrator scene changes and time skips automatically trigger a fold to close out the previous chapter. If a fold fails, the chat banner uses plain English (technical detail lives under Last fold error on the Memory Card); tapping **Retry** shows Retrying… then Updated or Still failed.
-- **Full transparency & manual control:** Open the Memory Card drawer anytime to inspect or edit the Now card, Open Threads & Promises, Secrets (including who knows what), All Canon, and the Episodes Timeline. You can trigger Summarize Now, Undo Last Fold, or Re-run Last Fold with a click.
+- **Full transparency & manual control:** Open the Living Memory drawer anytime to browse clean **Now**, **Threads**, **Facts & Secrets**, and **Episodes** tabs with live counts, instant cross-tab search, quick filters (Active only, Faded & resolved, Secrets only, By character), clear sorting, labeled priority selectors (`Priority: 5 · Core` down to `1 · Trivial`), and saved per-chat scroll position so closing and reopening puts you right back where you were. You can also trigger Summarize Now, Undo Last Fold, or Re-run Last Fold with a click.
+- **Simple, plain-English settings:** Under Settings → Memory, pick a dedicated Memory model, choose a one-tap Memory Profile (`Light & Fast`, `Balanced Story`, or `Deep Chronicle`), and set how scene jumps, mid-story character joiners, and Lorebooks behave—with an optional collapsible **Advanced engine tuning** drawer if you ever want to tweak token budgets, timing, or sampling.
 - **Prompt X-Ray ("What the AI Saw"):** Open any recent AI reply's menu and hit Inspect prompt to see the exact token breakdown, which lorebook entries fired, and which Canon facts or Episodes were injected (or withheld, and why). Diagnostics live strictly in memory for your current tab and are never saved to disk or synced.
 
 ## Worldbuilding & Library Tools
@@ -119,7 +120,7 @@ Open your local or deployed Anima URL in Chrome, Edge, or Safari and click Insta
 | Routing & Icons | React Router 7, Lucide React |
 | Offline & Storage | Vite PWA (Workbox), Dexie 4 (IndexedDB) |
 | Hosting & Sync (Optional) | Cloudflare Workers + R2 |
-| Testing | Vitest 5 (`npm test` — 267 tests) |
+| Testing | Vitest 5 (`npm test` — 275 tests) |
 
 ### CLI Commands
 
