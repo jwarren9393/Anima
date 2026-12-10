@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.5 polish complete**. App product version **1.5.5**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Version 1.5.5 — safe two-step delete + instant Undo for Living Memory facts/threads/episodes, fixed mobile vertical scrolling on `/settings/creation-center/ai`, steered Creation Center AI toward worldbuilding architecture over plot arcs, and strengthened Baseline / Origin Reference vs Current Evolving Canon prompt framing so master cards/lorebooks stay clean across campaigns.
+**Last agent action:** Separated Creation Center single-tap message editing from long-press message options (Edit, Copy, Regenerate, Previous/Next/New swipe, Rewind to here, Delete), added inline swipe navigation (`< 1/N >`) on assistant replies, and updated Fix last to save as a new swipe with a collapsed-diff Keep/Revert review sheet.
 
 ### Active focus
 
@@ -76,7 +76,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Edit Message (chat + workshop)** — static flex scrollable textarea (no auto-grow thrash); Save/Cancel stay pinned in the sheet footer
 - **Auto-grow textareas** — composers and shared `TextArea` still grow while typing (cap then scroll); height only updates when size actually changes
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
-- **Creation Center** — worldbuilder-first AI collaborator (architecture, factions, locations, systems, character foundations over unsolicited plot arcs); lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
+- **Creation Center** — worldbuilder-first AI collaborator (architecture, factions, locations, systems, character foundations over unsolicited plot arcs); lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit, long-press for options (Edit, Copy, Regenerate, Swipe/New swipe, Rewind, Delete) + inline `< 1/N >` swipe bar; Narrator/Director (and Option dumps) render as separate **Copy** blocks
 - **Creation Center AI (1.5.3)** — dedicated profile at `/settings/creation-center/ai` (full mobile page scroll fixed; inherit main model, sampling, Short/Normal/Long, context budget, inject World Summary); workshop ⋮ → Workshop guidance… + Generate/Update World Summary; gear from CC list / workshop
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)

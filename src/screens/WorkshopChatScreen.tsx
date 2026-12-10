@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, MoreVertical, Play, Settings } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  Play,
+  Settings,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
@@ -11,6 +18,8 @@ import { UiIcon } from '../components/UiIcon'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
 import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
 import { applySmartComposerPunctuation } from '../utils/textPunctuation'
+import { copyText } from '../utils/clipboard'
+import { collapseUnchangedLines, diffLines } from '../utils/textDiff'
 import type { Character } from '../models/character'
 import {
   isAssistant,
@@ -138,6 +147,39 @@ async function completeWithRetry(
   }
 }
 
+/** Update text (and current swipe slot when present) on a streamed or edited message. */
+function applyAssistantText(msg: ChatMessage, text: string): ChatMessage {
+  if (!msg.swipes) return { ...msg, text }
+  const swipes = msg.swipes.slice()
+  const idx = Math.min(Math.max(msg.swipeIndex ?? 0, 0), Math.max(swipes.length - 1, 0))
+  swipes[idx] = text
+  return { ...msg, text, swipes }
+}
+
+/** Revert an empty trailing assistant stub — or pop a failed new swipe back to the previous one. */
+function rollbackEmptyAssistant(workshop: WorldWorkshop): WorldWorkshop {
+  const last = workshop.messages[workshop.messages.length - 1]
+  if (!last || !isAssistant(last)) return workshop
+  if (last.swipes && last.swipes.length > 1) {
+    const swipes = last.swipes.slice(0, -1)
+    const swipeIndex = swipes.length - 1
+    const restored: ChatMessage = {
+      ...last,
+      swipes,
+      swipeIndex,
+      text: swipes[swipeIndex] ?? '',
+    }
+    return {
+      ...workshop,
+      messages: [...workshop.messages.slice(0, -1), restored],
+    }
+  }
+  return {
+    ...workshop,
+    messages: workshop.messages.slice(0, -1),
+  }
+}
+
 export function WorkshopChatScreen() {
   const { workshopId } = useParams<{ workshopId: string }>()
   const navigate = useNavigate()
@@ -153,6 +195,15 @@ export function WorkshopChatScreen() {
   const [messageMenu, setMessageMenu] = useState<{
     index: number
     draft: string
+  } | null>(null)
+  const [actionMenuIndex, setActionMenuIndex] = useState<number | null>(null)
+  const [fixReview, setFixReview] = useState<{
+    index: number
+    note: string
+    before: string
+    after: string
+    previousSwipeIndex: number
+    addedSwipeIndex: number
   } | null>(null)
   const [exportBusy, setExportBusy] = useState<ExportBusy>('')
   const [loreReview, setLoreReview] = useState<{
@@ -243,6 +294,8 @@ export function WorkshopChatScreen() {
       id: newMessageId(),
       role: 'assistant',
       text: '',
+      swipes: [''],
+      swipeIndex: 0,
     }
     let next: WorldWorkshop = {
       ...workshop,
@@ -265,7 +318,7 @@ export function WorkshopChatScreen() {
         assembled += chunk
         const messages = next.messages.slice()
         const last = messages[messages.length - 1]!
-        messages[messages.length - 1] = { ...last, text: assembled }
+        messages[messages.length - 1] = applyAssistantText(last, assembled)
         next = { ...next, messages }
         setWorkshop(next)
         if (stickRef.current) {
@@ -316,7 +369,7 @@ export function WorkshopChatScreen() {
         assembled += chunk
         const messages = next.messages.slice()
         const last = messages[messages.length - 1]!
-        messages[messages.length - 1] = { ...last, text: assembled }
+        messages[messages.length - 1] = applyAssistantText(last, assembled)
         next = { ...next, messages }
         setWorkshop(next)
         if (stickRef.current) {
@@ -325,21 +378,16 @@ export function WorkshopChatScreen() {
       }
       await persist(next)
     } catch (e) {
+      const rollback = rollbackEmptyAssistant(next)
       if (e instanceof NanoGptCancelledException) {
         if (next.messages[next.messages.length - 1]?.text.trim()) {
           await persist(next)
         } else {
-          await persist({
-            ...next,
-            messages: next.messages.slice(0, -1),
-          })
+          await persist(rollback)
         }
       } else {
         setError(e instanceof Error ? e.message : 'Workshop reply failed')
-        await persist({
-          ...next,
-          messages: next.messages.slice(0, -1),
-        })
+        await persist(rollback)
       }
     } finally {
       setStreaming(false)
@@ -364,7 +412,14 @@ export function WorkshopChatScreen() {
     const original = workshop.messages[index]
     if (!original) return
     const messages = workshop.messages.slice()
-    messages[index] = { ...original, text: trimmed }
+    const swipes = [...(original.swipes ?? [original.text])]
+    const swipeIndex = original.swipeIndex ?? 0
+    if (swipes.length) swipes[swipeIndex] = trimmed
+    messages[index] = {
+      ...original,
+      text: trimmed,
+      swipes: original.swipes ? swipes : undefined,
+    }
     setMessageMenu(null)
 
     if (regenerate && isUser(original)) {
@@ -390,8 +445,72 @@ export function WorkshopChatScreen() {
     if (!workshop || streaming) return
     if (!window.confirm('Delete this message?')) return
     setMessageMenu(null)
+    setActionMenuIndex(null)
     const messages = workshop.messages.filter((_, i) => i !== index)
     await persist({ ...workshop, messages })
+  }
+
+  const shiftSwipe = async (index: number, delta: number) => {
+    if (!workshop) return
+    const msg = workshop.messages[index]
+    if (!msg || !isAssistant(msg)) return
+    const swipes = msg.swipes ?? [msg.text]
+    const nextIdx = (msg.swipeIndex ?? 0) + delta
+    if (nextIdx < 0) return
+    if (nextIdx >= swipes.length) {
+      if (index !== workshop.messages.length - 1 || streaming) return
+      const placeholder: ChatMessage = {
+        ...msg,
+        swipes: [...swipes, ''],
+        swipeIndex: swipes.length,
+        text: '',
+      }
+      const messages = workshop.messages.slice()
+      messages[index] = placeholder
+      const working = { ...workshop, messages }
+      setWorkshop(working)
+      await streamAssistantOnto(working)
+      return
+    }
+    const messages = workshop.messages.slice()
+    messages[index] = {
+      ...msg,
+      swipes,
+      swipeIndex: nextIdx,
+      text: swipes[nextIdx] ?? msg.text,
+    }
+    await persist({ ...workshop, messages })
+  }
+
+  const regenerateAt = async (index: number) => {
+    if (!workshop || streaming) return
+    const msg = workshop.messages[index]
+    if (!msg || !isAssistant(msg)) return
+    const trimmed: WorldWorkshop = {
+      ...workshop,
+      messages: [
+        ...workshop.messages.slice(0, index),
+        {
+          ...msg,
+          text: '',
+          swipes: [''],
+          swipeIndex: 0,
+        },
+      ],
+    }
+    setWorkshop(trimmed)
+    await streamAssistantOnto(trimmed)
+  }
+
+  const rewindTo = async (index: number) => {
+    if (!workshop || streaming) return
+    if (index >= workshop.messages.length - 1) return
+    if (!window.confirm('Delete all messages after this one?')) return
+    setActionMenuIndex(null)
+    await persist({
+      ...workshop,
+      messages: workshop.messages.slice(0, index + 1),
+    })
   }
 
   const continueReply = async () => {
@@ -404,6 +523,8 @@ export function WorkshopChatScreen() {
       id: newMessageId(),
       role: 'assistant',
       text: '',
+      swipes: [''],
+      swipeIndex: 0,
     }
     let next: WorldWorkshop = {
       ...workshop,
@@ -433,7 +554,7 @@ export function WorkshopChatScreen() {
         assembled += chunk
         const messages = next.messages.slice()
         const lastMsg = messages[messages.length - 1]!
-        messages[messages.length - 1] = { ...lastMsg, text: assembled }
+        messages[messages.length - 1] = applyAssistantText(lastMsg, assembled)
         next = { ...next, messages }
         setWorkshop(next)
       }
@@ -448,7 +569,7 @@ export function WorkshopChatScreen() {
     }
   }
 
-  /** Rewrite the latest assistant bubble in place from a short fix note (Flutter Fix last). */
+  /** Rewrite the latest assistant bubble as a new swipe from a short fix note, then show a diff review. */
   const fixLast = async () => {
     if (!workshop || streaming) return
     let lastAssistantIndex = -1
@@ -464,16 +585,35 @@ export function WorkshopChatScreen() {
     }
     const note = window
       .prompt(
-        'Fix last — short correction note (rewrites that reply in place):',
+        'Fix last — short correction note (saves as a new swipe):',
         '',
       )
       ?.trim()
     if (!note) return
 
     const target = workshop.messages[lastAssistantIndex]!
+    const previousText = messageDisplayText(target)
+    const previousSwipeIndex = target.swipeIndex ?? 0
+    const existingSwipes = target.swipes ?? [target.text]
+    const addedSwipeIndex = existingSwipes.length
+    const placeholder: ChatMessage = {
+      ...target,
+      swipes: [...existingSwipes, ''],
+      swipeIndex: addedSwipeIndex,
+      text: '',
+    }
+
     setStreaming(true)
     setError('')
     stickRef.current = true
+    let assembled = ''
+    let next: WorldWorkshop = {
+      ...workshop,
+      messages: workshop.messages.map((m, i) =>
+        i === lastAssistantIndex ? placeholder : m,
+      ),
+    }
+    setWorkshop(next)
     try {
       const prefix = workshop.messages.slice(0, lastAssistantIndex)
       const ctx = await buildWorkshopStreamContext({
@@ -484,7 +624,7 @@ export function WorkshopChatScreen() {
         ...ctx.history,
         {
           role: 'assistant',
-          content: messageDisplayText(target),
+          content: previousText,
         },
         {
           role: 'user',
@@ -494,8 +634,6 @@ export function WorkshopChatScreen() {
         },
       ]
 
-      let assembled = ''
-      let next = workshop
       for await (const chunk of nanoGptService.streamCompletion({
         model: ctx.model,
         sampling: ctx.sampling,
@@ -503,18 +641,60 @@ export function WorkshopChatScreen() {
       })) {
         assembled += chunk
         const messages = next.messages.slice()
-        messages[lastAssistantIndex] = { ...target, text: assembled }
+        messages[lastAssistantIndex] = applyAssistantText(placeholder, assembled)
         next = { ...next, messages }
         setWorkshop(next)
       }
       await persist(next)
+      setFixReview({
+        index: lastAssistantIndex,
+        note,
+        before: previousText,
+        after: assembled,
+        previousSwipeIndex,
+        addedSwipeIndex,
+      })
     } catch (e) {
-      if (!(e instanceof NanoGptCancelledException)) {
-        setError(e instanceof Error ? e.message : 'Fix last failed')
+      if (e instanceof NanoGptCancelledException && assembled.trim()) {
+        await persist(next)
+        setFixReview({
+          index: lastAssistantIndex,
+          note,
+          before: previousText,
+          after: assembled,
+          previousSwipeIndex,
+          addedSwipeIndex,
+        })
+      } else {
+        setWorkshop(workshop)
+        if (!(e instanceof NanoGptCancelledException)) {
+          setError(e instanceof Error ? e.message : 'Fix last failed')
+        }
       }
     } finally {
       setStreaming(false)
     }
+  }
+
+  const revertFixReview = async () => {
+    if (!workshop || !fixReview) return
+    const msg = workshop.messages[fixReview.index]
+    if (msg && isAssistant(msg) && msg.swipes) {
+      const swipes = msg.swipes.filter((_, i) => i !== fixReview.addedSwipeIndex)
+      const safeIndex = Math.min(
+        Math.max(fixReview.previousSwipeIndex, 0),
+        Math.max(swipes.length - 1, 0),
+      )
+      const messages = workshop.messages.slice()
+      messages[fixReview.index] = {
+        ...msg,
+        swipes: swipes.length > 0 ? swipes : undefined,
+        swipeIndex: safeIndex,
+        text: swipes[safeIndex] ?? fixReview.before,
+      }
+      await persist({ ...workshop, messages })
+    }
+    setFixReview(null)
   }
 
   const rename = async () => {
@@ -1462,17 +1642,52 @@ export function WorkshopChatScreen() {
         ) : null}
         {workshop.messages.map((m, index) => {
           const mine = isUser(m)
+          const swipes = m.swipes ?? [m.text]
+          const swipeIndex = m.swipeIndex ?? 0
+          const isLast = index === workshop.messages.length - 1
+          const showSwipes =
+            isAssistant(m) && (isLast || swipes.length > 1)
           return (
             <div
               key={m.id}
-              className={mine ? 'flex justify-end' : 'flex justify-start'}
+              className={
+                mine ? 'flex flex-col items-end' : 'flex flex-col items-start'
+              }
             >
               <WorkshopMessageBody
                 text={messageDisplayText(m)}
                 onGold={mine}
                 disabled={streaming}
                 onEdit={() => openMessageEditor(index)}
+                onOpenMenu={() => {
+                  if (!streaming) setActionMenuIndex(index)
+                }}
               />
+              {showSwipes ? (
+                <div className="mt-1 flex items-center gap-2 px-1 text-xs text-anima-gold">
+                  <button
+                    type="button"
+                    aria-label="Previous swipe"
+                    disabled={streaming || swipeIndex <= 0}
+                    className="disabled:opacity-40"
+                    onClick={() => void shiftSwipe(index, -1)}
+                  >
+                    <UiIcon icon={ChevronLeft} size={14} />
+                  </button>
+                  <span>
+                    {swipeIndex + 1}/{Math.max(swipes.length, 1)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next swipe"
+                    disabled={streaming || (!isLast && swipeIndex >= swipes.length - 1)}
+                    className="disabled:opacity-40"
+                    onClick={() => void shiftSwipe(index, 1)}
+                  >
+                    <UiIcon icon={ChevronRight} size={14} />
+                  </button>
+                </div>
+              ) : null}
             </div>
           )
         })}
@@ -1543,6 +1758,117 @@ export function WorkshopChatScreen() {
           )}
         </div>
       </div>
+
+      {actionMenuIndex !== null && workshop.messages[actionMenuIndex] ? (
+        <SharedModalSheet
+          title="Message options"
+          onClose={() => setActionMenuIndex(null)}
+          size="md"
+        >
+          {(() => {
+            const idx = actionMenuIndex
+            const msg = workshop.messages[idx]!
+            const isLast = idx === workshop.messages.length - 1
+            const canRewind = idx < workshop.messages.length - 1
+            const assistant = isAssistant(msg)
+            const swipes = msg.swipes ?? [msg.text]
+            const swipeIndex = msg.swipeIndex ?? 0
+            const showSwipeActions =
+              assistant && (swipes.length > 1 || isLast)
+            return (
+              <div className="space-y-1">
+                <WorkshopSheetButton
+                  label="Edit"
+                  subtitle="Modify this message text"
+                  onClick={() => {
+                    setActionMenuIndex(null)
+                    openMessageEditor(idx)
+                  }}
+                />
+                <WorkshopSheetButton
+                  label="Copy"
+                  subtitle="Copy message text to clipboard"
+                  onClick={() => {
+                    void copyText(messageDisplayText(msg))
+                    setActionMenuIndex(null)
+                  }}
+                />
+                {assistant ? (
+                  <WorkshopSheetButton
+                    label="Regenerate"
+                    subtitle={
+                      isLast
+                        ? 'Generate this reply again'
+                        : 'Removes later messages, then regenerates'
+                    }
+                    onClick={() => {
+                      setActionMenuIndex(null)
+                      void regenerateAt(idx)
+                    }}
+                  />
+                ) : null}
+                {showSwipeActions ? (
+                  <>
+                    <WorkshopSheetButton
+                      label="Previous swipe"
+                      subtitle={`Swipe ${swipeIndex + 1}/${swipes.length}`}
+                      disabled={swipeIndex <= 0}
+                      onClick={() => {
+                        setActionMenuIndex(null)
+                        void shiftSwipe(idx, -1)
+                      }}
+                    />
+                    <WorkshopSheetButton
+                      label={
+                        isLast && swipeIndex >= swipes.length - 1
+                          ? 'New swipe'
+                          : 'Next swipe'
+                      }
+                      subtitle={
+                        isLast && swipeIndex >= swipes.length - 1
+                          ? 'Generate an alternative reply'
+                          : `Swipe ${swipeIndex + 1}/${swipes.length}`
+                      }
+                      disabled={!isLast && swipeIndex >= swipes.length - 1}
+                      onClick={() => {
+                        setActionMenuIndex(null)
+                        void shiftSwipe(idx, 1)
+                      }}
+                    />
+                  </>
+                ) : null}
+                <div className="my-1 border-t border-anima-border/80" />
+                <WorkshopSheetButton
+                  label="Rewind to here"
+                  subtitle={
+                    canRewind
+                      ? 'Delete every message after this one'
+                      : 'Already the last message'
+                  }
+                  disabled={!canRewind}
+                  onClick={() => void rewindTo(idx)}
+                />
+                <WorkshopSheetButton
+                  label="Delete"
+                  subtitle="Remove only this message"
+                  danger
+                  onClick={() => void deleteMessage(idx)}
+                />
+              </div>
+            )
+          })()}
+        </SharedModalSheet>
+      ) : null}
+
+      {fixReview ? (
+        <FixReviewSheet
+          note={fixReview.note}
+          before={fixReview.before}
+          after={fixReview.after}
+          onKeep={() => setFixReview(null)}
+          onRevert={() => void revertFixReview()}
+        />
+      ) : null}
 
       {messageMenu ? (
         <SharedModalSheet
@@ -1875,6 +2201,164 @@ function SummarySheet({
         <FieldLabel>Summary</FieldLabel>
         <TextArea value={value} onChange={setValue} rows={10} minHeight={200} />
       </FieldBlock>
+    </SharedModalSheet>
+  )
+}
+
+function WorkshopSheetButton({
+  label,
+  subtitle,
+  onClick,
+  disabled,
+  danger,
+}: {
+  label: string
+  subtitle?: string
+  onClick: () => void
+  disabled?: boolean
+  danger?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className={
+        disabled
+          ? 'w-full rounded-xl px-3 py-3 text-left opacity-40'
+          : 'w-full rounded-xl px-3 py-3 text-left hover:bg-white/5'
+      }
+      onClick={onClick}
+    >
+      <div
+        className={
+          danger ? 'text-sm text-anima-danger' : 'text-sm text-anima-text'
+        }
+      >
+        {label}
+      </div>
+      {subtitle ? (
+        <div className="mt-0.5 text-xs text-anima-muted">{subtitle}</div>
+      ) : null}
+    </button>
+  )
+}
+
+function FixReviewSheet({
+  note,
+  before,
+  after,
+  onKeep,
+  onRevert,
+}: {
+  note: string
+  before: string
+  after: string
+  onKeep: () => void
+  onRevert: () => void
+}) {
+  const [showFull, setShowFull] = useState(false)
+  const allLines = diffLines(before, after)
+  const addedCount = allLines.filter((l) => l.kind === 'added').length
+  const removedCount = allLines.filter((l) => l.kind === 'removed').length
+  const items = showFull ? allLines : collapseUnchangedLines(allLines, 1)
+
+  return (
+    <SharedModalSheet
+      title="Fix last — review changes"
+      subtitle={`Note: “${note}” · Saved as a new swipe`}
+      onClose={onKeep}
+      size="lg"
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            className="rounded-full border border-anima-danger/40 px-4 py-2 text-sm text-anima-danger hover:bg-anima-danger/10"
+            onClick={onRevert}
+          >
+            Revert to original
+          </button>
+          <button
+            type="button"
+            className="rounded-full bg-anima-gold px-4 py-2 text-sm font-semibold text-black"
+            onClick={onKeep}
+          >
+            Keep new swipe
+          </button>
+        </div>
+      }
+    >
+      <div className="mb-3 flex items-center justify-between gap-2 text-xs">
+        <span className="text-anima-muted">
+          {addedCount === 0 && removedCount === 0 ? (
+            'No text differences detected.'
+          ) : (
+            <>
+              <span className="text-emerald-400">+{addedCount}</span>
+              {' / '}
+              <span className="text-anima-danger">-{removedCount}</span>
+              {' lines'}
+            </>
+          )}
+        </span>
+        {addedCount > 0 || removedCount > 0 ? (
+          <button
+            type="button"
+            className="text-anima-gold underline-offset-2 hover:underline"
+            onClick={() => setShowFull((v) => !v)}
+          >
+            {showFull ? 'Changes only' : 'Show full diff'}
+          </button>
+        ) : null}
+      </div>
+
+      {items.length === 0 ? (
+        <p className="rounded-xl border border-anima-border bg-anima-bg/60 p-3 text-sm text-anima-muted">
+          The rewritten reply is identical to the previous one.
+        </p>
+      ) : (
+        <div className="space-y-1 rounded-xl border border-anima-border bg-anima-bg/60 p-2.5 text-xs leading-relaxed">
+          {items.map((item, idx) => {
+            if (item.kind === 'collapsed') {
+              return (
+                <div
+                  key={`c-${idx}`}
+                  className="py-1 text-center text-[11px] text-anima-muted"
+                >
+                  … {item.count} unchanged {item.count === 1 ? 'line' : 'lines'} …
+                </div>
+              )
+            }
+            if (item.kind === 'removed') {
+              return (
+                <div
+                  key={`r-${idx}`}
+                  className="whitespace-pre-wrap break-words rounded bg-anima-danger/15 px-2 py-1 text-anima-danger line-through decoration-anima-danger/60"
+                >
+                  − {item.text || ' '}
+                </div>
+              )
+            }
+            if (item.kind === 'added') {
+              return (
+                <div
+                  key={`a-${idx}`}
+                  className="whitespace-pre-wrap break-words rounded bg-emerald-500/15 px-2 py-1 text-emerald-300"
+                >
+                  + {item.text || ' '}
+                </div>
+              )
+            }
+            return (
+              <div
+                key={`s-${idx}`}
+                className="whitespace-pre-wrap break-words px-2 py-0.5 text-anima-muted"
+              >
+                {item.text || ' '}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </SharedModalSheet>
   )
 }

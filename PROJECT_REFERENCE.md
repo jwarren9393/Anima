@@ -272,7 +272,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings/characters` · `/settings/characters/:id` | Character list + card editor |
 | `/settings/lore` | World Info hub (scan depth / budget / recursive) |
 | `/settings/lore/books` · `/settings/lore/:id` | Global lorebooks list + entry editor (wands) |
-| `/settings/creation-center` · `…/:workshopId` | Workshop list + brainstorm + Fix last |
+| `/settings/creation-center` · `…/:workshopId` | Workshop list + brainstorm (tap to edit, long-press options, `< 1/N >` swipes, Fix last → new swipe + diff review) |
 | `/settings/creation-center/ai` | Creation Center AI profile (model, sampling, reply length, context, inject summary; normal scrollable page outside workshop full-bleed lock) |
 | `/settings/sampling` | Generation parameters (presets, context; Memory engine link) |
 | `/settings/memory` | Living Memory engine (Memory model, one-tap Memory Profile presets, plain-English Story behavior, collapsible Advanced tuning) |
@@ -287,7 +287,7 @@ Chat chrome: voice row above composer; You long-press → Impersonate / My line�
 
 **Sheets / modals (1.5.1):** Almost all popups use `SharedModalSheet` (portal to `document.body`, ref-counted `modalLayer` body scroll lock + `#root` inert, `visualViewport` positioning, `overscroll-behavior: contain`). Chat + workshop **Edit Message** use `StaticModalTextarea` (flex fill + internal scroll — no AutoGrow). Composers keep softened `AutoGrowTextarea`. Viewport meta includes `interactive-widget=resizes-content`. Avatar fullscreen stays its own overlay.
 
-Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `creationCenterAi.buildWorkshopStreamContext` → CC AI profile + `workshopCollaboratorSystemPrompt` (+ optional World Summary inject / reply-length guidance / per-workshop `workshopGuidanceNote`) + `NanoGptService.streamCompletion`. Workshop replies parse fenced / labeled Narrator·Director cards (and Option dumps) into `WorkshopMessageBody` copy blocks. Browse models: expandable descriptions + Copy model id.
+Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `creationCenterAi.buildWorkshopStreamContext` → CC AI profile + `workshopCollaboratorSystemPrompt` (+ optional World Summary inject / reply-length guidance / per-workshop `workshopGuidanceNote`) + `NanoGptService.streamCompletion`. Workshop messages support single-tap editing, long-press options (Edit, Copy, Regenerate, Swipe/New swipe, Rewind, Delete), inline `< 1/N >` swipes on assistant replies, and **Fix last** (saves as a new swipe with a collapsed-diff Keep/Revert review via `textDiff`). Workshop replies parse fenced / labeled Narrator·Director cards (and Option dumps) into `WorkshopMessageBody` copy blocks. Browse models: expandable descriptions + Copy model id.
 
 ---
 

@@ -24,7 +24,6 @@ function CardBlock({
     <div
       className="rounded-xl border border-anima-gold/35 bg-anima-surface/70 px-3 py-2.5"
       onClick={(e) => e.stopPropagation()}
-      onContextMenu={(e) => e.stopPropagation()}
     >
       <div className="mb-1.5 flex items-start gap-2">
         <div className="min-w-0 flex-1">
@@ -62,11 +61,13 @@ export function WorkshopMessageBody({
   text,
   onGold = false,
   onEdit,
+  onOpenMenu,
   disabled,
 }: {
   text: string
   onGold?: boolean
   onEdit: () => void
+  onOpenMenu: () => void
   disabled?: boolean
 }) {
   const segments = parseWorkshopMessageSegments(text)
@@ -86,11 +87,11 @@ export function WorkshopMessageBody({
       <button
         type="button"
         disabled={disabled}
-        title="Tap to edit"
+        title="Tap to edit · Long press for options"
         onClick={onEdit}
         onContextMenu={(e) => {
           e.preventDefault()
-          onEdit()
+          if (!disabled) onOpenMenu()
         }}
         className={
           isUser
@@ -105,6 +106,10 @@ export function WorkshopMessageBody({
 
   return (
     <div
+      onContextMenu={(e) => {
+        e.preventDefault()
+        if (!disabled) onOpenMenu()
+      }}
       className={
         isUser
           ? 'max-w-[92%] space-y-2 rounded-2xl bg-anima-gold/15 px-3 py-2.5 ring-1 ring-anima-gold/40'

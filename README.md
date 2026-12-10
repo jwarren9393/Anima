@@ -61,6 +61,7 @@ Start with a rough premise and build an entire setting through conversation with
 - Generate or update a full Lorebook (and run gap audits to catch and fill missing details).
 - Draft and update your cast of characters and your persona.
 - Keep a World Summary (manual or Generate/Update with AI) and an optional per-workshop guidance note.
+- Iterate on workshop replies with single-tap editing, long-press message options (Edit, Copy, Regenerate, Swipe, Rewind, Delete), inline `< 1/N >` swipes, and **Fix last** (saves corrections as a new swipe with a quick before/after diff review).
 - Turn Narrator and Director drafts into clean, one-tap Copy blocks.
 - Launch directly into **Play this world**, with an optional toggle to seed your world summary and opening scene straight into Living Memory from turn one.
 
