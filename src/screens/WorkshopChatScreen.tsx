@@ -40,6 +40,7 @@ import {
 import {
   buildWorkshopStreamContext,
   generateWorkshopWorldSummary,
+  maybeAutoUpdateWorkshopSummary,
 } from '../services/creationCenterAi'
 import {
   estimateWorkshopContext,
@@ -197,6 +198,7 @@ export function WorkshopChatScreen() {
   const [composer, setComposer] = useState(() => readComposerDraft(draftKey))
   const [error, setError] = useState('')
   const [streaming, setStreaming] = useState(false)
+  const [summaryFoldNote, setSummaryFoldNote] = useState('')
   const [showSummary, setShowSummary] = useState(false)
   const [showGuidance, setShowGuidance] = useState(false)
   const [showContextEstimate, setShowContextEstimate] = useState(false)
@@ -309,6 +311,24 @@ export function WorkshopChatScreen() {
     return saved
   }
 
+  const triggerAutoSummary = async (saved: WorldWorkshop) => {
+    try {
+      const res = await maybeAutoUpdateWorkshopSummary({ workshop: saved })
+      if (!res) return
+      const latest = (await workshopService.getById(saved.id)) ?? saved
+      await persist({
+        ...latest,
+        worldSummary: res.worldSummary,
+        worldSummaryUpdatedAtMessageCount:
+          res.worldSummaryUpdatedAtMessageCount,
+      })
+      setSummaryFoldNote('World Summary updated from older turns')
+      window.setTimeout(() => setSummaryFoldNote(''), 3000)
+    } catch {
+      // Quiet background fold — never interrupt the workshop
+    }
+  }
+
   const send = async () => {
     if (!workshop || streaming) return
     const text = applySmartComposerPunctuation(composer.trim())
@@ -357,7 +377,8 @@ export function WorkshopChatScreen() {
           bottomRef.current?.scrollIntoView({ behavior: 'auto' })
         }
       }
-      await persist(next)
+      const saved = await persist(next)
+      void triggerAutoSummary(saved)
     } catch (e) {
       if (e instanceof NanoGptCancelledException) {
         if (next.messages[next.messages.length - 1]?.text.trim()) {
@@ -408,7 +429,8 @@ export function WorkshopChatScreen() {
           bottomRef.current?.scrollIntoView({ behavior: 'auto' })
         }
       }
-      await persist(next)
+      const saved = await persist(next)
+      void triggerAutoSummary(saved)
     } catch (e) {
       const rollback = rollbackEmptyAssistant(next)
       if (e instanceof NanoGptCancelledException) {
@@ -590,7 +612,8 @@ export function WorkshopChatScreen() {
         next = { ...next, messages }
         setWorkshop(next)
       }
-      await persist(next)
+      const saved = await persist(next)
+      void triggerAutoSummary(saved)
     } catch (e) {
       if (!(e instanceof NanoGptCancelledException)) {
         setError(e instanceof Error ? e.message : 'Continue failed')
@@ -1744,6 +1767,8 @@ export function WorkshopChatScreen() {
             <p className="text-xs text-anima-muted">
               Generating… tap Stop to keep the partial reply
             </p>
+          ) : summaryFoldNote ? (
+            <p className="text-xs text-anima-gold">{summaryFoldNote}</p>
           ) : (
             <span />
           )}

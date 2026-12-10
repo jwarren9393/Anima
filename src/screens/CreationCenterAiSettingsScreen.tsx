@@ -265,6 +265,12 @@ export function CreationCenterAiSettingsScreen() {
         checked={settings.injectWorldSummary}
         onChange={(v) => patch({ injectWorldSummary: v })}
       />
+      <SettingsToggle
+        label="Auto-update World Summary on overflow"
+        subtitle="When older messages fall outside the history budget, automatically fold them into World Summary in the background."
+        checked={settings.autoUpdateWorldSummary}
+        onChange={(v) => patch({ autoUpdateWorldSummary: v })}
+      />
 
       <h2 className="text-sm font-semibold text-anima-text">Workshop guidance</h2>
       <p className="text-xs leading-relaxed text-anima-muted">

@@ -5,6 +5,7 @@ import { BACKUP_PREFERENCE_KEYS } from './db/schema'
 import { CREATION_CENTER_REPLY_PRESETS } from './models/animaPresets'
 import { emptyWorkshop, workshopCollaboratorSystemPrompt } from './models/workshop'
 import {
+  maybeAutoUpdateWorkshopSummary,
   replyLengthGuidanceFor,
   trimWorkshopHistoryMessages,
 } from './services/creationCenterAi'
@@ -75,6 +76,7 @@ describe('Creation Center AI settings', () => {
       'creation_center_presence_penalty',
       'creation_center_context_token_budget',
       'creation_center_inject_world_summary',
+      'creation_center_auto_update_world_summary',
       'creation_center_reply_length',
     ]
     for (const key of keys) {
@@ -125,5 +127,49 @@ describe('Creation Center prompt + history helpers', () => {
     expect(trimmed.length).toBeGreaterThan(0)
     expect(trimmed.length).toBeLessThan(messages.length)
     expect(trimmed[trimmed.length - 1]?.content).toBe(messages[19]!.text)
+  })
+
+  it('auto-folds newly dropped messages into World Summary when over budget', async () => {
+    const ws = emptyWorkshop('Iron Docks')
+    ws.messages = Array.from({ length: 12 }, (_, i) => ({
+      id: `m${i}`,
+      role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+      text: `Turn ${i}: ` + 'x'.repeat(400),
+    }))
+    await settingsService.setModel('main/chat-model')
+    let capturedPrompt = ''
+    const res = await maybeAutoUpdateWorkshopSummary({
+      workshop: ws,
+      settings: {
+        ...DEFAULT_CREATION_CENTER_AI,
+        historyTokenBudget: 512,
+        autoUpdateWorldSummary: true,
+      },
+      complete: async ({ messages }) => {
+        capturedPrompt = messages[1]?.content ?? ''
+        return 'Folded iron docks summary.'
+      },
+    })
+    expect(res).not.toBeNull()
+    expect(res!.worldSummary).toBe('Folded iron docks summary.')
+    expect(res!.worldSummaryUpdatedAtMessageCount).toBeGreaterThan(0)
+    expect(capturedPrompt).toContain('Turn 0:')
+
+    // Re-running with no additional dropped messages is a no-op.
+    const second = await maybeAutoUpdateWorkshopSummary({
+      workshop: {
+        ...ws,
+        worldSummary: res!.worldSummary,
+        worldSummaryUpdatedAtMessageCount:
+          res!.worldSummaryUpdatedAtMessageCount,
+      },
+      settings: {
+        ...DEFAULT_CREATION_CENTER_AI,
+        historyTokenBudget: 512,
+        autoUpdateWorldSummary: true,
+      },
+      complete: async () => 'Should not run',
+    })
+    expect(second).toBeNull()
   })
 })

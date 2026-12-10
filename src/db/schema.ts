@@ -64,6 +64,7 @@ export const BACKUP_PREFERENCE_KEYS = [
   'creation_center_presence_penalty',
   'creation_center_context_token_budget',
   'creation_center_inject_world_summary',
+  'creation_center_auto_update_world_summary',
   'creation_center_reply_length',
   'global_chat_system_prompt',
   'global_chat_post_history',

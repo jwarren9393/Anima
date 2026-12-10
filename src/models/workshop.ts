@@ -69,6 +69,7 @@ export type WorldWorkshop = {
   pinned?: boolean
   includeLinkedLorebookInPrompt?: boolean
   lorebookUpdatedAtMessageCount?: number
+  worldSummaryUpdatedAtMessageCount?: number
   chatKit: WorkshopChatKit
 }
 
@@ -88,6 +89,7 @@ export function emptyWorkshop(title = 'New workshop'): WorldWorkshop {
     pinned: false,
     includeLinkedLorebookInPrompt: false,
     lorebookUpdatedAtMessageCount: 0,
+    worldSummaryUpdatedAtMessageCount: 0,
     chatKit: emptyChatKit(),
   }
 }
@@ -114,6 +116,11 @@ export function workshopFromJson(json: Record<string, unknown>): WorldWorkshop {
     typeof countRaw === 'number' && Number.isFinite(countRaw)
       ? Math.max(0, Math.round(countRaw))
       : Number.parseInt(String(countRaw ?? '0'), 10) || 0
+  const summaryCountRaw = json.worldSummaryUpdatedAtMessageCount
+  const summaryCount =
+    typeof summaryCountRaw === 'number' && Number.isFinite(summaryCountRaw)
+      ? Math.max(0, Math.round(summaryCountRaw))
+      : Number.parseInt(String(summaryCountRaw ?? '0'), 10) || 0
   return {
     id: id || newWorkshopId(),
     title: String(json.title ?? '').trim() || 'New workshop',
@@ -129,6 +136,7 @@ export function workshopFromJson(json: Record<string, unknown>): WorldWorkshop {
     pinned: json.pinned === true,
     includeLinkedLorebookInPrompt: json.includeLinkedLorebookInPrompt === true,
     lorebookUpdatedAtMessageCount: loreCount,
+    worldSummaryUpdatedAtMessageCount: summaryCount,
     chatKit: chatKitFromJson(json.chatKit),
   }
 }
@@ -159,6 +167,10 @@ export function workshopToJson(
   }
   if ((workshop.lorebookUpdatedAtMessageCount ?? 0) > 0) {
     out.lorebookUpdatedAtMessageCount = workshop.lorebookUpdatedAtMessageCount
+  }
+  if ((workshop.worldSummaryUpdatedAtMessageCount ?? 0) > 0) {
+    out.worldSummaryUpdatedAtMessageCount =
+      workshop.worldSummaryUpdatedAtMessageCount
   }
   const kitJson = chatKitToJson(workshop.chatKit ?? emptyChatKit())
   if (Object.keys(kitJson).length) out.chatKit = kitJson

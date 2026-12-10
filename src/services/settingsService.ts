@@ -103,6 +103,7 @@ const KEYS = {
   ccPresencePenalty: 'creation_center_presence_penalty',
   ccHistoryBudget: 'creation_center_context_token_budget',
   ccInjectWorldSummary: 'creation_center_inject_world_summary',
+  ccAutoUpdateWorldSummary: 'creation_center_auto_update_world_summary',
   ccReplyLength: 'creation_center_reply_length',
 } as const
 
@@ -118,6 +119,7 @@ export type CreationCenterAiSettings = {
   presencePenalty: number
   historyTokenBudget: number
   injectWorldSummary: boolean
+  autoUpdateWorldSummary: boolean
   replyLength: CreationCenterReplyLength
 }
 
@@ -131,6 +133,7 @@ export const DEFAULT_CREATION_CENTER_AI: CreationCenterAiSettings = {
   presencePenalty: 0,
   historyTokenBudget: 4096,
   injectWorldSummary: true,
+  autoUpdateWorldSummary: true,
   replyLength: 'normal',
 }
 
@@ -476,6 +479,7 @@ export class SettingsService {
         DEFAULT_CREATION_CENTER_AI.historyTokenBudget,
     )
     const injectRaw = await read(KEYS.ccInjectWorldSummary)
+    const autoSummaryRaw = await read(KEYS.ccAutoUpdateWorldSummary)
     const replyRaw = (await read(KEYS.ccReplyLength))?.trim()
     const replyLength: CreationCenterReplyLength =
       replyRaw === 'short' || replyRaw === 'long' || replyRaw === 'normal'
@@ -508,6 +512,10 @@ export class SettingsService {
         injectRaw == null
           ? DEFAULT_CREATION_CENTER_AI.injectWorldSummary
           : injectRaw === 'true',
+      autoUpdateWorldSummary:
+        autoSummaryRaw == null
+          ? DEFAULT_CREATION_CENTER_AI.autoUpdateWorldSummary
+          : autoSummaryRaw === 'true',
       replyLength,
     }
   }
@@ -529,6 +537,10 @@ export class SettingsService {
     await write(
       KEYS.ccInjectWorldSummary,
       settings.injectWorldSummary ? 'true' : 'false',
+    )
+    await write(
+      KEYS.ccAutoUpdateWorldSummary,
+      settings.autoUpdateWorldSummary ? 'true' : 'false',
     )
     await write(KEYS.ccReplyLength, settings.replyLength)
   }

@@ -58,7 +58,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 **Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.6 polish complete**. App product version **1.5.6**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Fixed Creation Center World Summary / Guidance modal cutoff (`fillHeight` + `flexBody` + `StaticModalTextarea`), added persistent composer drafts across navigation (`composerDraft`), added sticky-header `Saved` confirmations across Settings screens, added Context Estimate + live token total badge in Creation Center (plus expanded Chat Context Estimate with next-reply & total-chat tokens), and fixed nested Back navigation (`returnStack` + `replace: true` via `settingsNav`).
+**Last agent action:** Added Creation Center auto-update World Summary on overflow (`autoUpdateWorldSummary` in Creation Center AI settings + `maybeAutoUpdateWorkshopSummary` + `worldSummaryUpdatedAtMessageCount` cursor) so older turns falling outside `historyTokenBudget` are quietly folded into World Summary.
 
 ### Active focus
 
@@ -78,7 +78,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Auto-grow textareas** — composers and shared `TextArea` still grow while typing (cap then scroll); height only updates when size actually changes
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
 - **Creation Center** — worldbuilder-first AI collaborator (architecture, factions, locations, systems, character foundations over unsolicited plot arcs); lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit, long-press for options (Edit, Copy, Regenerate, Swipe/New swipe, Rewind, Delete) + inline `< 1/N >` swipe bar; Narrator/Director (and Option dumps) render as separate **Copy** blocks
-- **Creation Center AI (1.5.3)** — dedicated profile at `/settings/creation-center/ai` (full mobile page scroll fixed; inherit main model, sampling, Short/Normal/Long, context budget, inject World Summary); workshop ⋮ → Workshop guidance… + Generate/Update World Summary; gear from CC list / workshop
+- **Creation Center AI (1.5.3)** — dedicated profile at `/settings/creation-center/ai` (full mobile page scroll fixed; inherit main model, sampling, Short/Normal/Long, context budget, inject World Summary, auto-update World Summary on overflow); workshop ⋮ → Workshop guidance… + Generate/Update World Summary; gear from CC list / workshop
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 - **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply + per-chat RP style; solo↔group bucket move
