@@ -2096,7 +2096,6 @@ export function ChatScreen() {
           <StaticModalTextarea
             value={editDraft}
             onChange={(e) => setEditDraft(e.target.value)}
-            autoFocus
           />
         </SharedModalSheet>
       ) : null}

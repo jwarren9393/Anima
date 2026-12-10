@@ -1921,7 +1921,6 @@ export function WorkshopChatScreen() {
             onChange={(e) =>
               setMessageMenu({ ...messageMenu, draft: e.target.value })
             }
-            autoFocus
             className="bg-anima-bg"
           />
         </SharedModalSheet>
