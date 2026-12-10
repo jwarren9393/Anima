@@ -2,8 +2,61 @@
 
 import {
   DEFAULT_GUIDANCE_NOTE,
+  type CreationCenterReplyLength,
   type SamplingSettings,
 } from '../services/settingsService'
+
+/** Short / Normal / Long — token ceiling + prompt guidance for Creation Center. */
+export type CreationCenterReplyPreset = {
+  id: CreationCenterReplyLength
+  name: string
+  description: string
+  maxTokens: number
+  promptGuidance: string
+  temperature: number
+  topP: number
+  frequencyPenalty: number
+  presencePenalty: number
+}
+
+export const CREATION_CENTER_REPLY_PRESETS: CreationCenterReplyPreset[] = [
+  {
+    id: 'short',
+    name: 'Short',
+    description: 'Brief deltas — a few bullets or short paragraphs.',
+    maxTokens: 350,
+    promptGuidance:
+      'Keep replies brief: prefer short bullet deltas or a few compact paragraphs. Avoid long dumps unless the user asks for a full rewrite.',
+    temperature: 0.8,
+    topP: 0.95,
+    frequencyPenalty: 0.1,
+    presencePenalty: 0,
+  },
+  {
+    id: 'normal',
+    name: 'Normal',
+    description: 'Balanced brainstorming length for most workshops.',
+    maxTokens: 700,
+    promptGuidance:
+      'Use a balanced reply length: enough detail to move the world forward without reprinting huge recaps every turn.',
+    temperature: 0.8,
+    topP: 0.95,
+    frequencyPenalty: 0,
+    presencePenalty: 0,
+  },
+  {
+    id: 'long',
+    name: 'Long',
+    description: 'Room for richer world dumps and scene drafts.',
+    maxTokens: 1200,
+    promptGuidance:
+      'You may write longer, detailed prose when exploring the world, drafting Narrator/Director cards, or doing a full rewrite the user asked for.',
+    temperature: 0.85,
+    topP: 0.95,
+    frequencyPenalty: 0.15,
+    presencePenalty: 0.1,
+  },
+]
 
 export type TextPreset = {
   id: string

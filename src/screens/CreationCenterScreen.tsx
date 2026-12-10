@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Settings } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { SettingsBackLink } from '../components/SettingsBackLink'
-import { useNavigate } from 'react-router-dom'
+import { UiIcon } from '../components/UiIcon'
 import { archiveService } from '../services/archiveService'
 import {
   workshopService,
@@ -67,6 +69,15 @@ export function CreationCenterScreen() {
         <h1 className="flex-1 text-xl font-semibold text-anima-text">
           Creation Center
         </h1>
+        <Link
+          to="/settings/creation-center/ai"
+          state={{ returnTo: '/settings/creation-center' }}
+          className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+          aria-label="Creation Center AI settings"
+          title="Creation Center AI"
+        >
+          <UiIcon icon={Settings} size={18} />
+        </Link>
         <button
           type="button"
           disabled={busy}

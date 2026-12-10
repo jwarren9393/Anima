@@ -55,14 +55,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Owner fixes Phases 1–2 done** (mobile sheets + Living Memory fold resilience). App product version **1.5.2**. Living Memory eng Phases 0–6 remain complete.
+**Phase:** **Owner fixes Phases 1–3 complete** (mobile sheets + Living Memory fold resilience + Creation Center AI settings). App product version **1.5.3**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Phase 2 — forgiving Pass 2 normalize + one silent repair retry; plain-English fold errors + Memory Card detail; manual Retry shows Retrying… / Updated / Still failed; Pass 1/2 labels + overflow menu fix.
+**Last agent action:** Phase 3 — dedicated Creation Center AI settings (`/settings/creation-center/ai`): CC model/sampling/reply-length/context/inject-summary; workshop guidance editor; Generate World Summary; collaborator copy fix.
 
 ### Active focus
 
-**Next (owner go-ahead):** Phase 3 — dedicated Creation Center AI settings. Living Memory eng Phases 0–6 remain done — see [`docs/memory-system.md`](docs/memory-system.md).
+**Next:** Owner-driven product polish. Living Memory eng Phases 0–6 and owner fixes 1–3 are done — see [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -77,6 +77,7 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Auto-grow textareas** — composers and shared `TextArea` still grow while typing (cap then scroll); height only updates when size actually changes
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
 - **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
+- **Creation Center AI (1.5.3)** — dedicated profile at `/settings/creation-center/ai` (inherit main model, sampling, Short/Normal/Long, context budget, inject World Summary); workshop ⋮ → Workshop guidance… + Generate/Update World Summary; gear from CC list / workshop
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 - **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply + per-chat RP style; solo↔group bucket move
@@ -128,8 +129,8 @@ src/
   db/           Dexie schema + trash table + change hooks (local-edit signals; sync itself is manual)
   sync/         Cloud sync (manual Pull/Push overwrite; includes trash; excludes images + font size)
   models/       chat (+ memoryV2 + rpStyle overrides), memorySummary (legacy), …
-  screens/      Workshop + library editors + ArchiveScreen + MemorySettingsScreen
-  services/     archiveService, worldWorkshopBuilder, characterCardCodec,
+  screens/      Workshop + CreationCenterAiSettingsScreen + library editors + ArchiveScreen + MemorySettingsScreen
+  services/     archiveService, creationCenterAi, worldWorkshopBuilder, characterCardCodec,
                 chatTurnService, presenceService, chatContextService (legacy memory),
                 memoryCursor (incl. sync divider resolve), memoryMigrationService,
                 memoryExtractService, memoryCurateService,
@@ -151,5 +152,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Phases 1–2 of the owner fixes track are **done**. Wait for owner go-ahead on Phase 3 (Creation Center AI settings).
+1. Owner fixes Phases 1–3 are **done**. Prefer further owner-driven polish next.
 2. Continue product work in **this** folder only (legacy Flutter is archived as `Legacy-Anima`).

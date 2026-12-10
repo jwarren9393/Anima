@@ -55,10 +55,11 @@ Instead of stuffing a giant, fragile summary blob into your prompt and hoping fo
 
 ### Creation Center (Workshops)
 
-Start with a rough premise and build an entire setting through conversation. From a workshop, Anima can:
+Start with a rough premise and build an entire setting through conversation. Creation Center has its own AI profile (Settings → Creation Center AI) — model, sampling, Short/Normal/Long replies, and a context budget separate from main chat. From a workshop, Anima can:
 
 - Generate or update a full Lorebook (and run gap audits to catch and fill missing details).
 - Draft and update your cast of characters and your persona.
+- Keep a World Summary (manual or Generate/Update with AI) and an optional per-workshop guidance note.
 - Turn Narrator and Director drafts into clean, one-tap Copy blocks.
 - Launch directly into **Play this world**, with an optional toggle to seed your world summary and opening scene straight into Living Memory from turn one.
 
@@ -118,7 +119,7 @@ Open your local or deployed Anima URL in Chrome, Edge, or Safari and click Insta
 | Routing & Icons | React Router 7, Lucide React |
 | Offline & Storage | Vite PWA (Workbox), Dexie 4 (IndexedDB) |
 | Hosting & Sync (Optional) | Cloudflare Workers + R2 |
-| Testing | Vitest 5 (`npm test` — 261 tests) |
+| Testing | Vitest 5 (`npm test` — 267 tests) |
 
 ### CLI Commands
 

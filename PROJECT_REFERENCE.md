@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-09 · **Version:** 1.5.2 · **Tests:** 261 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Owner fixes Phases 1–2 done; Phase 3 (CC settings) pending
+**Last updated:** 2026-12-09 · **Version:** 1.5.3 · **Tests:** 267 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Owner fixes Phases 1–3 complete
 
 ---
 
@@ -273,6 +273,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings/lore` | World Info hub (scan depth / budget / recursive) |
 | `/settings/lore/books` · `/settings/lore/:id` | Global lorebooks list + entry editor (wands) |
 | `/settings/creation-center` · `…/:workshopId` | Workshop list + brainstorm + Fix last |
+| `/settings/creation-center/ai` | Creation Center AI profile (model, sampling, reply length, context, inject summary) |
 | `/settings/sampling` | Generation parameters (presets, context; Memory engine link) |
 | `/settings/memory` | Living Memory engine (model, cadence, budgets, presets, joiners) |
 | `/settings/global-prompts` | Global system + post-history prompts |
@@ -286,7 +287,7 @@ Chat chrome: voice row above composer; You long-press → Impersonate / My line�
 
 **Sheets / modals (1.5.1):** Almost all popups use `SharedModalSheet` (portal to `document.body`, ref-counted `modalLayer` body scroll lock + `#root` inert, `visualViewport` positioning, `overscroll-behavior: contain`). Chat + workshop **Edit Message** use `StaticModalTextarea` (flex fill + internal scroll — no AutoGrow). Composers keep softened `AutoGrowTextarea`. Viewport meta includes `interactive-widget=resizes-content`. Avatar fullscreen stays its own overlay.
 
-Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `workshopCollaboratorSystemPrompt` + `NanoGptService.streamCompletion`. Workshop replies parse fenced / labeled Narrator·Director cards (and Option dumps) into `WorkshopMessageBody` copy blocks. Browse models: expandable descriptions + Copy model id.
+Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `creationCenterAi.buildWorkshopStreamContext` → CC AI profile + `workshopCollaboratorSystemPrompt` (+ optional World Summary inject / reply-length guidance / per-workshop `workshopGuidanceNote`) + `NanoGptService.streamCompletion`. Workshop replies parse fenced / labeled Narrator·Director cards (and Option dumps) into `WorkshopMessageBody` copy blocks. Browse models: expandable descriptions + Copy model id.
 
 ---
 
@@ -311,7 +312,7 @@ Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayServi
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 261 tests
+npm test          # Vitest — 267 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
@@ -332,7 +333,7 @@ npm run preview   # production build preview (+ proxy)
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX. Owner fixes Phase 3 (Creation Center AI settings) pending go-ahead. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX; **1.5.3** dedicated Creation Center AI settings. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 

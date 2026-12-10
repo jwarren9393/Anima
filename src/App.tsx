@@ -15,6 +15,7 @@ import { PersonaEditScreen } from './screens/PersonaEditScreen'
 import { LorebooksScreen } from './screens/LorebooksScreen'
 import { LorebookEditScreen } from './screens/LorebookEditScreen'
 import { CreationCenterScreen } from './screens/CreationCenterScreen'
+import { CreationCenterAiSettingsScreen } from './screens/CreationCenterAiSettingsScreen'
 import { WorkshopChatScreen } from './screens/WorkshopChatScreen'
 import { SamplingSettingsScreen } from './screens/SamplingSettingsScreen'
 import { GlobalChatPromptsScreen } from './screens/GlobalChatPromptsScreen'
@@ -58,6 +59,10 @@ export default function App() {
           <Route
             path="settings/creation-center"
             element={<CreationCenterScreen />}
+          />
+          <Route
+            path="settings/creation-center/ai"
+            element={<CreationCenterAiSettingsScreen />}
           />
           <Route
             path="settings/creation-center/:workshopId"

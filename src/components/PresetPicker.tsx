@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { SharedModalSheet } from './SharedModalSheet'
 import { UiIcon } from './UiIcon'
@@ -85,12 +85,16 @@ export function SettingsField({
   onChange,
   help,
   placeholder,
+  disabled,
+  inputMode,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   help?: string
   placeholder?: string
+  disabled?: boolean
+  inputMode?: HTMLAttributes<HTMLInputElement>['inputMode']
 }) {
   return (
     <div className="space-y-1.5">
@@ -101,8 +105,10 @@ export function SettingsField({
         type="text"
         value={value}
         placeholder={placeholder}
+        disabled={disabled}
+        inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-anima-gold/35 bg-anima-bg px-3 py-2.5 text-sm text-anima-text outline-none focus:border-anima-gold"
+        className="w-full rounded-xl border border-anima-gold/35 bg-anima-bg px-3 py-2.5 text-sm text-anima-text outline-none focus:border-anima-gold disabled:opacity-50"
       />
       {help ? (
         <p className="text-xs leading-relaxed text-anima-muted">{help}</p>

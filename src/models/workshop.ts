@@ -165,17 +165,30 @@ export function workshopToJson(
   return out
 }
 
+export type WorkshopCollaboratorPromptOptions = {
+  /** When false, omit WORLD SUMMARY even if the workshop has one. Default true. */
+  injectWorldSummary?: boolean
+  /** Extra reply-length guidance from Creation Center AI settings. */
+  replyLengthGuidance?: string
+}
+
 /** Short collaborator system prompt (Flutter WorldWorkshopBuilder core). */
 export function workshopCollaboratorSystemPrompt(
   workshop: WorldWorkshop,
+  options: WorkshopCollaboratorPromptOptions = {},
 ): string {
-  const summary = workshop.worldSummary?.trim() ?? ''
+  const injectSummary = options.injectWorldSummary !== false
+  const summary = injectSummary ? (workshop.worldSummary?.trim() ?? '') : ''
   const summaryBlock = summary
     ? `\nWORLD SUMMARY (read-only context the app keeps for you):\n${summary}\n`
     : ''
   const guidance = workshop.workshopGuidanceNote?.trim() ?? ''
   const guidanceBlock = guidance
     ? `\nExtra guidance from the user for this workshop:\n${guidance}\n`
+    : ''
+  const replyGuidance = options.replyLengthGuidance?.trim() ?? ''
+  const replyBlock = replyGuidance
+    ? `\nREPLY LENGTH:\n${replyGuidance}\n`
     : ''
 
   return `You are Anima's Creation Center collaborator — a brainstorming partner inside a
@@ -220,5 +233,5 @@ The director command prose.
 CONVERSATION STYLE:
 - Prefer bullet deltas over walls of prose after the first big dump.
 - Do NOT end with faux menu choices like "A) … B) …" as if typing a letter runs the app.
-${summaryBlock}${guidanceBlock}`
+${summaryBlock}${guidanceBlock}${replyBlock}`
 }

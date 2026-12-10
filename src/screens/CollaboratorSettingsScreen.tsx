@@ -86,9 +86,10 @@ export function CollaboratorSettingsScreen() {
       </h2>
       <p className="text-xs leading-relaxed text-anima-muted">
         Sent with per-field sparkle wands on character, persona, and World Info
-        editors — one field at a time, not full card builds. Also steers Creation
-        Center brainstorming chat. Full character and persona JSON builds use
-        Settings → Character &amp; persona builds.
+        editors — one field at a time, not full card builds. Creation Center
+        brainstorming uses Settings → Creation Center AI (and each workshop&apos;s
+        own guidance note). Full character and persona JSON builds use Settings →
+        Character &amp; persona builds.
       </p>
       <PresetButton
         label="Guidance presets"
@@ -175,7 +176,8 @@ export function CollaboratorSettingsScreen() {
 
       <p className="text-xs text-anima-muted">
         Wand, Paths, and Narrator use your main chat model and generation
-        parameters from Settings → Generation parameters.
+        parameters from Settings → Generation parameters. Workshop brainstorming
+        is configured under Settings → Creation Center AI.
       </p>
 
       {presetOpen ? (

@@ -94,7 +94,45 @@ const KEYS = {
   buildTopP: 'character_build_top_p',
   buildPromptNote: 'character_build_prompt_note',
   buildPersonaPromptNote: 'character_build_persona_prompt_note',
+  ccUseMain: 'creation_center_use_main_model',
+  ccModelId: 'creation_center_model_id',
+  ccTemperature: 'creation_center_temperature',
+  ccTopP: 'creation_center_top_p',
+  ccMaxTokens: 'creation_center_max_tokens',
+  ccFrequencyPenalty: 'creation_center_frequency_penalty',
+  ccPresencePenalty: 'creation_center_presence_penalty',
+  ccHistoryBudget: 'creation_center_context_token_budget',
+  ccInjectWorldSummary: 'creation_center_inject_world_summary',
+  ccReplyLength: 'creation_center_reply_length',
 } as const
+
+export type CreationCenterReplyLength = 'short' | 'normal' | 'long'
+
+export type CreationCenterAiSettings = {
+  useMainChatModel: boolean
+  modelId: string
+  temperature: number
+  topP: number
+  maxTokens: number | null
+  frequencyPenalty: number
+  presencePenalty: number
+  historyTokenBudget: number
+  injectWorldSummary: boolean
+  replyLength: CreationCenterReplyLength
+}
+
+export const DEFAULT_CREATION_CENTER_AI: CreationCenterAiSettings = {
+  useMainChatModel: true,
+  modelId: '',
+  temperature: 0.8,
+  topP: 0.95,
+  maxTokens: 700,
+  frequencyPenalty: 0,
+  presencePenalty: 0,
+  historyTokenBudget: 4096,
+  injectWorldSummary: true,
+  replyLength: 'normal',
+}
 
 export type CollaboratorSettings = {
   guidanceNote: string
@@ -413,6 +451,106 @@ export class SettingsService {
         ? null
         : persona,
     )
+  }
+
+  async getCreationCenterAiSettings(): Promise<CreationCenterAiSettings> {
+    const useMainRaw = await read(KEYS.ccUseMain)
+    const temp = Number(
+      (await read(KEYS.ccTemperature)) ??
+        DEFAULT_CREATION_CENTER_AI.temperature,
+    )
+    const topP = Number(
+      (await read(KEYS.ccTopP)) ?? DEFAULT_CREATION_CENTER_AI.topP,
+    )
+    const maxRaw = await read(KEYS.ccMaxTokens)
+    const freq = Number(
+      (await read(KEYS.ccFrequencyPenalty)) ??
+        DEFAULT_CREATION_CENTER_AI.frequencyPenalty,
+    )
+    const presence = Number(
+      (await read(KEYS.ccPresencePenalty)) ??
+        DEFAULT_CREATION_CENTER_AI.presencePenalty,
+    )
+    const budget = Number(
+      (await read(KEYS.ccHistoryBudget)) ??
+        DEFAULT_CREATION_CENTER_AI.historyTokenBudget,
+    )
+    const injectRaw = await read(KEYS.ccInjectWorldSummary)
+    const replyRaw = (await read(KEYS.ccReplyLength))?.trim()
+    const replyLength: CreationCenterReplyLength =
+      replyRaw === 'short' || replyRaw === 'long' || replyRaw === 'normal'
+        ? replyRaw
+        : DEFAULT_CREATION_CENTER_AI.replyLength
+    return {
+      useMainChatModel:
+        useMainRaw == null
+          ? DEFAULT_CREATION_CENTER_AI.useMainChatModel
+          : useMainRaw === 'true',
+      modelId: (await read(KEYS.ccModelId))?.trim() || '',
+      temperature: Number.isFinite(temp)
+        ? temp
+        : DEFAULT_CREATION_CENTER_AI.temperature,
+      topP: Number.isFinite(topP) ? topP : DEFAULT_CREATION_CENTER_AI.topP,
+      maxTokens:
+        maxRaw == null || maxRaw === ''
+          ? DEFAULT_CREATION_CENTER_AI.maxTokens
+          : Math.max(64, Math.round(Number(maxRaw)) || 700),
+      frequencyPenalty: Number.isFinite(freq)
+        ? freq
+        : DEFAULT_CREATION_CENTER_AI.frequencyPenalty,
+      presencePenalty: Number.isFinite(presence)
+        ? presence
+        : DEFAULT_CREATION_CENTER_AI.presencePenalty,
+      historyTokenBudget: Number.isFinite(budget)
+        ? Math.max(512, Math.round(budget))
+        : DEFAULT_CREATION_CENTER_AI.historyTokenBudget,
+      injectWorldSummary:
+        injectRaw == null
+          ? DEFAULT_CREATION_CENTER_AI.injectWorldSummary
+          : injectRaw === 'true',
+      replyLength,
+    }
+  }
+
+  async saveCreationCenterAiSettings(
+    settings: CreationCenterAiSettings,
+  ): Promise<void> {
+    await write(KEYS.ccUseMain, settings.useMainChatModel ? 'true' : 'false')
+    await write(KEYS.ccModelId, settings.modelId.trim() || null)
+    await write(KEYS.ccTemperature, String(settings.temperature))
+    await write(KEYS.ccTopP, String(settings.topP))
+    await write(
+      KEYS.ccMaxTokens,
+      settings.maxTokens == null ? null : String(settings.maxTokens),
+    )
+    await write(KEYS.ccFrequencyPenalty, String(settings.frequencyPenalty))
+    await write(KEYS.ccPresencePenalty, String(settings.presencePenalty))
+    await write(KEYS.ccHistoryBudget, String(settings.historyTokenBudget))
+    await write(
+      KEYS.ccInjectWorldSummary,
+      settings.injectWorldSummary ? 'true' : 'false',
+    )
+    await write(KEYS.ccReplyLength, settings.replyLength)
+  }
+
+  /** Resolve model + sampling for Creation Center brainstorm turns. */
+  async resolveCreationCenterRun(
+    settings?: CreationCenterAiSettings,
+  ): Promise<{ model: string; sampling: SamplingSettings }> {
+    const cc = settings ?? (await this.getCreationCenterAiSettings())
+    const main = await this.getModel()
+    const model =
+      !cc.useMainChatModel && cc.modelId.trim() ? cc.modelId.trim() : main
+    return {
+      model,
+      sampling: {
+        temperature: cc.temperature,
+        topP: cc.topP,
+        maxTokens: cc.maxTokens ?? undefined,
+        frequencyPenalty: cc.frequencyPenalty,
+        presencePenalty: cc.presencePenalty,
+      },
+    }
   }
 
   async getSampling(): Promise<SamplingSettings> {

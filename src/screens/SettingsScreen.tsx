@@ -78,6 +78,7 @@ export function SettingsScreen() {
           state={navState}
           icon={<UiIcon icon={Globe} />}
           title="Creation Center"
+          subtitle="Workshop list"
         />
       </SettingsSection>
 
@@ -95,11 +96,18 @@ export function SettingsScreen() {
           title="Global chat prompts"
         />
         <SettingsTile
+          to="/settings/creation-center/ai"
+          state={navState}
+          icon={<UiIcon icon={Sparkles} />}
+          title="Creation Center AI"
+          subtitle="Workshop model, sampling, reply length, World Summary inject"
+        />
+        <SettingsTile
           to="/settings/collaborator"
           state={navState}
           icon={<UiIcon icon={Sparkles} />}
           title="AI collaborator"
-          subtitle="Field wands, Creation Center chat, Paths, Narrator"
+          subtitle="Field wands, Paths, Narrator"
         />
         <SettingsTile
           to="/settings/character-builds"

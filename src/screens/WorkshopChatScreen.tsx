@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, MoreVertical, Play } from 'lucide-react'
+import { ArrowLeft, MoreVertical, Play, Settings } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
@@ -23,10 +23,13 @@ import type { Lorebook, LorebookEntry } from '../models/lorebook'
 import type { Persona } from '../models/persona'
 import {
   emptyChatKit,
-  workshopCollaboratorSystemPrompt,
   type WorkshopChatKit,
   type WorldWorkshop,
 } from '../models/workshop'
+import {
+  buildWorkshopStreamContext,
+  generateWorkshopWorldSummary,
+} from '../services/creationCenterAi'
 import {
   compareCharacterFields,
   comparePersonaFields,
@@ -145,6 +148,7 @@ export function WorkshopChatScreen() {
   const [error, setError] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
+  const [showGuidance, setShowGuidance] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [messageMenu, setMessageMenu] = useState<{
     index: number
@@ -248,23 +252,15 @@ export function WorkshopChatScreen() {
     setStreaming(true)
 
     try {
-      const model = await settingsService.getModel()
-      const sampling = await settingsService.getSampling()
-      const system = workshopCollaboratorSystemPrompt(next)
-      const history = next.messages
-        .slice(0, -1)
-        .filter((m) => isUser(m) || isAssistant(m))
-        .map((m) => ({
-          role: isUser(m) ? 'user' : 'assistant',
-          content: messageDisplayText(m),
-        }))
-        .filter((m) => m.content.trim())
+      const ctx = await buildWorkshopStreamContext(next, {
+        dropTrailingEmptyAssistant: true,
+      })
 
       let assembled = ''
       for await (const chunk of nanoGptService.streamCompletion({
-        model,
-        sampling,
-        messages: [{ role: 'system', content: system }, ...history],
+        model: ctx.model,
+        sampling: ctx.sampling,
+        messages: [{ role: 'system', content: ctx.system }, ...ctx.history],
       })) {
         assembled += chunk
         const messages = next.messages.slice()
@@ -307,23 +303,15 @@ export function WorkshopChatScreen() {
     setError('')
     stickRef.current = true
     try {
-      const model = await settingsService.getModel()
-      const sampling = await settingsService.getSampling()
-      const system = workshopCollaboratorSystemPrompt(next)
-      const history = next.messages
-        .slice(0, -1)
-        .filter((m) => isUser(m) || isAssistant(m))
-        .map((m) => ({
-          role: isUser(m) ? 'user' : 'assistant',
-          content: messageDisplayText(m),
-        }))
-        .filter((m) => m.content.trim())
+      const ctx = await buildWorkshopStreamContext(next, {
+        dropTrailingEmptyAssistant: true,
+      })
 
       let assembled = ''
       for await (const chunk of nanoGptService.streamCompletion({
-        model,
-        sampling,
-        messages: [{ role: 'system', content: system }, ...history],
+        model: ctx.model,
+        sampling: ctx.sampling,
+        messages: [{ role: 'system', content: ctx.system }, ...ctx.history],
       })) {
         assembled += chunk
         const messages = next.messages.slice()
@@ -426,26 +414,21 @@ export function WorkshopChatScreen() {
     setError('')
     stickRef.current = true
     try {
-      const model = await settingsService.getModel()
-      const sampling = await settingsService.getSampling()
-      const system = workshopCollaboratorSystemPrompt(next)
-      const history = next.messages
-        .slice(0, -1)
-        .filter((m) => isUser(m) || isAssistant(m))
-        .map((m) => ({
-          role: isUser(m) ? 'user' : 'assistant',
-          content: messageDisplayText(m),
-        }))
-        .filter((m) => m.content.trim())
-      history.push({
-        role: 'user',
-        content: 'Continue from where you left off. Short delta preferred.',
+      const ctx = await buildWorkshopStreamContext(next, {
+        dropTrailingEmptyAssistant: true,
       })
+      const history = [
+        ...ctx.history,
+        {
+          role: 'user',
+          content: 'Continue from where you left off. Short delta preferred.',
+        },
+      ]
       let assembled = ''
       for await (const chunk of nanoGptService.streamCompletion({
-        model,
-        sampling,
-        messages: [{ role: 'system', content: system }, ...history],
+        model: ctx.model,
+        sampling: ctx.sampling,
+        messages: [{ role: 'system', content: ctx.system }, ...history],
       })) {
         assembled += chunk
         const messages = next.messages.slice()
@@ -492,34 +475,31 @@ export function WorkshopChatScreen() {
     setError('')
     stickRef.current = true
     try {
-      const model = await settingsService.getModel()
-      const sampling = await settingsService.getSampling()
-      const system = workshopCollaboratorSystemPrompt(workshop)
-      const history = workshop.messages
-        .slice(0, lastAssistantIndex)
-        .filter((m) => isUser(m) || isAssistant(m))
-        .map((m) => ({
-          role: isUser(m) ? 'user' : 'assistant',
-          content: messageDisplayText(m),
-        }))
-        .filter((m) => m.content.trim())
-      history.push({
-        role: 'assistant',
-        content: messageDisplayText(target),
+      const prefix = workshop.messages.slice(0, lastAssistantIndex)
+      const ctx = await buildWorkshopStreamContext({
+        ...workshop,
+        messages: prefix,
       })
-      history.push({
-        role: 'user',
-        content:
-          `Apply this correction to your previous reply. Rewrite the whole reply in place — ` +
-          `do not add a new message or preamble. Correction: ${note}`,
-      })
+      const history = [
+        ...ctx.history,
+        {
+          role: 'assistant',
+          content: messageDisplayText(target),
+        },
+        {
+          role: 'user',
+          content:
+            `Apply this correction to your previous reply. Rewrite the whole reply in place — ` +
+            `do not add a new message or preamble. Correction: ${note}`,
+        },
+      ]
 
       let assembled = ''
       let next = workshop
       for await (const chunk of nanoGptService.streamCompletion({
-        model,
-        sampling,
-        messages: [{ role: 'system', content: system }, ...history],
+        model: ctx.model,
+        sampling: ctx.sampling,
+        messages: [{ role: 'system', content: ctx.system }, ...history],
       })) {
         assembled += chunk
         const messages = next.messages.slice()
@@ -1274,6 +1254,17 @@ export function WorkshopChatScreen() {
           >
             Play
           </button>
+          <Link
+            to="/settings/creation-center/ai"
+            state={{
+              returnTo: `/settings/creation-center/${workshop.id}`,
+            }}
+            className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
+            aria-label="Creation Center AI settings"
+            title="Creation Center AI"
+          >
+            <UiIcon icon={Settings} size={18} />
+          </Link>
           <button
             type="button"
             className="rounded-full p-2 text-anima-gold hover:bg-anima-gold/10"
@@ -1295,6 +1286,16 @@ export function WorkshopChatScreen() {
               API &amp; connection
             </Link>
             <Link
+              to="/settings/creation-center/ai"
+              state={{
+                returnTo: `/settings/creation-center/${workshop.id}`,
+              }}
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => setMenuOpen(false)}
+            >
+              Creation Center AI…
+            </Link>
+            <Link
               to="/settings"
               state={{ returnTo: `/settings/creation-center/${workshop.id}` }}
               className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
@@ -1311,6 +1312,16 @@ export function WorkshopChatScreen() {
               }}
             >
               World summary…
+            </button>
+            <button
+              type="button"
+              className="block w-full px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/[0.03]"
+              onClick={() => {
+                setMenuOpen(false)
+                setShowGuidance(true)
+              }}
+            >
+              Workshop guidance…
             </button>
             <button
               type="button"
@@ -1592,9 +1603,21 @@ export function WorkshopChatScreen() {
 
       {showSummary ? (
         <SummarySheet
+          workshop={workshop}
           initial={workshop.worldSummary ?? ''}
           onClose={() => setShowSummary(false)}
           onSave={(v) => void saveSummary(v)}
+        />
+      ) : null}
+
+      {showGuidance ? (
+        <GuidanceSheet
+          initial={workshop.workshopGuidanceNote ?? ''}
+          onClose={() => setShowGuidance(false)}
+          onSave={(v) => {
+            void persist({ ...workshop, workshopGuidanceNote: v })
+            setShowGuidance(false)
+          }}
         />
       ) : null}
 
@@ -1778,6 +1801,85 @@ export function WorkshopChatScreen() {
 }
 
 function SummarySheet({
+  workshop,
+  initial,
+  onClose,
+  onSave,
+}: {
+  workshop: WorldWorkshop
+  initial: string
+  onClose: () => void
+  onSave: (v: string) => void
+}) {
+  const [value, setValue] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+
+  const generate = async () => {
+    setBusy(true)
+    setNote('')
+    try {
+      const next = await generateWorkshopWorldSummary({
+        workshop: { ...workshop, worldSummary: value },
+      })
+      setValue(next)
+      setNote('Generated from recent workshop turns. Review, then Save.')
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not generate summary')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <SharedModalSheet
+      title="World summary"
+      subtitle="Folded context for collaborator turns (when inject is on in Creation Center AI). Keep it short."
+      onClose={busy ? undefined : onClose}
+      size="lg"
+      closeOnBackdrop={!busy}
+      showCloseButton={!busy}
+      footer={
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            className="w-full rounded-xl border border-anima-gold/50 py-2.5 text-sm text-anima-gold disabled:opacity-40"
+            onClick={() => void generate()}
+          >
+            {busy ? 'Generating…' : 'Generate / Update with AI'}
+          </button>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-full px-4 py-2 text-sm text-anima-muted disabled:opacity-40"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-full bg-anima-gold px-4 py-2 text-sm font-semibold text-black disabled:opacity-40"
+              onClick={() => onSave(value)}
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      }
+    >
+      {note ? <p className="mb-2 text-xs text-anima-muted">{note}</p> : null}
+      <FieldBlock>
+        <FieldLabel>Summary</FieldLabel>
+        <TextArea value={value} onChange={setValue} rows={10} minHeight={200} />
+      </FieldBlock>
+    </SharedModalSheet>
+  )
+}
+
+function GuidanceSheet({
   initial,
   onClose,
   onSave,
@@ -1789,8 +1891,8 @@ function SummarySheet({
   const [value, setValue] = useState(initial)
   return (
     <SharedModalSheet
-      title="World summary"
-      subtitle="Folded context sent with every collaborator turn. Keep it short."
+      title="Workshop guidance"
+      subtitle="Extra instructions for this workshop only — steers the Creation Center collaborator (not field wands)."
       onClose={onClose}
       size="lg"
       footer={
@@ -1813,8 +1915,14 @@ function SummarySheet({
       }
     >
       <FieldBlock>
-        <FieldLabel>Summary</FieldLabel>
-        <TextArea value={value} onChange={setValue} rows={10} minHeight={200} />
+        <FieldLabel>Guidance note</FieldLabel>
+        <TextArea
+          value={value}
+          onChange={setValue}
+          rows={8}
+          minHeight={160}
+          placeholder="e.g. Keep it dark fantasy; no romance; focus on politics and trade…"
+        />
       </FieldBlock>
     </SharedModalSheet>
   )
