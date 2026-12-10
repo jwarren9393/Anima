@@ -9,7 +9,7 @@ If you're into solo or group character roleplay, deep worldbuilding, and long-ru
 ## What Makes Anima Different
 
 - **Built for real, long-form campaigns:** Most chat UIs start forgetting plot threads or hallucinating who knows what once a story passes a few dozen messages. Anima has a dedicated Living Memory engine designed for 400+ message group stories, with strict knowledge boundaries so secrets actually stay secret.
-- **Playable on a phone without feeling stripped down:** Designed for one-handed use with cast chips, long-press steering shortcuts, clean drawers, and a calm, book-like reading experience.
+- **Playable on a phone without feeling stripped down:** Designed for one-handed use with cast chips, long-press steering shortcuts, clean drawers, and a calm, book-like reading experience. Popups take ownership of the screen (background locked) and stay above the soft keyboard; editing a long message scrolls inside a fixed sheet instead of jumping the page.
 - **Worldbuilding and roleplay under one roof:** You don't have to build lore in one tool and copy-paste it into another. Anima's Creation Center lets you brainstorm a world with an AI collaborator and turn that session directly into lorebooks, character cards, personas, and a playable chat.
 - **Private by default:** Your characters, personas, lorebooks, chats, and API key live locally in your browser's storage. Nothing leaves your device except the prompts you send to NanoGPT (and optional cloud sync if you decide to self-host your own Cloudflare R2 bucket).
 
@@ -118,7 +118,7 @@ Open your local or deployed Anima URL in Chrome, Edge, or Safari and click Insta
 | Routing & Icons | React Router 7, Lucide React |
 | Offline & Storage | Vite PWA (Workbox), Dexie 4 (IndexedDB) |
 | Hosting & Sync (Optional) | Cloudflare Workers + R2 |
-| Testing | Vitest 5 (`npm test` — 251 tests) |
+| Testing | Vitest 5 (`npm test` — 254 tests) |
 
 ### CLI Commands
 

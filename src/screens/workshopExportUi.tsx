@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { X } from 'lucide-react'
 import { entryDisplayLabel, type Lorebook } from '../models/lorebook'
 import type { Character } from '../models/character'
 import type { WorkshopCharacterCandidate } from '../services/worldWorkshopBuilder'
-import { UiIcon } from '../components/UiIcon'
+import { SharedModalSheet } from '../components/SharedModalSheet'
 
 export function ModalShell({
   title,
@@ -15,24 +14,15 @@ export function ModalShell({
   onClose?: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-anima-border bg-anima-surface p-4">
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold text-anima-text">{title}</h2>
-          {onClose ? (
-            <button
-              type="button"
-              className="rounded-full px-2 py-1 text-sm text-anima-muted hover:text-anima-text"
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <UiIcon icon={X} size={16} />
-            </button>
-          ) : null}
-        </div>
-        {children}
-      </div>
-    </div>
+    <SharedModalSheet
+      title={title}
+      onClose={onClose}
+      size="lg"
+      showCloseButton={!!onClose}
+      closeOnBackdrop={!!onClose}
+    >
+      {children}
+    </SharedModalSheet>
   )
 }
 
@@ -128,7 +118,10 @@ export function CharacterPickSheet({
   const chosen = candidates.filter((c) => selected[c.name.toLowerCase()])
 
   return (
-    <ModalShell title="Create AI characters" onClose={busy ? undefined : onCancel}>
+    <ModalShell
+      title="Create AI characters"
+      onClose={busy ? undefined : onCancel}
+    >
       <p className="mb-3 text-xs text-anima-muted">
         Names already in your library start unchecked — selecting one creates a
         new card (never overwrites).
@@ -146,7 +139,10 @@ export function CharacterPickSheet({
                   checked={!!selected[key]}
                   disabled={busy}
                   onChange={(e) =>
-                    setSelected((prev) => ({ ...prev, [key]: e.target.checked }))
+                    setSelected((prev) => ({
+                      ...prev,
+                      [key]: e.target.checked,
+                    }))
                   }
                 />
                 <span>
@@ -240,14 +236,18 @@ export function CharacterReviewSheet({
       <div className="mb-4 max-h-64 space-y-2 overflow-y-auto text-sm text-anima-text">
         {character.description?.trim() ? (
           <p>
-            <span className="text-xs uppercase text-anima-muted">Description</span>
+            <span className="text-xs uppercase text-anima-muted">
+              Description
+            </span>
             <br />
             {character.description}
           </p>
         ) : null}
         {character.personality?.trim() ? (
           <p>
-            <span className="text-xs uppercase text-anima-muted">Personality</span>
+            <span className="text-xs uppercase text-anima-muted">
+              Personality
+            </span>
             <br />
             {character.personality}
           </p>

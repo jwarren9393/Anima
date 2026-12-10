@@ -7,6 +7,7 @@ import {
   type NanoGptModelInfo,
   type NanoGptModelRuntimeStats,
 } from '../types/nanogpt'
+import { SharedModalSheet } from './SharedModalSheet'
 import { UiIcon } from './UiIcon'
 import { nanoGptService } from '../services/nanogptService'
 import { copyText } from '../utils/clipboard'
@@ -235,25 +236,27 @@ export function TextModelBrowseSheet({
     'w-full rounded-xl border border-anima-gold/40 bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none'
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
+    <SharedModalSheet
+      title="Browse models"
+      subtitle={
+        loadingStats
+          ? 'Loading stats…'
+          : `${filtered.length} of ${models.length} models`
+      }
+      onClose={onClose}
+      size="lg"
+      fillHeight
+      padded={false}
+      footer={
+        <button
+          type="button"
+          className="w-full rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
+          onClick={onClose}
+        >
+          Close
+        </button>
+      }
     >
-      <div
-        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl border border-anima-border bg-anima-surface sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-anima-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-anima-text">
-            Browse models
-          </h2>
-          <span className="text-xs text-anima-muted">
-            {loadingStats
-              ? 'Loading stats…'
-              : `${filtered.length} of ${models.length} models`}
-          </span>
-        </div>
-
         <div className="space-y-2 border-b border-anima-border px-4 py-3">
           <input
             value={query}
@@ -454,17 +457,6 @@ export function TextModelBrowseSheet({
             </p>
           ) : null}
         </ul>
-
-        <div className="border-t border-anima-border p-3">
-          <button
-            type="button"
-            className="w-full rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
-            onClick={onClose}
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+    </SharedModalSheet>
   )
 }

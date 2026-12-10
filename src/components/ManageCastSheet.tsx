@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimaAvatar } from './AnimaAvatar'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { SharedModalSheet } from './SharedModalSheet'
 import { TemporaryCharacterSheet } from './TemporaryCharacterSheet'
 import type { Character } from '../models/character'
 import type { ChatSession } from '../models/chat'
@@ -115,25 +116,33 @@ export function ManageCastSheet({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
-        onClick={onClose}
-      >
-        <div
-          className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-anima-border bg-anima-surface sm:rounded-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="border-b border-anima-border px-4 py-3">
-            <h2 className="text-sm font-semibold text-anima-text">
-              Manage cast
-            </h2>
-            <p className="mt-1 text-xs text-anima-muted">
-              Reorder speakers, add library cards or a temporary NPC, then save.
-              Solo ↔ group moves the chat bucket automatically.
-            </p>
+      <SharedModalSheet
+        title="Manage cast"
+        subtitle="Reorder speakers, add library cards or a temporary NPC, then save. Solo ↔ group moves the chat bucket automatically."
+        onClose={onClose}
+        size="lg"
+        fillHeight
+        footer={
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={busy || ordered.length === 0}
+              onClick={() => void save()}
+              className="flex-1 rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black disabled:opacity-50"
+            >
+              {busy ? 'Saving…' : saveLabel}
+            </button>
           </div>
-
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        }
+      >
+            <div className="space-y-3">
             <label className="block text-xs text-anima-muted">Chat name</label>
             <input
               value={title}
@@ -307,27 +316,8 @@ export function ManageCastSheet({
                 ))}
               </ul>
             )}
-          </div>
-
-          <div className="flex gap-2 border-t border-anima-border p-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={busy || ordered.length === 0}
-              onClick={() => void save()}
-              className="flex-1 rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black disabled:opacity-50"
-            >
-              {busy ? 'Saving…' : saveLabel}
-            </button>
-          </div>
-        </div>
-      </div>
+            </div>
+      </SharedModalSheet>
 
       {showLore ? (
         <LorePicker
@@ -342,29 +332,13 @@ export function ManageCastSheet({
       ) : null}
 
       {showNote ? (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-4 sm:items-center"
-          onClick={() => setShowNote(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-2 text-sm font-medium text-anima-text">
-              Author&apos;s Note
-            </h3>
-            <p className="mb-2 text-xs text-anima-muted">
-              Extra instructions for this chat only.
-            </p>
-            <AutoGrowTextarea
-              className="w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text"
-              value={authorsNote}
-              onChange={(e) => setAuthorsNote(e.target.value)}
-              placeholder="e.g. Keep replies short. Stay in character."
-              minRows={4}
-              maxRows={14}
-            />
-            <div className="mt-3 flex justify-end">
+        <SharedModalSheet
+          title="Author's Note"
+          subtitle="Extra instructions for this chat only."
+          onClose={() => setShowNote(false)}
+          layer="nested"
+          footer={
+            <div className="flex justify-end">
               <button
                 type="button"
                 className="rounded-xl bg-anima-gold px-4 py-2 text-sm font-medium text-black"
@@ -373,8 +347,17 @@ export function ManageCastSheet({
                 Done
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <AutoGrowTextarea
+            className="w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text"
+            value={authorsNote}
+            onChange={(e) => setAuthorsNote(e.target.value)}
+            placeholder="e.g. Keep replies short. Stay in character."
+            minRows={4}
+            maxRows={14}
+          />
+        </SharedModalSheet>
       ) : null}
 
       {showTemp ? (

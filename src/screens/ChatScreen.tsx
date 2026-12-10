@@ -20,6 +20,10 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
+import {
+  SharedModalSheet,
+  StaticModalTextarea,
+} from '../components/SharedModalSheet'
 import { RpRichText } from '../components/RpRichText'
 import { UiIcon } from '../components/UiIcon'
 import {
@@ -1994,62 +1998,65 @@ export function ChatScreen() {
       ) : null}
 
       {menu?.type === 'edit' ? (
-        <Sheet
-          onClose={() => setMenu(null)}
+        <SharedModalSheet
           title={menu.title}
+          onClose={() => setMenu(null)}
+          fillHeight
+          flexBody
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="rounded-xl px-4 py-2 text-sm text-anima-muted"
+                onClick={() => setMenu(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="rounded-xl bg-anima-gold px-4 py-2 text-sm font-medium text-black"
+                onClick={() => {
+                  const idx = menu.index
+                  const msg = session.messages[idx]
+                  if (!msg) {
+                    setMenu(null)
+                    return
+                  }
+                  const nextText = applySmartComposerPunctuation(
+                    editDraft.trim(),
+                  )
+                  const msgs = [...session.messages]
+                  const swipes = [...(msg.swipes ?? [msg.text])]
+                  const swipeIndex = msg.swipeIndex ?? 0
+                  if (swipes.length) swipes[swipeIndex] = nextText
+                  msgs[idx] = {
+                    ...msg,
+                    text: nextText,
+                    swipes: swipes.length ? swipes : undefined,
+                  }
+                  void persist({
+                    ...session,
+                    messages: msgs,
+                    memoryV2: markDirtyIfCovered(
+                      session.memoryV2,
+                      session.messages,
+                      msg.id,
+                    ),
+                  })
+                  setMenu(null)
+                }}
+              >
+                Save
+              </button>
+            </div>
+          }
         >
-          <AutoGrowTextarea
-            className="mb-3 w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-3 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold"
+          <StaticModalTextarea
             value={editDraft}
             onChange={(e) => setEditDraft(e.target.value)}
-            minRows={8}
-            maxRows={24}
             autoFocus
           />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="rounded-xl px-4 py-2 text-sm text-anima-muted"
-              onClick={() => setMenu(null)}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="rounded-xl bg-anima-gold px-4 py-2 text-sm font-medium text-black"
-              onClick={() => {
-                const idx = menu.index
-                const msg = session.messages[idx]
-                if (!msg) {
-                  setMenu(null)
-                  return
-                }
-                const nextText = applySmartComposerPunctuation(editDraft.trim())
-                const msgs = [...session.messages]
-                const swipes = [...(msg.swipes ?? [msg.text])]
-                const swipeIndex = msg.swipeIndex ?? 0
-                if (swipes.length) swipes[swipeIndex] = nextText
-                msgs[idx] = {
-                  ...msg,
-                  text: nextText,
-                  swipes: swipes.length ? swipes : undefined,
-                }
-                void persist({
-                  ...session,
-                  messages: msgs,
-                  memoryV2: markDirtyIfCovered(
-                    session.memoryV2,
-                    session.messages,
-                    msg.id,
-                  ),
-                })
-                setMenu(null)
-              }}
-            >
-              Save
-            </button>
-          </div>
-        </Sheet>
+        </SharedModalSheet>
       ) : null}
     </div>
   )
@@ -2285,27 +2292,9 @@ function Sheet({
   children: React.ReactNode
 }) {
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-anima-border bg-anima-surface p-3 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="text-sm font-medium text-anima-text">{title}</h2>
-          <button
-            type="button"
-            className="text-anima-muted"
-            onClick={onClose}
-          >
-            Close
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <SharedModalSheet title={title} onClose={onClose} size="md">
+      {children}
+    </SharedModalSheet>
   )
 }
 

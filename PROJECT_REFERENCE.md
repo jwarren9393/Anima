@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-07 · **Version:** 1.5.0 · **Tests:** 251 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Memory Phases 0–6 complete
+**Last updated:** 2026-12-09 · **Version:** 1.5.1 · **Tests:** 254 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Owner fixes Phase 1 (shared modals) done; Phases 2–3 pending
 
 ---
 
@@ -108,7 +108,8 @@ eact-router-dom 7 |
     sync/                 Cloud sync client (manual pull/push overwrite, envelope, engine)
     services/             API key, settings, NanoGPT, backup, archive, …
     screens/              Including CloudSyncScreen
-    components/           Layout, AutoSyncRoot, …
+    components/           SharedModalSheet, Layout, AutoSyncRoot, …
+    utils/                modalLayer (body lock + Escape stack), …
 ```
 
 ---
@@ -283,6 +284,8 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
 Chat chrome: voice row above composer; You long-press → Impersonate / My line…; cast long-press → Guide AI (returns to You); slim message menu (Paths last); Narrator/Director centered cards; Group react; swipes; Rewrite; Paths + direction; scene moods; RP rich text (`onGold` for user bubbles).
 
+**Sheets / modals (1.5.1):** Almost all popups use `SharedModalSheet` (portal to `document.body`, ref-counted `modalLayer` body scroll lock + `#root` inert, `visualViewport` positioning, `overscroll-behavior: contain`). Chat + workshop **Edit Message** use `StaticModalTextarea` (flex fill + internal scroll — no AutoGrow). Composers keep softened `AutoGrowTextarea`. Viewport meta includes `interactive-widget=resizes-content`. Avatar fullscreen stays its own overlay.
+
 Library editors: CRUD + JSON import (characters / personas / lore); ~token badges; workshop streaming uses `workshopCollaboratorSystemPrompt` + `NanoGptService.streamCompletion`. Workshop replies parse fenced / labeled Narrator·Director cards (and Option dumps) into `WorkshopMessageBody` copy blocks. Browse models: expandable descriptions + Copy model id.
 
 ---
@@ -308,7 +311,7 @@ Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayServi
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 251 tests
+npm test          # Vitest — 254 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
@@ -329,7 +332,7 @@ npm run preview   # production build preview (+ proxy)
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size). Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract. Owner fixes Phase 2 (memory fold resilience) and Phase 3 (Creation Center AI settings) are pending go-ahead. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 

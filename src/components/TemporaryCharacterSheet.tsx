@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Character } from '../models/character'
 import { characterService } from '../services/characterService'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { SharedModalSheet } from './SharedModalSheet'
 
 /** Quick-create a lightweight NPC for the current scene. */
 export function TemporaryCharacterSheet({
@@ -36,44 +37,13 @@ export function TemporaryCharacterSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-sm font-semibold text-anima-text">
-          Temporary character
-        </h2>
-        <p className="mt-1 text-xs text-anima-muted">
-          Quick NPC for this story. Saved with a Temporary badge — promote to a
-          full card anytime from Characters.
-        </p>
-        {error ? (
-          <p className="mt-2 text-sm text-anima-danger">{error}</p>
-        ) : null}
-        <label className="mt-3 block text-xs text-anima-muted">Name</label>
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Tavern keeper"
-          className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
-        />
-        <label className="mt-3 block text-xs text-anima-muted">
-          Quick note (optional)
-        </label>
-        <AutoGrowTextarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          minRows={3}
-          maxRows={10}
-          placeholder="Gruff dockhand, knows the harbor routes…"
-          className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
-        />
-        <div className="mt-4 flex flex-col gap-2">
+    <SharedModalSheet
+      title="Temporary character"
+      subtitle="Quick NPC for this story. Saved with a Temporary badge — promote to a full card anytime from Characters."
+      onClose={onClose}
+      layer="nested"
+      footer={
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             disabled={busy}
@@ -90,7 +60,28 @@ export function TemporaryCharacterSheet({
             Cancel
           </button>
         </div>
-      </div>
-    </div>
+      }
+    >
+      {error ? <p className="mb-2 text-sm text-anima-danger">{error}</p> : null}
+      <label className="block text-xs text-anima-muted">Name</label>
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="e.g. Tavern keeper"
+        className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+      />
+      <label className="mt-3 block text-xs text-anima-muted">
+        Quick note (optional)
+      </label>
+      <AutoGrowTextarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        minRows={3}
+        maxRows={10}
+        placeholder="Gruff dockhand, knows the harbor routes…"
+        className="mt-1 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
+      />
+    </SharedModalSheet>
   )
 }

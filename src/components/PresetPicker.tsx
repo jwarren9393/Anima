@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
+import { SharedModalSheet } from './SharedModalSheet'
 import { UiIcon } from './UiIcon'
 
 /** Flutter PresetButton — gold text link that opens a preset sheet. */
@@ -34,33 +35,24 @@ export function PresetSheet({
   children: ReactNode
 }) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
+    <SharedModalSheet
+      title={title}
+      subtitle={subtitle}
+      onClose={onClose}
+      size="lg"
+      padded={false}
+      footer={
+        <button
+          type="button"
+          className="w-full rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+      }
     >
-      <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-2xl border border-anima-border bg-anima-surface sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="border-b border-anima-border px-4 py-3">
-          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/20 sm:hidden" />
-          <h2 className="text-sm font-semibold text-anima-text">{title}</h2>
-          {subtitle ? (
-            <p className="mt-1 text-xs text-anima-muted">{subtitle}</p>
-          ) : null}
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto py-1">{children}</div>
-        <div className="border-t border-anima-border p-2">
-          <button
-            type="button"
-            className="w-full rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+      <div className="py-1">{children}</div>
+    </SharedModalSheet>
   )
 }
 

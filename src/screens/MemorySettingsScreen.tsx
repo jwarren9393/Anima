@@ -9,6 +9,7 @@ import {
   SettingsField,
   SettingsToggle,
 } from '../components/PresetPicker'
+import { SharedModalSheet } from '../components/SharedModalSheet'
 import { TextModelBrowseSheet } from '../components/TextModelCatalog'
 import {
   applyMemoryBehaviorPreset,
@@ -351,11 +352,13 @@ export function MemorySettingsScreen() {
 
       {browseOpen ? (
         loadingModels && !models.length ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-            <p className="rounded-xl bg-anima-surface px-4 py-3 text-sm text-anima-text">
-              Loading models…
-            </p>
-          </div>
+          <SharedModalSheet
+            title="Browse models"
+            showCloseButton={false}
+            closeOnBackdrop={false}
+          >
+            <p className="text-sm text-anima-text">Loading models…</p>
+          </SharedModalSheet>
         ) : (
           <TextModelBrowseSheet
             models={models}

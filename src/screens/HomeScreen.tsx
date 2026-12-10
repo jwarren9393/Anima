@@ -3,6 +3,7 @@ import { Plus, Settings, Users } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import { SharedModalSheet } from '../components/SharedModalSheet'
 import { UiIcon } from '../components/UiIcon'
 import { AuthorsNoteComposer } from '../services/authorsNoteComposer'
 import { characterService } from '../services/characterService'
@@ -231,59 +232,56 @@ export function HomeScreen() {
       </button>
 
       {newOpen ? (
-        <div
-          className="fixed inset-0 z-30 flex items-end justify-center bg-black/60 p-4 sm:items-center"
-          onClick={() => setNewOpen(false)}
+        <SharedModalSheet
+          title="New"
+          onClose={() => setNewOpen(false)}
+          size="md"
+          padded={false}
         >
-          <div
-            className="w-full max-w-sm rounded-2xl border border-anima-border bg-anima-surface p-2"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-text hover:bg-white/5"
+            onClick={() => {
+              setNewOpen(false)
+              navigate('/new/solo')
+            }}
           >
-            <button
-              type="button"
-              className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-text hover:bg-white/5"
-              onClick={() => {
-                setNewOpen(false)
-                navigate('/new/solo')
-              }}
-            >
-              Solo chat
-            </button>
-            <button
-              type="button"
-              className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-text hover:bg-white/5"
-              onClick={() => {
-                setNewOpen(false)
-                navigate('/new/group')
-              }}
-            >
-              Group chat
-            </button>
-            <button
-              type="button"
-              className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-muted hover:bg-white/5"
-              onClick={() => {
-                setNewOpen(false)
-                void (async () => {
-                  const title =
-                    window.prompt('Workshop title', 'New workshop')?.trim() ||
-                    'New workshop'
-                  const ws = await workshopService.create(title)
-                  navigate(`/settings/creation-center/${ws.id}`)
-                })()
-              }}
-            >
-              New workshop
-            </button>
-            <button
-              type="button"
-              className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-muted"
-              onClick={() => setNewOpen(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+            Solo chat
+          </button>
+          <button
+            type="button"
+            className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-text hover:bg-white/5"
+            onClick={() => {
+              setNewOpen(false)
+              navigate('/new/group')
+            }}
+          >
+            Group chat
+          </button>
+          <button
+            type="button"
+            className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-muted hover:bg-white/5"
+            onClick={() => {
+              setNewOpen(false)
+              void (async () => {
+                const title =
+                  window.prompt('Workshop title', 'New workshop')?.trim() ||
+                  'New workshop'
+                const ws = await workshopService.create(title)
+                navigate(`/settings/creation-center/${ws.id}`)
+              })()
+            }}
+          >
+            New workshop
+          </button>
+          <button
+            type="button"
+            className="w-full rounded-xl px-4 py-3 text-left text-sm text-anima-muted"
+            onClick={() => setNewOpen(false)}
+          >
+            Cancel
+          </button>
+        </SharedModalSheet>
       ) : null}
     </div>
   )

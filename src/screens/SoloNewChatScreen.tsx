@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { StickyPageHeader } from '../components/StickyPageHeader'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimaAvatar } from '../components/AnimaAvatar'
+import { SharedModalSheet } from '../components/SharedModalSheet'
 import { UiIcon } from '../components/UiIcon'
 import { allGreetings, type Character } from '../models/character'
 import { PLAIN_USER_PERSONA, type Persona } from '../models/persona'
@@ -226,41 +227,12 @@ export function LorePicker({
 }) {
   const [ids, setIds] = useState(selected)
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-4 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[80vh] w-full max-w-md overflow-auto rounded-2xl border border-anima-border bg-anima-surface p-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="mb-3 text-sm font-medium text-anima-text">
-          Lorebooks for this chat
-        </h2>
-        <ul className="space-y-2">
-          {books.map((b) => {
-            const on = ids.includes(b.id)
-            return (
-              <li key={b.id}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-anima-border px-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() =>
-                      setIds((prev) =>
-                        on ? prev.filter((x) => x !== b.id) : [...prev, b.id],
-                      )
-                    }
-                  />
-                  <span className="text-sm text-anima-text">
-                    {b.book.name || b.id}
-                  </span>
-                </label>
-              </li>
-            )
-          })}
-        </ul>
-        <div className="mt-4 flex justify-end gap-2">
+    <SharedModalSheet
+      title="Lorebooks for this chat"
+      onClose={onClose}
+      layer="nested"
+      footer={
+        <div className="flex justify-end gap-2">
           <button
             type="button"
             className="rounded-xl px-3 py-2 text-sm text-anima-muted"
@@ -276,7 +248,31 @@ export function LorePicker({
             Done
           </button>
         </div>
-      </div>
-    </div>
+      }
+    >
+      <ul className="space-y-2">
+        {books.map((b) => {
+          const on = ids.includes(b.id)
+          return (
+            <li key={b.id}>
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-anima-border px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() =>
+                    setIds((prev) =>
+                      on ? prev.filter((x) => x !== b.id) : [...prev, b.id],
+                    )
+                  }
+                />
+                <span className="text-sm text-anima-text">
+                  {b.book.name || b.id}
+                </span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+    </SharedModalSheet>
   )
 }

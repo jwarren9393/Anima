@@ -3,6 +3,10 @@ import { ArrowLeft, MoreVertical, Play } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AiFieldChangesSheet } from '../components/AiFieldChangesSheet'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
+import {
+  SharedModalSheet,
+  StaticModalTextarea,
+} from '../components/SharedModalSheet'
 import { UiIcon } from '../components/UiIcon'
 import { FieldBlock, FieldLabel, TextArea } from '../components/FormFields'
 import { WorkshopMessageBody } from '../components/WorkshopMessageBody'
@@ -1530,30 +1534,18 @@ export function WorkshopChatScreen() {
       </div>
 
       {messageMenu ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
-          onClick={() => setMessageMenu(null)}
-        >
-          <div
-            className="w-full max-w-lg rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-sm font-semibold text-anima-text">
-              {isUser(workshop.messages[messageMenu.index]!)
-                ? 'Edit your message'
-                : 'Edit reply'}
-            </h2>
-            <AutoGrowTextarea
-              value={messageMenu.draft}
-              onChange={(e) =>
-                setMessageMenu({ ...messageMenu, draft: e.target.value })
-              }
-              minRows={6}
-              maxRows={20}
-              className="mt-3 w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
-              autoFocus
-            />
-            <div className="mt-3 flex flex-col gap-2">
+        <SharedModalSheet
+          title={
+            isUser(workshop.messages[messageMenu.index]!)
+              ? 'Edit your message'
+              : 'Edit reply'
+          }
+          onClose={() => setMessageMenu(null)}
+          size="lg"
+          fillHeight
+          flexBody
+          footer={
+            <div className="flex flex-col gap-2">
               <button
                 type="button"
                 className="rounded-xl bg-anima-gold py-2.5 text-sm font-semibold text-black"
@@ -1585,8 +1577,17 @@ export function WorkshopChatScreen() {
                 Cancel
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <StaticModalTextarea
+            value={messageMenu.draft}
+            onChange={(e) =>
+              setMessageMenu({ ...messageMenu, draft: e.target.value })
+            }
+            autoFocus
+            className="bg-anima-bg"
+          />
+        </SharedModalSheet>
       ) : null}
 
       {showSummary ? (
@@ -1711,37 +1712,12 @@ export function WorkshopChatScreen() {
       ) : null}
 
       {playConfirmOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
-          onClick={() => setPlayConfirmOpen(false)}
-        >
-          <div
-            className="w-full max-w-md space-y-3 rounded-t-2xl border border-anima-border bg-anima-surface p-4 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-sm font-semibold text-anima-text">
-              Play this world
-            </h3>
-            <p className="text-xs leading-relaxed text-anima-muted">
-              Start a chat with this workshop&apos;s cast, lore, and Author&apos;s
-              Note defaults.
-            </p>
-            <label className="flex items-start gap-2 text-sm text-anima-text">
-              <input
-                type="checkbox"
-                className="mt-1 rounded border-anima-border"
-                checked={seedCanonOnPlay}
-                onChange={(e) => setSeedCanonOnPlay(e.target.checked)}
-              />
-              <span>
-                Seed Living Memory from world summary
-                <span className="mt-0.5 block text-xs text-anima-muted">
-                  Opt-in: public Canon + opening Now, with cast name chips ready
-                  on turn 1.
-                </span>
-              </span>
-            </label>
-            <div className="flex gap-2 pt-1">
+        <SharedModalSheet
+          title="Play this world"
+          subtitle="Start a chat with this workshop's cast, lore, and Author's Note defaults."
+          onClose={() => setPlayConfirmOpen(false)}
+          footer={
+            <div className="flex gap-2">
               <button
                 type="button"
                 className="flex-1 rounded-xl py-2.5 text-sm text-anima-muted hover:bg-white/5"
@@ -1760,8 +1736,24 @@ export function WorkshopChatScreen() {
                 Start chat
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <label className="flex items-start gap-2 text-sm text-anima-text">
+            <input
+              type="checkbox"
+              className="mt-1 rounded border-anima-border"
+              checked={seedCanonOnPlay}
+              onChange={(e) => setSeedCanonOnPlay(e.target.checked)}
+            />
+            <span>
+              Seed Living Memory from world summary
+              <span className="mt-0.5 block text-xs text-anima-muted">
+                Opt-in: public Canon + opening Now, with cast name chips ready on
+                turn 1.
+              </span>
+            </span>
+          </label>
+        </SharedModalSheet>
       ) : null}
 
       {showChatKit ? (
@@ -1796,21 +1788,12 @@ function SummarySheet({
 }) {
   const [value, setValue] = useState(initial)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
-      <div className="w-full max-w-lg space-y-3 rounded-2xl border border-anima-border bg-anima-surface p-4">
-        <h2 className="text-lg font-semibold text-anima-text">World summary</h2>
-        <p className="text-xs text-anima-muted">
-          Folded context sent with every collaborator turn. Keep it short.
-        </p>
-        <FieldBlock>
-          <FieldLabel>Summary</FieldLabel>
-          <TextArea
-            value={value}
-            onChange={setValue}
-            rows={10}
-            minHeight={200}
-          />
-        </FieldBlock>
+    <SharedModalSheet
+      title="World summary"
+      subtitle="Folded context sent with every collaborator turn. Keep it short."
+      onClose={onClose}
+      size="lg"
+      footer={
         <div className="flex justify-end gap-2">
           <button
             type="button"
@@ -1827,7 +1810,12 @@ function SummarySheet({
             Save
           </button>
         </div>
-      </div>
-    </div>
+      }
+    >
+      <FieldBlock>
+        <FieldLabel>Summary</FieldLabel>
+        <TextArea value={value} onChange={setValue} rows={10} minHeight={200} />
+      </FieldBlock>
+    </SharedModalSheet>
   )
 }

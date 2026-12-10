@@ -11,6 +11,7 @@ import { chatService } from '../services/chatService'
 import { personaService } from '../services/personaService'
 import { worldInfoService, type GlobalLorebook } from '../services/worldInfoService'
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea'
+import { SharedModalSheet } from '../components/SharedModalSheet'
 import { TemporaryCharacterSheet } from '../components/TemporaryCharacterSheet'
 import { LorePicker, type WorkshopStartState } from './SoloNewChatScreen'
 
@@ -304,26 +305,11 @@ export function GroupChatSetupScreen() {
       ) : null}
 
       {showNote ? (
-        <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-4 sm:items-center"
-          onClick={() => setShowNote(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-anima-border bg-anima-surface p-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-2 text-sm font-medium text-anima-text">
-              Author&apos;s Note
-            </h2>
-            <AutoGrowTextarea
-              className="w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text"
-              value={authorsNote}
-              onChange={(e) => setAuthorsNote(e.target.value)}
-              placeholder="Chat-level instructions…"
-              minRows={4}
-              maxRows={14}
-            />
-            <div className="mt-3 flex justify-end">
+        <SharedModalSheet
+          title="Author's Note"
+          onClose={() => setShowNote(false)}
+          footer={
+            <div className="flex justify-end">
               <button
                 type="button"
                 className="rounded-xl bg-anima-gold px-4 py-2 text-sm font-medium text-black"
@@ -332,8 +318,17 @@ export function GroupChatSetupScreen() {
                 Done
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <AutoGrowTextarea
+            className="w-full rounded-xl border border-anima-border bg-anima-panel px-3 py-2 text-sm leading-relaxed text-anima-text"
+            value={authorsNote}
+            onChange={(e) => setAuthorsNote(e.target.value)}
+            placeholder="Chat-level instructions…"
+            minRows={4}
+            maxRows={14}
+          />
+        </SharedModalSheet>
       ) : null}
 
       {showTemp ? (

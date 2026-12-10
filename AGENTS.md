@@ -55,14 +55,14 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Memory overhaul complete (Phases 0–6)** — Living Memory + Prompt X-Ray + RP style. App product version **1.5.0**.
+**Phase:** **Mobile sheet/modal contract (Phase 1 of owner fixes track)** done. Living Memory Phases 0–6 remain complete. App product version **1.5.1**.
 
-**Last updated:** 2026-12-07  
-**Last agent action:** Sync CORS helper — `npm run deploy:sync` reads gitignored `worker/allowed-origins.local` so the live app origin stays off GitHub; redeployed anima-sync with production origin.
+**Last updated:** 2026-12-09  
+**Last agent action:** Phase 1 — shared portaled `SharedModalSheet` (scroll lock, `#root` inert, `visualViewport` keyboard box), static Edit Message textareas, softened `AutoGrowTextarea`, core popups migrated.
 
 ### Active focus
 
-**Next:** Product work outside the memory track (owner-driven). Living Memory Phases 0–6 are done — see [`docs/memory-system.md`](docs/memory-system.md).
+**Next (owner go-ahead):** Phase 2 — Living Memory fold resilience + clearer Retry UX. Then Phase 3 — dedicated Creation Center AI settings. Living Memory Phases 0–6 remain done — see [`docs/memory-system.md`](docs/memory-system.md).
 
 ### What works today
 
@@ -72,7 +72,9 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Cloud sync** — manual Pull / Push overwrite to your Cloudflare Worker + R2; syncs everything except API key, images, and font size (no three-way merge)
 - Theme Studio Appearance (default **Hearthbound**; also Mirkwood Slate / Rivendell Vellum / Obsidian Gold + legacy presets; live bubble preview + RP *action* / "dialogue"; border token; slim scrollbars; text scale, glass/solid, background mode, corner radius, avatar shape/size; presets can set fonts/radius); Data folder explainer; AI builders / wands / avatars (avatars local-only)
 - **Settings returnTo** — Chat / Creation Center ⋮ → Settings (or any hub tile) Back returns to that chat/workshop
-- **Auto-grow textareas** — chat/CC composers and shared `TextArea` / sheets expand while typing (cap then scroll)
+- **Shared modal/sheet contract** — portaled sheets lock background scroll, mark `#root` inert, track `visualViewport` so panels/actions stay above the Android soft keyboard; `overscroll-behavior: contain`
+- **Edit Message (chat + workshop)** — static flex scrollable textarea (no auto-grow thrash); Save/Cancel stay pinned in the sheet footer
+- **Auto-grow textareas** — composers and shared `TextArea` still grow while typing (cap then scroll); height only updates when size actually changes
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
 - **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas)
@@ -135,7 +137,8 @@ src/
                 memoryCardService (Phase 5 Card helpers),
                 promptXrayService / rpStyleService / workshopMemorySeed (Phase 6),
                 roadwayService (Paths brainstorming — NOT memory), …
-  components/   UiIcon (Lucide stroke), ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
+  components/   SharedModalSheet (+ StaticModalTextarea), UiIcon, ManageCastSheet, MemoryCardSheet, StickyPageHeader, AutoGrowTextarea, WorkshopMessageBody, …
+  utils/        modalLayer (ref-counted scroll lock + Escape stack), …
 worker/         anima-sync
 wrangler.toml   anima (static dist/)
 docs/cloudflare-setup.md
@@ -146,5 +149,5 @@ docs/memory-system.md   ← Living Memory & RP engine engineering spec (canonica
 
 ## Next actions
 
-1. Living Memory overhaul is **complete** (Phases 0–6). Prefer owner-driven product polish next.
+1. Phase 1 (mobile sheets / static edit inputs) is **done**. Wait for owner go-ahead on Phase 2 (memory fold resilience + Retry UX), then Phase 3 (Creation Center AI settings).
 2. Continue product work in **this** folder only (legacy Flutter is archived as `Legacy-Anima`).

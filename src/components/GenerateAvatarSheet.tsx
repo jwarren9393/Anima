@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { MoreVertical } from 'lucide-react'
 import { AnimaAvatar } from './AnimaAvatar'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { SharedModalSheet } from './SharedModalSheet'
 import { UiIcon } from './UiIcon'
 import { nanoGptService } from '../services/nanogptService'
 import { avatarService } from '../services/avatarService'
@@ -182,75 +183,18 @@ export function GenerateAvatarSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-anima-border bg-anima-surface sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="border-b border-anima-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-anima-text">{title}</h2>
-          <p className="mt-1 text-xs text-anima-muted">
-            {subscriptionOnly
-              ? 'Subscription mode: only NanoGPT subscription image models are shown (image allowance, not wallet money).'
-              : 'Subscription mode is off — paid image models can charge wallet money. Turn on Use subscription API in Settings to hide them.'}
-          </p>
-          {creditsHint ? (
-            <p className="mt-1 text-xs text-anima-gold/80">{creditsHint}</p>
-          ) : null}
-        </div>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-          {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
-          {modelsError ? (
-            <p className="text-sm text-anima-muted">{modelsError}</p>
-          ) : null}
-          <label className="block text-xs text-anima-muted">Prompt</label>
-          <AutoGrowTextarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            minRows={4}
-            maxRows={12}
-            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
-          />
-          <label className="block text-xs text-anima-muted">Image model</label>
-          {loadingModels ? (
-            <p className="text-sm text-anima-muted">Loading models…</p>
-          ) : models.length > 0 ? (
-            <select
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
-            >
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {modelLabel(m, subscriptionOnly)}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
-              placeholder="model id"
-            />
-          )}
-          {selected?.resolutions?.length ? (
-            <p className="text-xs text-anima-muted">
-              Resolution: {preferredSquareResolution(selected) ?? 'default'}
-            </p>
-          ) : null}
-          {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt="Preview"
-              className="mx-auto max-h-64 rounded-xl border border-anima-gold/40"
-            />
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2 border-t border-anima-border p-3">
+    <SharedModalSheet
+      title={title}
+      subtitle={
+        subscriptionOnly
+          ? 'Subscription mode: only NanoGPT subscription image models are shown (image allowance, not wallet money).'
+          : 'Subscription mode is off — paid image models can charge wallet money. Turn on Use subscription API in Settings to hide them.'
+      }
+      onClose={onClose}
+      size="lg"
+      fillHeight
+      footer={
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={busy}
@@ -277,8 +221,61 @@ export function GenerateAvatarSheet({
             Cancel
           </button>
         </div>
+      }
+    >
+      <div className="space-y-3">
+        {creditsHint ? (
+          <p className="text-xs text-anima-gold/80">{creditsHint}</p>
+        ) : null}
+        {error ? <p className="text-sm text-anima-danger">{error}</p> : null}
+        {modelsError ? (
+          <p className="text-sm text-anima-muted">{modelsError}</p>
+        ) : null}
+        <label className="block text-xs text-anima-muted">Prompt</label>
+        <AutoGrowTextarea
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          minRows={4}
+          maxRows={12}
+          className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm leading-relaxed text-anima-text outline-none focus:border-anima-gold/60"
+        />
+        <label className="block text-xs text-anima-muted">Image model</label>
+        {loadingModels ? (
+          <p className="text-sm text-anima-muted">Loading models…</p>
+        ) : models.length > 0 ? (
+          <select
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+          >
+            {models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {modelLabel(m, subscriptionOnly)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="w-full rounded-xl border border-anima-border bg-anima-bg px-3 py-2 text-sm text-anima-text outline-none focus:border-anima-gold/60"
+            placeholder="model id"
+          />
+        )}
+        {selected?.resolutions?.length ? (
+          <p className="text-xs text-anima-muted">
+            Resolution: {preferredSquareResolution(selected) ?? 'default'}
+          </p>
+        ) : null}
+        {previewUrl ? (
+          <img
+            src={previewUrl}
+            alt="Preview"
+            className="mx-auto max-h-64 rounded-xl border border-anima-gold/40"
+          />
+        ) : null}
       </div>
-    </div>
+    </SharedModalSheet>
   )
 }
 
@@ -309,27 +306,26 @@ export function AvatarHistorySheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[85vh] w-full max-w-lg overflow-hidden rounded-t-2xl border border-anima-border bg-anima-surface sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
+    <>
+      <SharedModalSheet
+        title="Avatar history"
+        subtitle="Tap to use. Open the menu for export or delete (long-press also works)."
+        onClose={onClose}
+        size="lg"
+        footer={
+          <button
+            type="button"
+            className="w-full rounded-xl py-2.5 text-sm text-anima-gold hover:bg-white/5"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        }
       >
-        <div className="border-b border-anima-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-anima-text">
-            Avatar history
-          </h2>
-          <p className="mt-1 text-xs text-anima-muted">
-            Tap to use. Open the menu for export or delete (long-press also
-            works).
-          </p>
-          {status ? (
-            <p className="mt-1 text-xs text-anima-gold">{status}</p>
-          ) : null}
-        </div>
-        <div className="grid max-h-[60vh] grid-cols-3 gap-2 overflow-y-auto p-3">
+        {status ? (
+          <p className="mb-2 text-xs text-anima-gold">{status}</p>
+        ) : null}
+        <div className="grid grid-cols-3 gap-2">
           {files.length === 0 ? (
             <p className="col-span-3 text-sm text-anima-muted">No avatars yet.</p>
           ) : (
@@ -373,66 +369,55 @@ export function AvatarHistorySheet({
             ))
           )}
         </div>
-        <button
-          type="button"
-          className="w-full border-t border-anima-border py-3 text-sm text-anima-gold"
-          onClick={onClose}
-        >
-          Close
-        </button>
-      </div>
+      </SharedModalSheet>
 
       {menuFor ? (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center"
-          onClick={() => setMenuFor(null)}
+        <SharedModalSheet
+          title="Avatar actions"
+          subtitle={menuFor}
+          onClose={() => setMenuFor(null)}
+          layer="nested"
+          size="md"
+          padded={false}
         >
-          <div
-            className="w-full max-w-sm rounded-t-2xl border border-anima-border bg-anima-surface p-3 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/5"
+            onClick={() => {
+              onPick(menuFor)
+              setMenuFor(null)
+            }}
           >
-            <p className="mb-2 truncate px-1 text-xs text-anima-muted">
-              {menuFor}
-            </p>
-            <button
-              type="button"
-              className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/5"
-              onClick={() => {
-                onPick(menuFor)
+            Use this avatar
+          </button>
+          <button
+            type="button"
+            className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/5"
+            onClick={() => void runExport(menuFor)}
+          >
+            Export / download
+          </button>
+          <button
+            type="button"
+            className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-white/5"
+            onClick={() => {
+              if (window.confirm(`Delete ${menuFor}?`)) {
+                onDelete(menuFor)
                 setMenuFor(null)
-              }}
-            >
-              Use this avatar
-            </button>
-            <button
-              type="button"
-              className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-anima-text hover:bg-white/5"
-              onClick={() => void runExport(menuFor)}
-            >
-              Export / download
-            </button>
-            <button
-              type="button"
-              className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-anima-danger hover:bg-white/5"
-              onClick={() => {
-                if (window.confirm(`Delete ${menuFor}?`)) {
-                  onDelete(menuFor)
-                  setMenuFor(null)
-                }
-              }}
-            >
-              Delete
-            </button>
-            <button
-              type="button"
-              className="mt-1 w-full rounded-xl py-2 text-sm text-anima-muted"
-              onClick={() => setMenuFor(null)}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+              }
+            }}
+          >
+            Delete
+          </button>
+          <button
+            type="button"
+            className="mt-1 w-full rounded-xl py-2 text-sm text-anima-muted"
+            onClick={() => setMenuFor(null)}
+          >
+            Cancel
+          </button>
+        </SharedModalSheet>
       ) : null}
-    </div>
+    </>
   )
 }

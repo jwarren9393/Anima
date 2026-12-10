@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Star } from 'lucide-react'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
+import { SharedModalSheet } from './SharedModalSheet'
 import { UiIcon } from './UiIcon'
 import type { Character } from '../models/character'
 import type { ChatSession } from '../models/chat'
@@ -307,25 +308,7 @@ export function MemoryCardSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-anima-border bg-anima-surface p-3 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="text-sm font-medium text-anima-text">Living Memory</h2>
-          <button
-            type="button"
-            className="text-anima-muted"
-            onClick={onClose}
-          >
-            Close
-          </button>
-        </div>
-
+    <SharedModalSheet title="Living Memory" onClose={onClose} size="md">
         {/* Header actions */}
         <div className="mb-3 flex flex-wrap gap-2">
           <button
@@ -593,8 +576,7 @@ export function MemoryCardSheet({
             />
           </>
         ) : null}
-      </div>
-    </div>
+    </SharedModalSheet>
   )
 }
 
