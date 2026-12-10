@@ -183,13 +183,11 @@ export class ChatTurnService {
       others,
       mode,
       globalSystemPrompt: globalPrompts.systemPrompt,
+      hasLivingMemory: hasMemoryV2,
     })
-    // B8: lore stays in system prompt but Living Memory precedence is stated
-    // when lore triggered or memoryV2 is active.
-    if (
-      hasMemoryV2 &&
-      (lore.matchedCount > 0 || lore.beforeChar.trim() || lore.afterChar.trim())
-    ) {
+    // B8: static cards, personas, and lore stay in system prompt as Baseline /
+    // Origin Reference while Living Memory precedence is stated whenever memoryV2 is active.
+    if (hasMemoryV2) {
       system = `${system}\n\n${LIVING_MEMORY_PRECEDENCE}`
     }
 

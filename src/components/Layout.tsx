@@ -1,12 +1,17 @@
 import { Outlet, useLocation } from 'react-router-dom'
 
+export function isFullBleedLayoutPath(pathname: string): boolean {
+  if (pathname.startsWith('/chat/')) return true
+  if (/^\/settings\/creation-center\/ai\/?$/.test(pathname)) return false
+  return /^\/settings\/creation-center\/[^/]+/.test(pathname)
+}
+
 /** Minimal chrome shell — each screen owns its Flutter-style header. */
 export function Layout() {
   const { pathname } = useLocation()
   // Chat + Creation Center workshop: fill the viewport; headers stay fixed.
-  const fullBleed =
-    pathname.startsWith('/chat/') ||
-    /^\/settings\/creation-center\/[^/]+/.test(pathname)
+  // Note: /settings/creation-center/ai is a scrollable settings page, not a workshop.
+  const fullBleed = isFullBleedLayoutPath(pathname)
 
   return (
     <div

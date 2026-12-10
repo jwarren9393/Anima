@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Info, Search, Star, X } from 'lucide-react'
+import { ArrowUp, Info, Search, Star, Trash2, X } from 'lucide-react'
 import { AutoGrowTextarea } from './AutoGrowTextarea'
 import { SharedModalSheet } from './SharedModalSheet'
 import { UiIcon } from './UiIcon'
@@ -29,6 +29,8 @@ import {
   canRemoveKnownByEntity,
   collectEntityOptions,
   computeMemoryTabCounts,
+  deleteEpisodeFromState,
+  deleteFactFromState,
   ensureMemoryStateForManualEdit,
   entityLabel,
   FACT_STATUS_LABELS,
@@ -41,6 +43,7 @@ import {
   promoteFactToPublic,
   removeKnownByEntity,
   removePresentEntity,
+  restoreDeletedMemoryEntry,
   setFactImportance,
   setFactStatus,
   shouldShowMigrateBanner,
@@ -51,6 +54,7 @@ import {
   upsertFactInState,
   withUpdatedMemoryV2,
   type CastFilterId,
+  type DeletedMemoryEntry,
   type MemoryCardTab,
   type MemorySortMode,
 } from '../services/memoryCardService'
@@ -128,6 +132,7 @@ export function MemoryCardSheet({
   const [folding, setFolding] = useState(() => isCardMutationLocked(session.id))
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [inlineNote, setInlineNote] = useState('')
+  const [lastDeleted, setLastDeleted] = useState<DeletedMemoryEntry | null>(null)
   const [showLastErrorDetail, setShowLastErrorDetail] = useState(false)
 
   const [uiState, setUiState] = useState<MemoryCardUiState>(() =>
@@ -149,6 +154,7 @@ export function MemoryCardSheet({
   // Sync persisted view state when switching chats.
   useEffect(() => {
     setUiState(getMemoryCardUiState(session.id))
+    setLastDeleted(null)
   }, [session.id])
 
   // Restore scroll position for the active tab on open or tab switch.
@@ -431,6 +437,31 @@ export function MemoryCardSheet({
     })
   }
 
+  const onDeleteFact = async (factId: string) => {
+    await runMutate('', (state) => {
+      const res = deleteFactFromState(state, factId)
+      if (res.deleted) setLastDeleted(res.deleted)
+      return res.state
+    })
+  }
+
+  const onDeleteEpisode = async (episodeId: string) => {
+    await runMutate('', (state) => {
+      const res = deleteEpisodeFromState(state, episodeId)
+      if (res.deleted) setLastDeleted(res.deleted)
+      return res.state
+    })
+  }
+
+  const onUndoDelete = async () => {
+    if (!lastDeleted || locked) return
+    const pending = lastDeleted
+    setLastDeleted(null)
+    await runMutate('Entry restored.', (state) =>
+      restoreDeletedMemoryEntry(state, pending),
+    )
+  }
+
   const onAddFact = async () => {
     const text = newFactText.trim()
     if (!text) return
@@ -518,6 +549,34 @@ export function MemoryCardSheet({
         ) : null}
         {inlineNote ? (
           <p className="mt-2 text-xs text-anima-gold">{inlineNote}</p>
+        ) : null}
+        {lastDeleted ? (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-anima-gold/40 bg-anima-gold/10 px-2.5 py-1.5 text-xs">
+            <span className="min-w-0 truncate text-anima-text">
+              Removed{' '}
+              {lastDeleted.kind === 'fact'
+                ? `“${lastDeleted.fact.text}”`
+                : `episode “${lastDeleted.episode.title}”`}
+            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => void onUndoDelete()}
+                className="font-semibold text-anima-gold underline disabled:opacity-40"
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss undo notice"
+                onClick={() => setLastDeleted(null)}
+                className="text-anima-muted hover:text-anima-text"
+              >
+                <UiIcon icon={X} size={12} />
+              </button>
+            </div>
+          </div>
         ) : null}
 
         {memory && !migrateNeeded ? (
@@ -899,6 +958,7 @@ export function MemoryCardSheet({
                   onPromote={(id) =>
                     void patchFact(id, promoteFactToPublic)
                   }
+                  onDelete={(id) => void onDeleteFact(id)}
                 />
               ) : null}
 
@@ -966,6 +1026,7 @@ export function MemoryCardSheet({
                   onPromote={(id) =>
                     void patchFact(id, promoteFactToPublic)
                   }
+                  onDelete={(id) => void onDeleteFact(id)}
                 />
               ) : null}
 
@@ -973,8 +1034,10 @@ export function MemoryCardSheet({
                 <EpisodesTab
                   episodes={visibleEpisodes}
                   memory={memory}
+                  locked={locked}
                   hasActiveFilters={hasActiveFilters}
                   onClearFilters={clearAllFilters}
+                  onDelete={(id) => void onDeleteEpisode(id)}
                   onJump={(messageId) => {
                     onJumpToMessage(messageId)
                     onClose()
@@ -1162,6 +1225,7 @@ function ThreadsTab({
   onRemoveKnownBy,
   onAddKnownBy,
   onPromote,
+  onDelete,
 }: {
   facts: CanonFact[]
   memory: ChatMemoryState
@@ -1176,6 +1240,7 @@ function ThreadsTab({
   onRemoveKnownBy: (factId: string, entityId: EntityId) => void
   onAddKnownBy: (factId: string, entityId: EntityId, label: string) => void
   onPromote: (factId: string) => void
+  onDelete: (factId: string) => void
 }) {
   return (
     <section className={sectionClass}>
@@ -1222,6 +1287,7 @@ function ThreadsTab({
               onRemoveKnownBy={onRemoveKnownBy}
               onAddKnownBy={onAddKnownBy}
               onPromote={onPromote}
+              onDelete={onDelete}
             />
           ))}
         </ul>
@@ -1254,6 +1320,7 @@ function FactsAndSecretsTab({
   onRemoveKnownBy,
   onAddKnownBy,
   onPromote,
+  onDelete,
 }: {
   facts: CanonFact[]
   memory: ChatMemoryState
@@ -1278,6 +1345,7 @@ function FactsAndSecretsTab({
   onRemoveKnownBy: (factId: string, entityId: EntityId) => void
   onAddKnownBy: (factId: string, entityId: EntityId, label: string) => void
   onPromote: (factId: string) => void
+  onDelete: (factId: string) => void
 }) {
   return (
     <section className={sectionClass}>
@@ -1385,11 +1453,64 @@ function FactsAndSecretsTab({
               onRemoveKnownBy={onRemoveKnownBy}
               onAddKnownBy={onAddKnownBy}
               onPromote={onPromote}
+              onDelete={onDelete}
             />
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+function InlineDeleteControl({
+  locked,
+  label,
+  onConfirmDelete,
+}: {
+  locked: boolean
+  label: string
+  onConfirmDelete: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+
+  if (confirming) {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => {
+            setConfirming(false)
+            onConfirmDelete()
+          }}
+          className="rounded-lg border border-anima-danger/60 bg-anima-danger/15 px-2 py-0.5 text-[11px] font-medium text-anima-danger disabled:opacity-40"
+        >
+          Confirm delete
+        </button>
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => setConfirming(false)}
+          className="rounded-lg border border-anima-border px-2 py-0.5 text-[11px] text-anima-muted hover:text-anima-text disabled:opacity-40"
+        >
+          Cancel
+        </button>
+      </span>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={locked}
+      aria-label={label}
+      title={label}
+      onClick={() => setConfirming(true)}
+      className="inline-flex items-center gap-1 rounded-lg border border-anima-border px-2 py-0.5 text-[11px] text-anima-muted hover:border-anima-danger/50 hover:text-anima-danger disabled:opacity-40"
+    >
+      <UiIcon icon={Trash2} size={12} />
+      Delete
+    </button>
   )
 }
 
@@ -1406,6 +1527,7 @@ function MemoryFactCard({
   onRemoveKnownBy,
   onAddKnownBy,
   onPromote,
+  onDelete,
 }: {
   fact: CanonFact
   memory: ChatMemoryState
@@ -1419,6 +1541,7 @@ function MemoryFactCard({
   onRemoveKnownBy: (factId: string, entityId: EntityId) => void
   onAddKnownBy: (factId: string, entityId: EntityId, label: string) => void
   onPromote: (factId: string) => void
+  onDelete: (factId: string) => void
 }) {
   const [draft, setDraft] = useState(fact.text)
   useEffect(() => {
@@ -1590,16 +1713,23 @@ function MemoryFactCard({
           </select>
         ) : null}
 
-        {fact.knownBy !== 'public' ? (
-          <button
-            type="button"
-            className="ml-auto rounded-lg border border-anima-border px-2 py-0.5 text-[11px] text-anima-text hover:border-anima-gold/50 disabled:opacity-40"
-            disabled={locked}
-            onClick={() => onPromote(fact.id)}
-          >
-            Make public
-          </button>
-        ) : null}
+        <div className="ml-auto flex items-center gap-1.5">
+          {fact.knownBy !== 'public' ? (
+            <button
+              type="button"
+              className="rounded-lg border border-anima-border px-2 py-0.5 text-[11px] text-anima-text hover:border-anima-gold/50 disabled:opacity-40"
+              disabled={locked}
+              onClick={() => onPromote(fact.id)}
+            >
+              Make public
+            </button>
+          ) : null}
+          <InlineDeleteControl
+            locked={locked}
+            label="Delete fact"
+            onConfirmDelete={() => onDelete(fact.id)}
+          />
+        </div>
       </div>
     </li>
   )
@@ -1608,14 +1738,18 @@ function MemoryFactCard({
 function EpisodesTab({
   episodes,
   memory,
+  locked,
   hasActiveFilters,
   onClearFilters,
+  onDelete,
   onJump,
 }: {
   episodes: MemoryEpisode[]
   memory: ChatMemoryState
+  locked: boolean
   hasActiveFilters: boolean
   onClearFilters: () => void
+  onDelete: (episodeId: string) => void
   onJump: (messageId: string) => void
 }) {
   return (
@@ -1685,7 +1819,7 @@ function EpisodesTab({
                     </span>
                   ))}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {ep.startMessageId ? (
                   <button
                     type="button"
@@ -1704,6 +1838,13 @@ function EpisodesTab({
                     Jump to end
                   </button>
                 ) : null}
+                <span className="ml-auto">
+                  <InlineDeleteControl
+                    locked={locked}
+                    label="Delete episode"
+                    onConfirmDelete={() => onDelete(ep.id)}
+                  />
+                </span>
               </div>
             </li>
           ))}

@@ -100,8 +100,8 @@ the collaborator will re-read each turn.
 
 Rules:
 - 1–3 short paragraphs OR tight bullets.
-- Capture setting, tone, major factions/places, cast hooks, and locked decisions.
-- Do not invent large new plots the user never discussed.
+- Capture setting, tone, major factions/places, systems/rules, character foundations, and locked decisions.
+- Focus on worldbuilding architecture; do not invent story arcs or plots the user never asked for.
 - Output ONLY the summary text — no titles, fences, or preamble.`
 
 /** On-demand AI world summary using the Creation Center model. */

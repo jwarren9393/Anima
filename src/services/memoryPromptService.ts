@@ -15,10 +15,11 @@ import {
   type NowCheckpoint,
 } from '../models/memoryV2'
 
-/** §14.2 precedence sentence — Living Memory wins over static World Info. */
+/** §14.2 precedence sentence — Living Memory wins over baseline cards/lore. */
 export const LIVING_MEMORY_PRECEDENCE = `Authority order: (1) Live messages & Active Narrator Scene Law,
-(2) Living Memory facts below, (3) Static World Info in the system prompt.
-If World Info conflicts with Living Memory, Living Memory wins for this playthrough.`
+(2) Current Evolving Canon — Living Memory (Now, Threads, Facts & Secrets, Episodes) below,
+(3) Baseline / Origin Reference (Character cards, Personas, Scenario, and Static World Info in the system prompt).
+Master cards and lorebooks are starting baselines only: if Static World Info, Character card, or Persona details conflict with Living Memory, Living Memory wins for this playthrough.`
 
 /** §13.4 Now checkpoint header — subordinate to Live Law. */
 export const NOW_CHECKPOINT_HEADER =
@@ -364,7 +365,7 @@ export function buildLivingMemoryPrompt(
     }
   }
 
-  const clinical = `Living Memory index (clinical reference only — facts ${speaker.displayName} personally knows):
+  const clinical = `Current Evolving Canon — Living Memory (supersedes Baseline / Origin Reference in Character cards, Personas, Scenario, and Static World Info whenever the story has moved past them; facts ${speaker.displayName} personally knows):
 ${parts.join('\n\n')}
 
 ${LIVING_MEMORY_PRECEDENCE}

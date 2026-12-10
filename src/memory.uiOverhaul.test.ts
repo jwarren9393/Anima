@@ -1,6 +1,13 @@
+import 'fake-indexeddb/auto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from './db/animaDb'
+import { isFullBleedLayoutPath } from './components/Layout'
+import { emptyCharacter } from './models/character'
+import type { ChatSession } from './models/chat'
+import { PLAIN_USER_PERSONA } from './models/persona'
+import { emptyWorkshop, workshopCollaboratorSystemPrompt } from './models/workshop'
 import {
   applyMemoryProfilePreset,
   DEFAULT_MEMORY_SETTINGS,
@@ -13,16 +20,22 @@ import {
   type MemoryEpisode,
   type MemorySettings,
 } from './models/memoryV2'
+import { ChatTurnService } from './services/chatTurnService'
 import {
   computeMemoryTabCounts,
   DEFAULT_SORT_BY_TAB,
+  deleteEpisodeFromState,
+  deleteFactFromState,
   filterMemoryEpisodes,
   filterMemoryFacts,
   formatPriorityOption,
   nowMatchesFilters,
+  restoreDeletedMemoryEntry,
   sortMemoryEpisodes,
   sortMemoryFacts,
 } from './services/memoryCardService'
+import { buildLivingMemoryPrompt, LIVING_MEMORY_PRECEDENCE } from './services/memoryPromptService'
+import { PromptBuilder } from './services/promptBuilder'
 import {
   getEffectiveTabSort,
   getMemoryCardUiState,
@@ -407,5 +420,151 @@ describe('Memory Engine Settings — one-tap Memory Profiles & plain-English UI'
     expect(settingsSrc).not.toContain('haystack')
     expect(settingsSrc).not.toContain('uncovered messages')
     expect(settingsSrc).not.toContain('Pass 1 / Pass 2')
+  })
+})
+
+describe('Memory Card — safe delete & undo without breaking fold integrity', () => {
+  it('deletes facts/threads cleanly, clears dangling supersededById, and preserves fold cursor', () => {
+    const base = sampleMemoryState()
+    base.canon.push(
+      makeFact({
+        id: 'f_old',
+        text: 'Old fact',
+        status: 'superseded',
+        supersededById: 'f_public_alara',
+      }),
+    )
+
+    const { state: afterDelete, deleted } = deleteFactFromState(
+      base,
+      'f_public_alara',
+    )
+    expect(deleted?.kind).toBe('fact')
+    expect(afterDelete.canon.some((f) => f.id === 'f_public_alara')).toBe(false)
+    expect(
+      afterDelete.canon.find((f) => f.id === 'f_old')?.supersededById,
+    ).toBeUndefined()
+    expect(afterDelete.coveredThroughMessageId).toBe(
+      base.coveredThroughMessageId,
+    )
+    expect(afterDelete.foldCount).toBe(base.foldCount)
+    expect(afterDelete.entityLabels).toEqual(base.entityLabels)
+
+    const restored = restoreDeletedMemoryEntry(afterDelete, deleted!)
+    expect(restored.canon.map((f) => f.id)).toEqual(base.canon.map((f) => f.id))
+  })
+
+  it('deletes stale episodes safely and restores them cleanly on Undo', () => {
+    const base = sampleMemoryState()
+    const { state: afterEpDelete, deleted } = deleteEpisodeFromState(base, 'ep_1')
+    expect(deleted?.kind).toBe('episode')
+    expect(afterEpDelete.episodes.map((e) => e.id)).toEqual(['ep_2'])
+    expect(afterEpDelete.coveredThroughMessageId).toBe(
+      base.coveredThroughMessageId,
+    )
+    expect(afterEpDelete.foldCount).toBe(base.foldCount)
+    expect(afterEpDelete.canon).toEqual(base.canon)
+    expect(afterEpDelete.now).toEqual(base.now)
+
+    const restored = restoreDeletedMemoryEntry(afterEpDelete, deleted!)
+    expect(restored.episodes.map((e) => e.id)).toEqual(['ep_1', 'ep_2'])
+  })
+
+  it('MemoryCardSheet exposes two-step delete confirmation and Undo restore', () => {
+    const cardSrc = readFileSync(
+      resolve(__dirname, 'components/MemoryCardSheet.tsx'),
+      'utf8',
+    )
+    expect(cardSrc).toContain('Confirm delete')
+    expect(cardSrc).toContain('deleteFactFromState')
+    expect(cardSrc).toContain('deleteEpisodeFromState')
+    expect(cardSrc).toContain('restoreDeletedMemoryEntry')
+  })
+})
+
+describe('Creation Center AI scroll & worldbuilding steer', () => {
+  it('excludes /settings/creation-center/ai from fullBleed overflow-hidden layout', () => {
+    expect(isFullBleedLayoutPath('/settings/creation-center/ai')).toBe(false)
+    expect(isFullBleedLayoutPath('/settings/creation-center/ai/')).toBe(false)
+    expect(isFullBleedLayoutPath('/settings/creation-center')).toBe(false)
+    expect(isFullBleedLayoutPath('/settings/creation-center/ws_123')).toBe(true)
+    expect(isFullBleedLayoutPath('/chat/chat_1')).toBe(true)
+  })
+
+  it('steers Creation Center collaborator toward worldbuilding architecture over plot arcs', () => {
+    const ws = emptyWorkshop('Oakhaven')
+    const prompt = workshopCollaboratorSystemPrompt(ws)
+    expect(prompt).toContain('worldbuilder and setting architect')
+    expect(prompt).toContain('NOT a plot writer')
+    expect(prompt).toContain('Do NOT pitch story arcs')
+  })
+})
+
+describe('Baseline cards/lore vs Current Evolving Canon framing', () => {
+  beforeEach(async () => {
+    await Promise.all([
+      db.trash.clear(),
+      db.documents.clear(),
+      db.kv.clear(),
+      db.blobs.clear(),
+    ])
+  })
+
+  it('frames static cards/persona/lore as Baseline / Origin Reference when Living Memory is active', async () => {
+    const prompts = new PromptBuilder()
+    const alara = emptyCharacter({
+      id: 'char_alara',
+      name: 'Alara',
+      description: 'Lives in Oakhaven with her silver locket.',
+      personality: 'Guarded.',
+      scenario: 'First meeting at the tavern.',
+    })
+    const sysWithMemory = prompts.buildSystemPrompt({
+      character: alara,
+      userName: 'Jay',
+      userPersona: 'Penniless drifter.',
+      hasLivingMemory: true,
+    })
+    expect(sysWithMemory).toContain('Baseline / Origin Reference')
+    expect(sysWithMemory).toContain('Current Evolving Canon')
+
+    const sysWithoutMemory = prompts.buildSystemPrompt({
+      character: alara,
+      userName: 'Jay',
+      hasLivingMemory: false,
+    })
+    expect(sysWithoutMemory).not.toContain('Baseline / Origin Reference')
+
+    const memory = sampleMemoryState()
+    const living = buildLivingMemoryPrompt({
+      memory,
+      speaker: { kind: 'single', speakerId: 'char_alara', displayName: 'Alara' },
+      settings: {
+        canonTokenBudget: 900,
+        episodeTokenBudget: 600,
+        joinerOnboarding: 'public',
+      },
+    })
+    expect(living.block).toContain('Current Evolving Canon — Living Memory')
+    expect(living.block).toContain(LIVING_MEMORY_PRECEDENCE)
+
+    // ChatTurnService always injects Baseline framing + LIVING_MEMORY_PRECEDENCE when memoryV2 is present,
+    // even if zero lorebook entries matched on this turn.
+    const turn = await new ChatTurnService().buildApiMessages({
+      session: {
+        id: 'chat_canon_test',
+        characterId: alara.id,
+        title: 'Campaign',
+        updatedAt: '2026-12-09T00:00:00.000Z',
+        messages: [{ id: 'msg_1', role: 'user', text: 'Hey Alara.' }],
+        memoryV2: memory,
+      } satisfies ChatSession,
+      participants: [alara],
+      speakingAs: alara,
+      persona: { ...PLAIN_USER_PERSONA, name: 'Jay' },
+    })
+    const sysMsg = turn.messages[0]?.content ?? ''
+    expect(sysMsg).toContain('Baseline / Origin Reference')
+    expect(sysMsg).toContain(LIVING_MEMORY_PRECEDENCE)
   })
 })

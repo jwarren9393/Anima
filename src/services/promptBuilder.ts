@@ -45,6 +45,8 @@ export class PromptBuilder {
     others?: Character[]
     mode?: PromptMode
     globalSystemPrompt?: string
+    /** When true, frame static card/persona/lore sections as Baseline / Origin Reference. */
+    hasLivingMemory?: boolean
   }): string {
     const mode = options.mode ?? 'normal'
     const lore = options.lore ?? {
@@ -113,6 +115,12 @@ export class PromptBuilder {
         const summary = this.shortCard(other)
         if (summary) chunks.push(`About ${other.name.trim()}:\n${summary}`)
       }
+    }
+
+    if (options.hasLivingMemory) {
+      chunks.push(
+        '[Baseline / Origin Reference — Character cards, Personas, Scenario, and Static World Info below describe starting traits and world defaults. Wherever Current Evolving Canon (Living Memory) or live scene events show the story has moved past them, Current Evolving Canon supersedes these baseline details.]',
+      )
     }
 
     if (lore.beforeChar.trim()) {

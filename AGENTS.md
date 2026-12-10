@@ -55,10 +55,10 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 
 ## Current status
 
-**Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul complete**. App product version **1.5.4**. Living Memory eng Phases 0–6 remain complete.
+**Phase:** **Owner fixes Phases 1–3 + Living Memory UI/Settings overhaul + 1.5.5 polish complete**. App product version **1.5.5**. Living Memory eng Phases 0–6 remain complete.
 
 **Last updated:** 2026-12-09  
-**Last agent action:** Living Memory UX overhaul — tabbed `MemoryCardSheet` (`Now`, `Threads`, `Facts & Secrets`, `Episodes`) with live badge counts, sticky search/filters/sort, plain-English priority labels, per-chat scroll/view persistence (`memoryCardUiState`), and plain-English `MemorySettingsScreen` with one-tap Memory Profile presets and collapsible Advanced engine tuning.
+**Last agent action:** Version 1.5.5 — safe two-step delete + instant Undo for Living Memory facts/threads/episodes, fixed mobile vertical scrolling on `/settings/creation-center/ai`, steered Creation Center AI toward worldbuilding architecture over plot arcs, and strengthened Baseline / Origin Reference vs Current Evolving Canon prompt framing so master cards/lorebooks stay clean across campaigns.
 
 ### Active focus
 
@@ -76,8 +76,8 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Edit Message (chat + workshop)** — static flex scrollable textarea (no auto-grow thrash); Save/Cancel stay pinned in the sheet footer
 - **Auto-grow textareas** — composers and shared `TextArea` still grow while typing (cap then scroll); height only updates when size actually changes
 - **Smart punctuation on send** — `--` → — and `...` → … (plus optional auto-wrap dialogue quotes)
-- **Creation Center** — lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
-- **Creation Center AI (1.5.3)** — dedicated profile at `/settings/creation-center/ai` (inherit main model, sampling, Short/Normal/Long, context budget, inject World Summary); workshop ⋮ → Workshop guidance… + Generate/Update World Summary; gear from CC list / workshop
+- **Creation Center** — worldbuilder-first AI collaborator (architecture, factions, locations, systems, character foundations over unsolicited plot arcs); lorebook (+ gap-audit/Fill gaps), AI characters, Update cast, Create/Update persona, Start roleplay, Play this world (+ optional Living Memory Canon seed), chat kit; tap messages to edit/delete; Narrator/Director (and Option dumps) render as separate **Copy** blocks
+- **Creation Center AI (1.5.3)** — dedicated profile at `/settings/creation-center/ai` (full mobile page scroll fixed; inherit main model, sampling, Short/Normal/Long, context budget, inject World Summary); workshop ⋮ → Workshop guidance… + Generate/Update World Summary; gear from CC list / workshop
 - **Card AI tools** — Consistency / Compact / Expand / Base on (characters + personas)
 - **PNG + JSON character import** — Settings → Characters → Import (`.json` / `.png`; PNG becomes avatar)
 - **Manage cast** — reorder, library add, temporary NPC, lore + authors note + chat title + auto-reply + per-chat RP style; solo↔group bucket move
@@ -88,9 +88,9 @@ SillyTavern-inspired RP on phone/browser — not full ST parity. No Living World
 - **Living Memory v2 data layer** — `memoryV2` on chats (Canon / Episodes / Now / `entityLabels`), message-ID cursors, Paths clone, heuristic legacy migration (legacy Scene/Ledger string retained)
 - **Living Memory fold engine (Phase 2)** — Pass 1 extract + Pass 2 patch ops + background scheduler; Summarize Now / cadence / Narrator jump; Undo / Re-run APIs; silent ChatScreen wiring
 - **Living Memory fold resilience (1.5.2)** — normalize flattened `append_episode` / missing `presentEntityIds`; one silent model repair retry on JSON/schema fail; schema failures retryable; plain-English chat banner + raw `detail` on Memory Card; manual Retry → Retrying… / Updated / Still failed
-- **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; lore precedence + optional public memory haystack; legacy markdown only if `memoryV2` absent
+- **Living Memory prompt injection (Phase 3)** — speaker-scoped Canon/Episodes; faded/superseded excluded; Now subordinate header; joiner onboarding; group-beat intersection + presence guard; static Character cards, Personas, Scenario, and Lorebooks explicitly framed as Baseline / Origin Reference while Living Memory is framed as Current Evolving Canon that wins on conflict (master library cards never mutated); optional public memory haystack; legacy markdown only if `memoryV2` absent
 - **Living Memory settings + quiet UI (Phase 4 + UX overhaul)** — `/settings/memory` (Memory model + Browse Models at top, one-tap Memory Profile presets `Light & Fast` / `Balanced Story` / `Deep Chronicle` without clobbering the chosen model, plain-English Story behavior controls, and a collapsible Advanced engine tuning drawer for cadence/budgets/sampling/custom instructions); Sampling links only; chat sync divider by message id; live fold pulse (RAM-only); quiet fold error retry
-- **Living Memory Card UI (Phase 5 + UX overhaul)** — chat Memory drawer: tabbed `Now` / `Threads` / `Facts & Secrets` / `Episodes` with live badge counts, sticky cross-tab search + quick filters (`Active only`, `Show faded & resolved`, `Secrets only`, `By character`), explicit sorting (`Newest first`, `Chronological`, `Importance`, `By character`), labeled priority selectors (`Priority: 5 · Core` … `1 · Trivial` + guide), per-chat `sessionStorage` view/scroll persistence + `Back to top` button; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert; expandable Last fold error
+- **Living Memory Card UI (Phase 5 + UX overhaul)** — chat Memory drawer: tabbed `Now` / `Threads` / `Facts & Secrets` / `Episodes` with live badge counts, sticky cross-tab search + quick filters (`Active only`, `Show faded & resolved`, `Secrets only`, `By character`), explicit sorting (`Newest first`, `Chronological`, `Importance`, `By character`), labeled priority selectors (`Priority: 5 · Core` … `1 · Trivial` + guide), safe two-step delete + instant Undo for facts/threads/episodes without disturbing fold cursors, per-chat `sessionStorage` view/scroll persistence + `Back to top` button; Summarize·Undo·Re-run; migrate banner + read-only legacy; no empty knownBy; fold-race lock; manual `entityLabels` upsert; expandable Last fold error
 - **Prompt X-Ray + RP style (Phase 6)** — message menu Inspect prompt (last 25 turns in RAM only); consolidated post-history style; global + chat dialogue/anti-OOC controls; plain-English prompt stack on Global prompts
 
 ### What does NOT work yet / skipped

@@ -303,6 +303,72 @@ export function upsertFactInState(
   return { ...state, canon }
 }
 
+export type DeletedMemoryEntry =
+  | { kind: 'fact'; fact: CanonFact; index: number }
+  | { kind: 'episode'; episode: MemoryEpisode; index: number }
+
+/**
+ * Remove a fact/thread from Canon while cleaning up any dangling supersededById
+ * references. Leaves fold cursor, foldCount, and snapshot untouched.
+ */
+export function deleteFactFromState(
+  state: ChatMemoryState,
+  factId: string,
+): { state: ChatMemoryState; deleted: DeletedMemoryEntry | null } {
+  const index = state.canon.findIndex((f) => f.id === factId)
+  if (index < 0) return { state, deleted: null }
+  const target = state.canon[index]!
+  const canon = state.canon
+    .filter((f) => f.id !== factId)
+    .map((f) => {
+      if (f.supersededById !== factId) return f
+      const cleaned = { ...f }
+      delete cleaned.supersededById
+      return cleaned
+    })
+  return {
+    state: { ...state, canon },
+    deleted: { kind: 'fact', fact: target, index },
+  }
+}
+
+/**
+ * Remove a stale episode safely without altering coveredThroughMessageId,
+ * foldCount, entityLabels, or lastFoldSnapshot.
+ */
+export function deleteEpisodeFromState(
+  state: ChatMemoryState,
+  episodeId: string,
+): { state: ChatMemoryState; deleted: DeletedMemoryEntry | null } {
+  const index = state.episodes.findIndex((ep) => ep.id === episodeId)
+  if (index < 0) return { state, deleted: null }
+  const target = state.episodes[index]!
+  const episodes = state.episodes.filter((ep) => ep.id !== episodeId)
+  return {
+    state: { ...state, episodes },
+    deleted: { kind: 'episode', episode: target, index },
+  }
+}
+
+/** Restore a recently deleted fact or episode at its prior index. */
+export function restoreDeletedMemoryEntry(
+  state: ChatMemoryState,
+  deleted: DeletedMemoryEntry,
+): ChatMemoryState {
+  if (deleted.kind === 'fact') {
+    if (state.canon.some((f) => f.id === deleted.fact.id)) return state
+    const canon = [...state.canon]
+    const pos = Math.min(Math.max(0, deleted.index), canon.length)
+    canon.splice(pos, 0, deleted.fact)
+    return { ...state, canon }
+  }
+  if (state.episodes.some((ep) => ep.id === deleted.episode.id)) return state
+  const episodes = [...state.episodes]
+  const pos = Math.min(Math.max(0, deleted.index), episodes.length)
+  episodes.splice(pos, 0, deleted.episode)
+  return { ...state, episodes }
+}
+
 export function buildNewFact(options: {
   text: string
   type?: CanonFactType

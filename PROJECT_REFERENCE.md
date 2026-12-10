@@ -5,7 +5,7 @@
 > Day-to-day agent status: [AGENTS.md](AGENTS.md). User guide: [README.md](README.md). Cloudflare: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 > **Living Memory / RP engine (canonical):** [docs/memory-system.md](docs/memory-system.md).
 
-**Last updated:** 2026-12-09 · **Version:** 1.5.4 · **Tests:** 275 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Living Memory UI & Settings UX overhaul
+**Last updated:** 2026-12-09 · **Version:** 1.5.5 · **Tests:** 281 · **Legacy import:** `anima_backup_v1` one-way · **Repo:** jwarren9393/Anima · **Active eng:** Living Memory UI & Settings UX overhaul + 1.5.5 polish
 
 ---
 
@@ -273,7 +273,7 @@ See [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 | `/settings/lore` | World Info hub (scan depth / budget / recursive) |
 | `/settings/lore/books` · `/settings/lore/:id` | Global lorebooks list + entry editor (wands) |
 | `/settings/creation-center` · `…/:workshopId` | Workshop list + brainstorm + Fix last |
-| `/settings/creation-center/ai` | Creation Center AI profile (model, sampling, reply length, context, inject summary) |
+| `/settings/creation-center/ai` | Creation Center AI profile (model, sampling, reply length, context, inject summary; normal scrollable page outside workshop full-bleed lock) |
 | `/settings/sampling` | Generation parameters (presets, context; Memory engine link) |
 | `/settings/memory` | Living Memory engine (Memory model, one-tap Memory Profile presets, plain-English Story behavior, collapsible Advanced tuning) |
 | `/settings/global-prompts` | Global system + post-history prompts |
@@ -295,8 +295,8 @@ Library editors: CRUD + JSON import (characters / personas / lore); ~token badge
 
 `ChatTurnService.buildApiMessages` follows [docs/memory-system.md](docs/memory-system.md) §14:
 
-1. **System** — `PromptBuilder.buildSystemPrompt` (includes static Lorebook world info) + Living Memory precedence when lore matched
-2. **Living Memory** — `memoryPromptService` (Now + speaker-scoped Canon/Episodes); legacy Scene/Ledger/`[pin]` only if `memoryV2` absent
+1. **System** — `PromptBuilder.buildSystemPrompt` (frames static Character card, Persona, Scenario, and World Info as Baseline / Origin Reference when Living Memory is active) + `LIVING_MEMORY_PRECEDENCE` whenever `memoryV2` is active (master library cards/lorebooks are never mutated across campaigns)
+2. **Living Memory** — `memoryPromptService` (Current Evolving Canon: Now + speaker-scoped Canon/Episodes); legacy Scene/Ledger/`[pin]` only if `memoryV2` absent
 3. **Catch-up / joiner** — `buildJoinerOnboardingBlock` / join notice when `castJoinedAt` &gt; 0; raw `buildCatchUpBlock` legacy-only
 4. **History** — `selectHistory` by `coveredThroughMessageId` (or legacy index) + presence filter / `filterHistoryForSpeakers` for group beats (narrator/director omitted; late law instead)
 5. **Nudges** — continue / impersonate / greeting
@@ -305,18 +305,18 @@ Library editors: CRUD + JSON import (characters / personas / lore); ~token badge
 
 Supporting: `LorebookService` (+ optional public memory haystack), `RoadwayService` (**Paths brainstorming only — not memory**), `GroupReplyService`, `ReplyRewriteService`, `autoWrapDialogue`, `speakerPrefix`, `ExplicitSceneGuidance`, `observableRpTextForOthers`.
 
-**Authority:** Live Messages & Active Scene Law &gt; Living Memory &gt; Static Lorebook.
+**Authority:** Live Messages & Active Scene Law &gt; Current Evolving Canon (Living Memory) &gt; Baseline / Origin Reference (Static Cards, Personas &amp; Lorebook).
 
 ---
 
 ## 14. Testing
 
 ```powershell
-npm test          # Vitest — 275 tests
+npm test          # Vitest — 281 tests
 npm run build     # tsc -b && vite build (+ SW)
 ```
 
-Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `memory.foldResilience.test.ts` + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` … `memory.phase6.test.ts` (X-Ray / RP style / workshop seed) + `memory.uiOverhaul.test.ts` (Card search/sort/state persistence + Memory Profile presets).
+Key suites: Phase 1 backup + `archiveService.test.ts` + Phase 2 engines + `memory.foldResilience.test.ts` + `engine.phase3.test.ts` + `library.phase4.test.ts` + `memory.phase1.test.ts` … `memory.phase6.test.ts` (X-Ray / RP style / workshop seed) + `memory.uiOverhaul.test.ts` (Card search/sort/delete/undo/state persistence + Memory Profile presets + CC scroll/worldbuilder + baseline vs evolving canon framing).
 
 ---
 
@@ -333,7 +333,7 @@ npm run preview   # production build preview (+ proxy)
 
 ## 16. Known limits
 
-Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX; **1.5.3** dedicated Creation Center AI settings; **1.5.4** Living Memory Card & Memory Settings UX overhaul. Service worker precaches shell; NanoGPT calls are network-dependent.
+Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0**; **#4/#5** Manage cast + avatar polish in **1.2.0** (chat copies + storybook still skipped); **1.2.1–1.2.6** owner quirk passes; **1.3.0** Delete Archive (recycle bin); **1.4.0** manual Pull/Push cloud sync (full mirror minus images + font size); **1.5.0** Living Memory Phases 0–6; **1.5.1** shared mobile sheet/modal contract; **1.5.2** Living Memory fold resilience + clearer Retry UX; **1.5.3** dedicated Creation Center AI settings; **1.5.4** Living Memory Card & Memory Settings UX overhaul; **1.5.5** Memory Card safe delete/undo, Creation Center AI mobile scroll & worldbuilder steer, and Baseline vs Evolving Canon framing. Service worker precaches shell; NanoGPT calls are network-dependent.
 
 ### Manage cast (`ChatService.updateSessionCast`)
 
@@ -371,7 +371,7 @@ Planned gaps (see `AGENTS.md`): **#1–#2b** in **1.0.0**; **#3** PNG in **1.1.0
 | Phase 2 | **Done** — `memoryExtractService`, `memoryCurateService`, `memoryFoldService`, `memorySchedulerService`; ChatScreen silent wiring; Narrator-jump boundary; supersede linkage; NPC auto-register; transient `'running'` RAM-only. **1.5.2 resilience:** `normalizeRawPatchOpShape` + Pass 1/2 silent repair retry; `memoryFoldErrorCopy`; lastRun `detail`; manual Retry feedback |
 | Phase 3 | **Done** — `memoryPromptService`; §14 `ChatTurnService` wiring; joiner onboarding (B5/B6); group-react presence + history union / memory intersection (B7); lore precedence + public haystack (B8); Roadway no-op disposition |
 | Phase 4 | **Done** — `MemorySettingsScreen` `/settings/memory`; Sampling cleanup; quiet sync divider + live fold pulse + error retry; preset/model non-clobber; resilient divider resolve. **UX overhaul:** Memory model + one-tap Memory Profiles (`Light & Fast`, `Balanced Story`, `Deep Chronicle`) + plain-English Story behavior up front; timing/budgets/sampling/custom instructions tucked into a collapsible Advanced drawer |
-| Phase 5 | **Done** — `MemoryCardSheet` + `memoryCardService` + `memoryCardUiState`; tabbed `Now` / `Threads` / `Facts & Secrets` / `Episodes` with live badge counts, sticky search + filters (`Active only`, `Show faded & resolved`, `Secrets only`, `By character`), explicit sorting, labeled priority selectors (`5 · Core` … `1 · Trivial`), per-chat scroll/view persistence + Back to top; Summarize·Undo·Re-run·Migrate; knownBy / fold-race / legacy-banner locks (§17) |
+| Phase 5 | **Done** — `MemoryCardSheet` + `memoryCardService` + `memoryCardUiState`; tabbed `Now` / `Threads` / `Facts & Secrets` / `Episodes` with live badge counts, sticky search + filters (`Active only`, `Show faded & resolved`, `Secrets only`, `By character`), explicit sorting, labeled priority selectors (`5 · Core` … `1 · Trivial`), safe two-step delete + instant Undo for facts/threads/episodes (cursor-safe), per-chat scroll/view persistence + Back to top; Summarize·Undo·Re-run·Migrate; knownBy / fold-race / legacy-banner locks (§17) |
 | Phase 6 | **Done** — `promptXrayService` (RAM ring ≤25) + Inspect prompt; `rpStyleService` + chat overrides; Workshop Canon seed; §19.4 locks |
 | Replace | Scene / Ledger / `[pin]` markdown memory (prompt path uses `memoryV2` when present; legacy fallback retained) |
 | Legacy import | One-way `.anima-backup` / `memorySummary` import + migration; no Flutter round-trip after `memoryV2` |
